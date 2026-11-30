@@ -84,3 +84,6 @@
   .contas { grid-template-columns: 1fr 1fr; }
   .heroi { grid-template-columns: 1fr; }
 }
+
+/* sem resposta do servidor: tudo esmaecido, nada de cor de decisão */
+.card.parado .lance, .card.parado .regua, .card.parado .faixa-txt, .card.parado .contas { opacity: .35; filter: grayscale(1); }
