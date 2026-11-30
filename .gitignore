@@ -1,0 +1,11 @@
+# dados de uso (o banco é recriado pela importação)
+*.db
+*.db-wal
+*.db-shm
+# áudio gravado das lives
+painel/gravacoes/
+painel2/gravacoes/
+# caches
+__pycache__/
+.pytest_cache/
+*.pyc
