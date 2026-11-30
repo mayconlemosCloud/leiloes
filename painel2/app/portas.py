@@ -1,0 +1,86 @@
+"""PORTAS — o que os casos de uso precisam do mundo de fora, sem saber quem faz.
+Cada adaptador em infra/ segue uma destas interfaces. Para usar outro leiloeiro, outra fonte de preço (OLX)
+ou uma IA local, basta escrever um adaptador novo com os mesmos métodos e trocar na montagem (app/montagem.py).
+"""
+from typing import Optional, Protocol
+
+
+# ---------------- banco ----------------
+class RepoLeiloes(Protocol):
+    def salvar(self, lid: int, nome=None, data=None, video=None) -> None: ...
+    def buscar(self, lid: int) -> Optional[dict]: ...
+    def listar(self) -> list: ...                                   # com contagem de lotes/analisados
+
+
+class RepoLotes(Protocol):
+    def salvar_lotes(self, leilao: int, lotes, agora=None) -> None: ...
+    def lance_site(self, leilao: int, lote: int, valor: float, ts) -> None: ...
+    def salvar_lances(self, leilao: int, lances: dict) -> None: ...     # {lote: [[ts, valor], ...]}
+    def lote(self, leilao: int, lote: int) -> Optional[dict]: ...
+    def lotes(self, leilao: int) -> list: ...                      # lotes do site + linha de análise ao lado
+    def titulos(self, leilao: int) -> dict: ...
+    def historico(self, leilao: int) -> dict: ...                  # {lote: [[ts, valor], ...]}
+
+
+class RepoAnalise(Protocol):
+    def ler(self, leilao: int, lote: Optional[int] = None): ...
+    def salvar(self, leilao: int, lote: int, linha: dict, origem: str, aviso, autor) -> None: ...
+    def apagar(self, leilao: int, lote: int) -> int: ...
+
+
+class RepoLeituras(Protocol):
+    def salvar(self, video: str, t: float, r: dict) -> None: ...
+    def perto(self, video: str, t: float, antes=2.5, depois=0.6) -> Optional[dict]: ...
+    def falha_perto(self, video: str, t: float) -> Optional[dict]: ...
+    def boas_entre(self, video: str, de: float, ate: float) -> list: ...
+    def mais_recente(self, video: str) -> Optional[dict]: ...
+    def ultima_ok(self, video: str) -> Optional[dict]: ...
+    def indice(self, video: str) -> dict: ...
+
+
+class RepoFalas(Protocol):
+    def salvar(self, video, ts, txt, lote, valor) -> None: ...
+    def entre(self, video, de, ate, limite=40) -> list: ...
+
+
+class RepoPlanilhas(Protocol):
+    def salvar(self, leilao, arquivo, aba, conteudo) -> None: ...
+    def buscar(self, leilao) -> Optional[dict]: ...
+
+
+# ---------------- fontes externas ----------------
+class Leiloeiro(Protocol):
+    """site do leiloeiro (hoje: Freitas). Deve respeitar o limite de consultas do site."""
+    def lista(self, lid: int) -> tuple: ...                        # ({lote: {...}}, aviso)
+    def lista_offline(self, lid: int, offline: bool) -> tuple: ...  # usa a cópia salva quando não há site
+    def lance_vivo(self, lid: int, n: int) -> tuple: ...           # (valor, ts)
+    def ficha(self, lid: int, n: int) -> dict: ...                 # {obs, defeitos, taxa, patio, km, documento}
+    def ficha_texto(self, lid: int, n: int) -> str: ...
+    def link_lote(self, lid: int, n: int) -> str: ...
+    def consultas_ultimo_minuto(self) -> int: ...
+
+
+class TabelaFipe(Protocol):
+    def buscar(self, titulo: str, ano: str, veiculo: str) -> Optional[dict]: ...   # {'modelo','valor'}
+    def opcoes(self, titulo: str, ano: str) -> list: ...                          # [{'modelo','valor','confere','nota'}]
+    def estimar(self, titulo: str, ano: str, status: str = '') -> tuple: ...       # (dados|None, confere, aviso)
+
+
+class FonteVideo(Protocol):
+    """vídeo do leilão (hoje: YouTube via yt-dlp)."""
+    def resumo(self, video: str) -> dict: ...         # {titulo, canal, duracao, ao_vivo, miniatura}
+    def ao_vivo(self, video: str) -> bool: ...
+    def gravacao(self, video: str) -> dict: ...       # {video, inicio, duracao, titulo, formato}
+    def live_agora(self) -> Optional[str]: ...        # transmissão ao vivo do canal do leiloeiro
+
+
+class LeitorTela(Protocol):
+    """pega 1 quadro do vídeo e lê o que está escrito (hoje: ffmpeg + OCR do Windows)."""
+    def ler_gravacao(self, video: str, t: float, titulos=None) -> dict: ...
+    def ler_live(self, titulos=None) -> tuple: ...    # (leitura, horário real do quadro)
+
+
+class AnalistaIA(Protocol):
+    """IA opcional que revisa nota/opinião/perfil (hoje: Claude). Pode ter custo: só roda se ligada."""
+    nome: str
+    def opinar(self, info: dict) -> dict: ...

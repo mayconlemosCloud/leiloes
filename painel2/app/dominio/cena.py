@@ -7,6 +7,10 @@ No ao vivo o lance do site complementa: ele é mais novo (~15 s à frente do ví
 import time
 
 FINAIS = ('VENDIDO', 'CONDICIONAL', 'SEM LICITANTE', 'REPASSE', 'RETIRADO')
+STATUS_FINAIS = FINAIS + ('BAIXA OFERTA',)          # situação do lote no site que já encerrou
+
+def encerrado(status):
+    return any(x in (status or '') for x in STATUS_FINAIS)
 
 def montar(leitura, ultima_ok=None, anteriores=(), agora=None, site=None):
     """

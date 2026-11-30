@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Análises dos lotes</title>
+<link rel="stylesheet" href="/css/ds.css">
+<link rel="stylesheet" href="/css/analises.css">
+</head>
+<body>
+<header class="topo">
+  <span class="marca">Análises</span>
+  <span class="sep"></span>
+  <select id="leilao" title="Qual leilão"></select>
+  <span id="status" class="xpeq mut"></span>
+  <div class="dir">
+    <label class="check peq" title="As etapas por regras são grátis. Ligando isto, cada análise também pede a opinião da IA (pode ter custo)."><input type="checkbox" id="usarIA"> usar IA (pode ter custo)</label>
+    <button class="btn btn-p" id="iaTodos" title="Analisa, um por vez e devagar, os lotes sem análise ou só com estimativa">Analisar os que faltam</button>
+    <a class="btn btn-fant btn-p" id="voltar" href="/">← Painel</a>
+  </div>
+</header>
+<main class="pagina">
+  <div class="filtros">
+    <div id="kpis" class="kpis"></div>
+    <div class="dir">
+      <input id="fBusca" class="campo-txt peq" placeholder="buscar carro…">
+      <label class="check peq"><input type="checkbox" id="fCarros" checked> só carros</label>
+      <button class="btn btn-fant btn-p" id="maisCol">Mais colunas</button>
+    </div>
+  </div>
+  <div class="tabela-caixa"><table class="tabela" id="tabela"><thead id="th"></thead><tbody id="tb"></tbody></table></div>
+  <p class="xpeq mut2">Lotes já encerrados aparecem esmaecidos. Clique numa linha para ver o passo a passo, escolher a versão FIPE ou corrigir campos.</p>
+</main>
+<aside id="gaveta" class="gaveta"></aside>
+<div id="toasts" class="toasts"></div>
+<script type="module" src="/js/analises.js"></script>
+</body>
+</html>

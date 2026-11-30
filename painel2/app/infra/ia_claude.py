@@ -1,0 +1,90 @@
+"""IA Claude (adaptador da porta AnalistaIA) — opcional e DESLIGADA por padrão (pode ter custo).
+Recebe só os dados DESTE lote (ficha do site + FIPE oficial) e devolve as colunas de opinião; nunca escreve lance.
+Credenciais: ANTHROPIC_API_KEY (SDK) ou, se não houver, o `claude` (Claude Code) instalado no PC.
+"""
+import json, os, re, shutil, subprocess
+from ..dominio.analise import CAMPOS, PERFIS
+from ..dominio.ficha import GRAVIDADES
+
+ESQUEMA = {
+    'type': 'object',
+    'properties': {
+        'carro': {'type': 'string', 'description': CAMPOS['carro'][2]},
+        'tipo': {'type': 'string', 'enum': ['Passeio', 'SUV', 'Caminhonete', 'Moto', 'Caminhão']},
+        'km': {'type': ['number', 'null'], 'description': 'km da ficha; null se não informada'},
+        'nota': {'type': 'number', 'description': CAMPOS['nota'][2]},
+        'opiniao': {'type': 'string', 'description': CAMPOS['opiniao'][2]},
+        'revenda': {'type': 'string', 'enum': ['Alta', 'Média', 'Baixa']},
+        'defeitos': {'type': 'string', 'description': CAMPOS['defeitos'][2]},
+        'gravidade': {'type': 'string', 'enum': GRAVIDADES},
+        'documento': {'type': 'string', 'description': CAMPOS['documento'][2]},
+        'patio': {'type': 'string'},
+        'taxa': {'type': ['number', 'null'], 'description': 'soma das despesas escritas na ficha (operacional + logística); null se não achar'},
+        'perfil_desconto': {'type': 'string', 'enum': PERFIS},
+        'fipe_confere': {'type': 'boolean', 'description': 'a versão FIPE informada é a do veículo do lote?'},
+    },
+    'required': ['carro', 'tipo', 'km', 'nota', 'opiniao', 'revenda', 'defeitos', 'gravidade', 'documento', 'patio', 'taxa', 'perfil_desconto', 'fipe_confere'],
+    'additionalProperties': False,
+}
+
+def prompt(info):
+    l, f = info['lote'], info['fipe'] or {}
+    fipe_txt = f'"{f["modelo"]}" = R$ {f["valor"]:,.0f}'.replace(',', '.') if f.get('valor') else 'não encontrada'
+    return f"""Você preenche UMA linha da planilha de análise de leilão de veículos de banco/financeira (Freitas Leiloeiro, SP).
+O comprador quer o veículo para USO PRÓPRIO (mora no RJ). Responda em português do Brasil, frases simples e curtas.
+Use SOMENTE as informações abaixo (deste lote, deste leilão). Se algo não estiver na ficha, escreva "não informado" — não invente.
+
+Leilão {l['leilao']} ({info.get('leilao_nome') or ''}) · Lote {l['lote']}: {l['titulo']} · ano {l['ano']} · situação no site: {l['status']}
+FIPE oficial encontrada: {fipe_txt}
+
+Como preencher (mesmas regras da planilha):
+- perfil_desconto: "{PERFIS[0]}" se não há defeito sério (financiamento/locadora); "{PERFIS[1]}" para arrefecimento, correia, airbag, injeção,
+  elétrica, ferrugem, câmbio, motor não original; "{PERFIS[2]}" para sinistro recuperado ou blindado; "{PERFIS[3]}" para motor (biela, cabeçote,
+  alagamento, motor faltando) ou dano estrutural (longarina, monobloco).
+- gravidade: Bom / Leve (para-brisa, sem chave, estepe, etiquetas) / Mecânico/elétrico / Estrutural / Grave (motor).
+- taxa: some os valores de despesas/taxas do lote escritos na ficha (operacional, pátio, logística). Se não houver, null.
+- nota 0–10: defeitos, km, idade, facilidade de revenda e documento. NÃO depende do lance.
+- opinião: diga se vale disputar e por quê. Não calcule lances: o sistema calcula pela regra.
+- fipe_confere: false se a versão FIPE acima não for o mesmo modelo/motor do lote.
+Nunca considere frete, transferência nem reparo.
+
+Ficha do lote no site (texto bruto):
+<ficha>
+{info['ficha']}
+</ficha>"""
+
+
+class ClaudeAnalista:
+    def __init__(self, modelo):
+        self.nome = modelo
+
+    def opinar(self, info):
+        p = prompt(info)
+        if os.environ.get('ANTHROPIC_API_KEY') or os.environ.get('ANTHROPIC_AUTH_TOKEN'): return self._sdk(p)
+        return self._cli(p)
+
+    def _sdk(self, p):
+        import anthropic
+        r = anthropic.Anthropic().messages.create(model=self.nome, max_tokens=4000,
+                                                  output_config={'effort': 'low', 'format': {'type': 'json_schema', 'schema': ESQUEMA}},
+                                                  messages=[{'role': 'user', 'content': p}])
+        if r.stop_reason == 'refusal': raise RuntimeError('a IA recusou a análise')
+        return json.loads(next(b.text for b in r.content if b.type == 'text'))
+
+    def _cli(self, p):
+        exe = shutil.which('claude')
+        if not exe: raise RuntimeError('sem ANTHROPIC_API_KEY e sem o Claude Code instalado')
+        texto = p + '\n\nResponda APENAS com um objeto JSON com as chaves: ' + ', '.join(ESQUEMA['required']) + \
+            f'. perfil_desconto deve ser exatamente um de: {PERFIS}.'
+        r = subprocess.run([exe, '-p', '--output-format', 'json', '--model', 'opus', '--max-turns', '1'], input=texto, capture_output=True,
+                           text=True, encoding='utf-8', timeout=300, cwd=os.environ.get('TEMP') or None)
+        try: d = json.loads(r.stdout)
+        except ValueError: raise RuntimeError(f'resposta inválida do claude: {(r.stdout or r.stderr)[:150]}')
+        if d.get('is_error'):
+            msg = str(d.get('result') or d.get('terminal_reason'))
+            if 'authenticate' in msg.lower() or 'oauth' in msg.lower():
+                msg = 'login do Claude Code vencido: abra um terminal, rode "claude" e faça /login (ou defina ANTHROPIC_API_KEY)'
+            raise RuntimeError(msg[:200])
+        m = re.search(r'\{.*\}', d.get('result') or '', re.S)
+        if not m: raise RuntimeError('a IA não devolveu JSON')
+        return json.loads(m.group(0))

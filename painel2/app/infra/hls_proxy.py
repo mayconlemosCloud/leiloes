@@ -3,15 +3,15 @@
 """
 import re, threading, time, urllib.parse, urllib.request
 from datetime import datetime
+from . import youtube
 
 _cache = {'video': None, 'quando': 0, 'v': None, 'a': None, 'res': None}
 _trava = threading.Lock()
 UA = {'User-Agent': 'Mozilla/5.0'}
-video_atual = None          # id da live (o servidor define)
+video_atual = None          # id da live que está tocando (o caso de uso AbrirVideo define)
 
 def _formatos(video):
-    import vod
-    fs = vod.extrair(video)['formats']
+    fs = youtube.extrair(video)['formats']
     vid = [f for f in fs if f.get('protocol', '').startswith('m3u8') and f.get('height') and f['height'] <= 480]
     aud = [f for f in fs if f.get('protocol', '').startswith('m3u8') and not f.get('height') and f['format_id'] in ('234', '233')]
     v = max(vid, key=lambda f: f['height']) if vid else None
@@ -84,6 +84,6 @@ def pedaco_video(ts=None):
         alvo = next((s for s in segs if s[1] <= ts < s[1] + s[2]), None)
         if not alvo: return None
         dentro = ts - alvo[1]
-    import quadro
-    dados = quadro._baixar(('live', alvo[0]), alvo[3])
+    from .quadro import baixar
+    dados = baixar(('live', alvo[0]), alvo[3])
     return dados, dentro, alvo[1] + dentro

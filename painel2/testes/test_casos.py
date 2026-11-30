@@ -1,0 +1,136 @@
+"""Testes dos casos de uso com adaptadores falsos (sem internet, sem OCR, sem IA)."""
+import json, threading, time, urllib.request
+import pytest
+
+from conftest import VIDEO, FichaFalsa, LeitorFalso, VideoFalso, _leit
+from app.montagem import App
+from app.dominio import links
+from app.dominio import analise as regra
+
+
+def novo_app(tmp_path, **k):
+    k.setdefault('leiloeiro', FichaFalsa()); k.setdefault('video', VideoFalso()); k.setdefault('leitor', LeitorFalso())
+    return App(banco=str(tmp_path / 'c.db'), ia_ligada=False, **k)
+
+# ---------------- assistente: abrir o vídeo de um leilão ----------------
+def test_sugere_o_leilao_pela_data_do_titulo(tmp_path):
+    a = novo_app(tmp_path); a.importar.semear()
+    r = a.abrir.conferir('https://youtu.be/SbFwu4NrExw')
+    assert r['video'] == VIDEO and r['sugerido'] == 8204             # 8204 já tem esse vídeo gravado
+    a2 = App(banco=str(tmp_path / 'd.db'), leiloeiro=FichaFalsa(), video=VideoFalso(titulo='Leilão de veículos 01/12/2026'), leitor=LeitorFalso())
+    a2.importar.semear()
+    assert a2.abrir.conferir('https://www.youtube.com/live/AAAAAAAAAAA')['sugerido'] == 8208
+    assert 'erro' in a2.abrir.conferir('https://exemplo.com/sem-video')
+
+def test_data_do_titulo():
+    assert links.data_do_titulo('LEILÃO FREITAS - 30/11/2026 - BRADESCO') == '2026-11-30'
+    assert links.data_do_titulo('sem data') is None
+    assert links.sugerir_leilao('x 02/12/2026', [{'id': 1, 'data': '2026-12-02'}, {'id': 2, 'data': '2026-12-01'}]) == 1
+    assert links.sugerir_leilao('x 02/12/2026', [{'id': 1, 'data': '2026-12-02'}, {'id': 3, 'data': '2026-12-02'}]) is None   # empate: o usuário escolhe
+
+def test_confirmar_gravacao_liga_video_ao_leilao(tmp_path):
+    a = novo_app(tmp_path); a.importar.importar(8204, offline=True, log=lambda *x: None)
+    r = a.abrir.confirmar('VIDxxxxxxxx', 8204)
+    assert r['leilao'] == 8204 and r['ao_vivo'] is False and not r['importando']
+    assert a.repos.leiloes.buscar(8204)['video'] == 'VIDxxxxxxxx' and a.ao_vivo.video is None
+
+def test_confirmar_live_passa_a_tocar_e_ler(tmp_path):
+    a = novo_app(tmp_path, video=VideoFalso(ao_vivo=True)); a.importar.importar(8204, offline=True, log=lambda *x: None)
+    from app.infra import hls_proxy
+    r = a.abrir.confirmar('LIVExxxxxxx', 8204)
+    assert r['ao_vivo'] and a.ao_vivo.video == 'LIVExxxxxxx' and hls_proxy.video_atual == 'LIVExxxxxxx'
+    a.video.vivo = False                                    # a live acabou
+    a.acompanhar.passo_live()
+    assert a.ao_vivo.video is None and hls_proxy.video_atual is None
+
+def test_leilao_novo_pelo_link_da_freitas_importa_sozinho(tmp_path):
+    a = novo_app(tmp_path)
+    r = a.abrir.confirmar('VIDxxxxxxxx', None, 'https://www.freitasleiloeiro.com.br/Leiloes/ListarLotes?LeilaoId=8208&Nome=')
+    assert r['leilao'] == 8208
+    for _ in range(600):
+        if not a.importar.importando(8208): break
+        time.sleep(0.1)
+    assert a.repos.lotes.titulos(8208) and a.importar.andamento[8208].startswith('pronto')
+    assert 'erro' in a.abrir.confirmar('VIDxxxxxxxx', None, 'link sem número')
+
+# ---------------- acompanhar o site (só quando alguém olha a live) ----------------
+def test_site_so_e_consultado_com_alguem_olhando(tmp_path):
+    f = FichaFalsa()
+    a = novo_app(tmp_path, leiloeiro=f, video=VideoFalso(ao_vivo=True)); a.importar.importar(8204, offline=True, log=lambda *x: None)
+    f.consultas = 0
+    a.acompanhar.passo_site()
+    assert f.consultas == 0                                   # ninguém olhando: zero consultas
+    a.abrir.confirmar('LIVExxxxxxx', 8204)
+    a.repos.leituras.salvar('LIVExxxxxxx', time.time(), dict(_leit(0, 40, 39000), quando=time.time()))
+    a.acompanhar.olhando(8204)
+    a.acompanhar.passo_site()
+    assert f.consultas == 3                                   # lista + lance do lote da tela + o próximo
+    assert a.repos.lotes.lote(8204, 40)['valor'] == 41000      # lance do site entra (nunca desce)
+    a.acompanhar.passo_site()
+    assert f.consultas == 4                                   # lista só a cada 60 s; o próximo lote só a cada 30 s
+
+def test_card_da_live_usa_lance_do_site_quando_maior(tmp_path):
+    a = novo_app(tmp_path, video=VideoFalso(ao_vivo=True)); a.importar.importar(8204, offline=True, log=lambda *x: None)
+    a.abrir.confirmar('LIVExxxxxxx', 8204)
+    a.repos.leituras.salvar('LIVExxxxxxx', time.time(), dict(_leit(0, 40, 39000)))
+    a.repos.lotes.lance_site(8204, 40, 42000, time.time())
+    c = a.tela.live(8204, aba='A')
+    assert c['lote'] == 40 and c['lance'] == 42000 and c['fonte'] == 'site'
+    a.ao_vivo.parar()
+    assert a.tela.live(8204, aba='A').get('live_acabou')
+
+# ---------------- análise: nada dispara sozinho ----------------
+def test_painel_nao_dispara_analise(tmp_path):
+    f = FichaFalsa()
+    a = novo_app(tmp_path, leiloeiro=f); a.importar.importar(8204, offline=True, log=lambda *x: None)
+    from app.http import rotas
+    f.consultas = 0
+    d = rotas.painel(a, {'leilao': '8204', 'video': VIDEO}, b'')
+    assert len(d['lotes']) == 85 and d['gravacao']['duracao'] == 6000 and f.consultas == 0 and not d['ia']
+    l = next(x for x in d['lotes'] if x['lote'] == 34)
+    assert 'só estimativa: ninguém leu a ficha' in l['alertas']
+
+def test_alertas_de_risco():
+    a = regra.alertas(dict(origem='auto', fipe=50000, taxa=None, nota=5, gravidade='Estrutural', perfil_desconto='Desconto – Carro limpo',
+                           lance_maximo=40000, status='', documento='sinistro'))
+    assert any('taxa' in x for x in a) and any('grave' in x for x in a) and any('sinistro' in x for x in a) and any('75%' in x for x in a)
+    assert regra.alertas(dict(origem='planilha', fipe=50000, taxa=2350, nota=8, lance_maximo=30000, perfil_desconto='Desconto – Carro limpo')) == []
+
+# ---------------- HTTP fino (servidor de verdade numa porta livre) ----------------
+@pytest.fixture
+def servidor(tmp_path):
+    from http.server import ThreadingHTTPServer
+    from app.http.servidor import criar_handler
+    a = novo_app(tmp_path); a.importar.semear(); a.importar.importar(8204, offline=True, log=lambda *x: None)
+    s = ThreadingHTTPServer(('127.0.0.1', 0), criar_handler(a))
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    yield f'http://127.0.0.1:{s.server_address[1]}', a
+    s.shutdown()
+
+def _get(url, metodo='GET', corpo=None):
+    r = urllib.request.urlopen(urllib.request.Request(url, data=corpo, method=metodo), timeout=10)
+    return r.read(), r.headers.get('Content-Type')
+
+def test_http_paginas_e_api(servidor):
+    base, a = servidor
+    html, tipo = _get(base + '/')
+    assert b'<title>' in html and 'text/html' in tipo
+    assert b'<title>' in _get(base + '/analises')[0]
+    assert _get(base + '/css/ds.css')[1].startswith('text/css')
+    d = json.loads(_get(base + '/api/leiloes')[0])
+    assert any(l['id'] == 8204 and l['lotes'] == 85 for l in d['leiloes'])
+    v = json.loads(_get(base + '/api/video/conferir?link=https://youtu.be/SbFwu4NrExw')[0])
+    assert v['sugerido'] == 8204
+    p = json.loads(_get(base + f'/api/painel?leilao=8204&video={VIDEO}')[0])
+    assert len(p['lotes']) == 85 and p['comissao'] == 0.05
+
+def test_http_crud_da_analise(servidor):
+    base, a = servidor
+    r = json.loads(_get(base + '/api/analise?leilao=8204&lote=34&origem=manual&autor=voce', 'POST', json.dumps({'fipe': 30000}).encode())[0])
+    assert r['fipe'] == 30000 and r['lance_maximo'] == round((30000 * 0.8 - 2350) / 1.05) and r['origem'] == 'manual'
+    r = json.loads(_get(base + '/api/analise?leilao=8204&lote=34&origem=manual', 'POST', json.dumps({'nota': 11}).encode())[0])
+    assert 'erro' in r                                        # correção à mão inválida avisa, não quebra
+    assert json.loads(_get(base + '/api/analise?leilao=8204&lote=34', 'DELETE')[0])['apagados'] == 1
+    t = json.loads(_get(base + '/api/analise/tabela?leilao=8204')[0])
+    assert len(t['lotes']) == 85 and next(x for x in t['lotes'] if x['lote'] == 34)['origem'] == 'sem'
+    assert json.loads(_get(base + '/api/ia/config')[0])['ligada'] is False     # IA desligada por padrão

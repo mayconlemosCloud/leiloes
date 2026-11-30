@@ -1,16 +1,12 @@
 """ANÁLISE DE CADA LOTE — mesmas colunas e mesmas contas da planilha leiloes_por_leiloeiro_v8.xlsx (aba Freitas + Premissas).
-Fica no SQLite (tabela `analise_lote`), SEMPRE presa ao nº do leilão: um lote só pode ser gravado se existir NAQUELE leilão
-(lista oficial do site), assim a IA nunca mistura carros de outros leilões.
-
-Quem preenche (pelo CRUD /api/analise): a IA ou a importação. Os LANCES nunca são digitados: o banco calcula pela regra:
+Regra pura (sem banco, sem rede). Os LANCES nunca são digitados: saem da regra
   desconto total  = desconto do perfil + ajuste dos chineses   (ou o "desconto_total" escrito à mão)
   valor de leilão = FIPE × (1 − desconto total)                (sem FIPE: mediana da OLX)
   lance máximo    = (valor de leilão − taxa − outros custos) / 1,05
   lance bom = 70% do máximo · lance médio = 85% · apertado até 100% · acima = passou
   Frete, transferência e reparo NUNCA entram.
 """
-import json, re, time
-import db
+import re
 
 PREMISSAS = {   # aba "Premissas" da planilha
     'perfis': {'Desconto – Carro limpo': 0.20, 'Desconto – Defeito mecânico/elétrico': 0.30,
@@ -20,6 +16,9 @@ PREMISSAS = {   # aba "Premissas" da planilha
     'taxa_padrao': 2350.0, 'min_anuncios_olx': 10,
 }
 PERFIL_PADRAO = 'Desconto – Carro limpo'
+PERFIS = list(PREMISSAS['perfis'])
+COMISSAO = PREMISSAS['comissao']
+TAXA_PADRAO = PREMISSAS['taxa_padrao']
 
 # coluna do banco -> (título na planilha, tipo, explicação para a IA)
 CAMPOS = {
@@ -50,18 +49,9 @@ CAMPOS = {
     'desconto_total':    ('Desconto total do carro (%) – pode editar', 'numero', 'deixe vazio: o banco calcula perfil + chineses'),
 }
 CALCULADOS = ['ajuste_chines', 'desconto_aplicado', 'valor_leilao', 'olx_menos_desconto', 'lance_maximo', 'lance_bom', 'lance_medio']
-
-ESQUEMA = 'CREATE TABLE IF NOT EXISTS analise_lote (leilao INTEGER NOT NULL, lote INTEGER NOT NULL, ' + \
-    ', '.join(f'{c} {"REAL" if t == "numero" else "TEXT"}' for c, (_, t, _) in CAMPOS.items()) + \
-    ', ' + ', '.join(f'{c} REAL' for c in CALCULADOS) + \
-    ', origem TEXT, aviso TEXT, autor TEXT, atualizado REAL, PRIMARY KEY (leilao, lote))'
+ORIGENS = ('planilha', 'ia', 'auto', 'manual', 'fipe', 'sem')   # quem preencheu a linha
 
 class Invalido(ValueError): pass
-
-def _tabela():
-    c = db.con()
-    c.execute(ESQUEMA)
-    return c
 
 def calcular(d):
     """aplica a regra da planilha. Recebe/devolve um dict com as colunas."""
@@ -88,6 +78,17 @@ def calcular(d):
     d['olx_menos_desconto'] = round(d['olx_mediana'] * (1 - d['desconto_aplicado'])) if d.get('olx_mediana') else None
     return d
 
+def faixa_fipe(fipe, status='', taxa=TAXA_PADRAO, desconto=None):
+    """estimativa só pela FIPE (lote sem ficha lida): limpo 20%, sinistro/sucata 35%."""
+    sinistro = 'SINISTRO' in (status or '').upper() or 'SUCATA' in (status or '').upper()
+    desc = desconto if desconto is not None else (0.35 if sinistro else 0.20)
+    mx = max(0, (fipe * (1 - desc) - taxa) / (1 + COMISSAO))
+    return dict(fipe=fipe, taxa=taxa, desconto=desc, bom=round(mx * 0.70), medio=round(mx * 0.85), maximo=round(mx), sinistro=sinistro)
+
+def total_se_ganhar(lance, taxa=None):
+    """o que se paga ao ganhar: lance + comissão 5% + taxa do lote (NUNCA frete/transferência/reparo)."""
+    return lance * (1 + COMISSAO) + (TAXA_PADRAO if taxa is None else taxa)
+
 def numero(v):
     """texto -> número, do jeito que pessoas e IAs escrevem: '85.000 km' -> 85000 · 'R$ 2.350,00' -> 2350 · '20%' -> 20 ·
     '0,20' -> 0.2 · '85 mil' -> 85000 · 'não informado' -> None. Nunca levanta erro."""
@@ -105,8 +106,9 @@ def numero(v):
     except ValueError: return None
     return x * 1000 if mil and x < 1000 else x
 
-def _limpar(dados, tolerante=False):
-    """valida os campos. tolerante=True (IA/importação): nada trava — o que não der para ler fica vazio e vira aviso."""
+def limpar(dados, tolerante=False):
+    """valida os campos. tolerante=True (IA/importação): nada trava — o que não der para ler fica vazio e vira aviso.
+    -> (campos limpos, avisos)."""
     out, erros, avisos = {}, [], []
     for k, v in (dados or {}).items():
         if k not in CAMPOS:
@@ -131,57 +133,49 @@ def _limpar(dados, tolerante=False):
     if erros: raise Invalido('; '.join(erros))
     return out, avisos
 
-# ---------------- CRUD ----------------
-def ler(leilao, lote=None):
-    c = _tabela()
-    if lote is None:
-        return [dict(r) for r in c.execute('SELECT * FROM analise_lote WHERE leilao=? ORDER BY lote', (leilao,))]
-    r = c.execute('SELECT * FROM analise_lote WHERE leilao=? AND lote=?', (leilao, lote)).fetchone()
-    return dict(r) if r else None
-
-def gravar(leilao, lote, dados, origem='ia', autor=None, substituir=False, aviso=None):
-    """cria/atualiza a análise de UM lote DESTE leilão. Campos não enviados ficam como estavam (a menos que substituir=True)."""
-    leilao, lote = int(leilao), int(lote)
-    existe = db.con().execute('SELECT titulo, ano FROM lotes WHERE leilao=? AND lote=?', (leilao, lote)).fetchone()
-    if not existe: raise Invalido(f'o lote {lote} não existe no leilão {leilao} (importe o leilão antes)')
-    novo, avisos_campos = _limpar(dados, tolerante=origem != 'manual')
-    if avisos_campos: aviso = '; '.join(filter(None, [aviso] + avisos_campos))
-    atual = {} if substituir else (ler(leilao, lote) or {})
-    d = {k: atual.get(k) for k in CAMPOS}
+def mesclar(atual, novo, ano_site=None):
+    """linha atual + campos novos -> linha completa já calculada (campos não enviados ficam como estavam)."""
+    d = {k: (atual or {}).get(k) for k in CAMPOS}
     d.update(novo)
-    d.setdefault('ano', None); d['ano'] = d['ano'] or existe['ano']
-    d = calcular(d)
-    cols = list(CAMPOS) + CALCULADOS + ['origem', 'aviso', 'autor', 'atualizado']
-    vals = [d.get(k) for k in CAMPOS] + [d.get(k) for k in CALCULADOS] + [origem, aviso, autor, time.time()]
-    _tabela().execute(f'INSERT OR REPLACE INTO analise_lote (leilao, lote, {", ".join(cols)}) VALUES (?, ?, {", ".join("?" * len(cols))})',
-                      [leilao, lote] + vals)
-    return ler(leilao, lote)
+    d['ano'] = d.get('ano') or ano_site
+    return calcular(d)
 
-def apagar(leilao, lote):
-    return _tabela().execute('DELETE FROM analise_lote WHERE leilao=? AND lote=?', (int(leilao), int(lote))).rowcount
+# chaves antigas (faixas.json / estudo.json / estimativa / planilha modelo) -> colunas da planilha
+_DE_PARA = {'nome': 'carro', 'olx': 'olx_mediana', 'olx_ex': 'olx_exemplo', 'defeito': 'defeitos', 'perfil': 'perfil_desconto',
+            'chines': 'chineses_texto', 'exposicao': 'exposicao_chineses', 'caindo': 'ja_caindo', 'desconto': 'desconto_total'}
 
-# ---------------- formato que o painel desenha ("faixa") ----------------
+def de_chaves_antigas(dados, veiculo='carro'):
+    d = {}
+    for k, v in (dados or {}).items():
+        k2 = _DE_PARA.get(k, k)
+        if k2 in CAMPOS and (k2 not in d or k == k2): d[k2] = v
+    if 'tipo' not in d and veiculo in ('moto', 'caminhao'): d['tipo'] = 'Moto' if veiculo == 'moto' else 'Caminhão'
+    return d
+
 def faixa(r):
+    """linha da análise -> o que o painel desenha."""
     if not r: return None
     f = dict(nome=r['carro'], tipo=r['tipo'], km=r['km'], nota=r['nota'], opiniao=r['opiniao'], fipe=r['fipe'], modelo_fipe=r['modelo_fipe'],
              olx=r['olx_mediana'], olx_n=r['olx_n'], olx_ex=r['olx_exemplo'], olx_link=r['olx_link'], revenda=r['revenda'],
-             defeitos=r['defeitos'], defeito=r['defeitos'], documento=r['documento'], patio=r['patio'], taxa=r['taxa'] or PREMISSAS['taxa_padrao'],
+             defeitos=r['defeitos'], documento=r['documento'], patio=r['patio'], taxa=r['taxa'] or TAXA_PADRAO, taxa_lida=r['taxa'] is not None,
              desconto=r['desconto_aplicado'], perfil=r['perfil_desconto'], chines=r['chineses_texto'], exposicao=r['exposicao_chineses'],
              caindo=r['ja_caindo'], gravidade=r['gravidade'], bom=r['lance_bom'], medio=r['lance_medio'], maximo=r['lance_maximo'],
-             estimada=r['origem'] == 'fipe', ia=r['origem'] == 'ia', auto=r['origem'] == 'auto', origem=r['origem'])
+             estimada=r['origem'] == 'fipe', origem=r['origem'])
     return {k: v for k, v in f.items() if v is not None}
 
-def tabela(leilao):
-    """todos os lotes do leilão (lista do site) com a linha de análise ao lado — para a página de conferência."""
-    import fipe_est
-    c = _tabela()
-    out = []
-    for r in c.execute("""SELECT l.lote AS n, l.titulo, l.ano AS ano_site, l.status, l.valor, l.tem_lance, a.*
-                          FROM lotes l LEFT JOIN analise_lote a ON a.leilao=l.leilao AND a.lote=l.lote WHERE l.leilao=? ORDER BY l.lote""", (leilao,)):
-        r = dict(r)
-        r['lote'] = r.pop('n'); r['leilao'] = leilao
-        r['veiculo'] = fipe_est.tipo_veiculo(r['titulo'])
-        r['origem'] = r.get('origem') or 'sem'
-        if r.get('fipe') and r.get('modelo_fipe'): r['fipe_confere'] = fipe_est.modelo_confere(r['titulo'], r['modelo_fipe'])
-        out.append(r)
-    return out
+def alertas(r):
+    """o que merece uma olhada antes de dar lance (linha da análise + dados do site)."""
+    a = []
+    if r.get('aviso'): a.append(r['aviso'])
+    if r.get('origem') == 'sem': return a
+    if r.get('fipe_confere') is False: a.append('versão FIPE não confere com o título do site')
+    if not r.get('fipe'): a.append('sem FIPE: não há lance calculado')
+    if r.get('taxa') is None: a.append('taxa não lida da ficha (usando R$ 2.350)')
+    if r.get('nota') is None and r.get('origem') != 'fipe': a.append('sem nota')
+    if re.search(r'grave|estrutural', r.get('gravidade') or '', re.I) and re.search('limpo', r.get('perfil_desconto') or '', re.I):
+        a.append('defeito grave mas perfil "carro limpo"')
+    if re.search(r'sinistro|sucata', f"{r.get('status') or ''} {r.get('documento') or ''}", re.I) and re.search('limpo', r.get('perfil_desconto') or '', re.I):
+        a.append('sinistro/sucata com perfil "carro limpo"')
+    if r.get('lance_maximo') and r.get('fipe') and r['lance_maximo'] / r['fipe'] > 0.75: a.append('máximo acima de 75% da FIPE')
+    if r.get('origem') == 'fipe': a.append('só estimativa: ninguém leu a ficha')
+    return a

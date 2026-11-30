@@ -1,0 +1,23 @@
+/* Página Análises. Usa só os tokens de ds.css. */
+.pagina { padding: var(--e4); }
+.filtros { display: flex; gap: var(--e3); align-items: center; flex-wrap: wrap; margin-bottom: var(--e3); }
+.filtros .dir { margin-left: auto; display: flex; gap: var(--e2); align-items: center; }
+.kpis { display: flex; gap: 6px; flex-wrap: wrap; }
+.kpis .chip b { color: var(--txt); font-weight: 650; margin-left: 2px; }
+.carro b { font-weight: 600; } .carro .sub { color: var(--txt-3); font-size: var(--t-xs); }
+.faixa-mini { color: var(--txt-3); font-size: var(--t-xs); }
+.res-ok { color: var(--txt-2); } .res-caro { color: var(--txt); }
+.res-ok::before, .res-caro::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; }
+.res-ok::before { background: var(--otimo); } .res-caro::before { background: var(--passou); }
+.alerta-cel { color: var(--txt-2); font-size: var(--t-xs); max-width: 260px; }
+.alerta-cel b { color: var(--aviso); font-weight: 700; margin-right: 4px; }
+.passos { font-size: var(--t-s); line-height: 1.6; }
+.passos .ok::before { content: '✓ '; color: var(--otimo); } .passos .erro::before { content: '✗ '; color: var(--passou); }
+.passos .andando::before { content: '… '; color: var(--aviso); }
+.passos .msg { color: var(--txt-3); }
+td.txt { max-width: 240px; color: var(--txt-2); font-size: var(--t-xs); }
+.campo { display: grid; grid-template-columns: 170px 1fr; gap: var(--e2); align-items: start; margin: 6px 0; }
+.campo span { color: var(--txt-2); font-size: var(--t-s); padding-top: 7px; }
+.campo input, .campo select, .campo textarea { width: 100%; }
+.calc { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--e2); }
+.fipe-op { display: flex; gap: var(--e2); align-items: center; margin-top: 6px; font-size: var(--t-s); }

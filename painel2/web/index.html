@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leilão</title>
+<link id="favicon" rel="icon" href="data:,">
+<link rel="stylesheet" href="/css/ds.css">
+<link rel="stylesheet" href="/css/painel.css">
+</head>
+<body>
+
+<!-- ============ ASSISTENTE: vídeo -> leilão -> painel ============ -->
+<div id="assistente" class="assistente" hidden>
+  <div class="cx">
+    <div class="marca-g">Painel do leilão</div>
+    <ol class="etapas"><li id="et1" class="on">Vídeo</li><li id="et2">Leilão</li><li>Painel</li></ol>
+
+    <section id="w1">
+      <h1>Cole o link do vídeo do leilão</h1>
+      <p class="mut">YouTube, ao vivo ou gravado. O painel vai ler a tela do vídeo para saber o lote e o lance.</p>
+      <form id="w1form" class="linha-form">
+        <input id="w1link" class="campo-txt" placeholder="https://www.youtube.com/live/…  ou  https://youtu.be/…" autocomplete="off" autofocus>
+        <button class="btn btn-pri" id="w1ok">Continuar</button>
+      </form>
+      <p class="peq mut">ou <a href="#" id="w1live">procurar a live da Freitas agora</a></p>
+      <p id="w1msg" class="peq"></p>
+    </section>
+
+    <section id="w2" hidden>
+      <div id="w2video" class="previa"></div>
+      <h2>De qual leilão é este vídeo?</h2>
+      <p class="peq mut">O painel usa a análise que está no banco para esse leilão.</p>
+      <div id="w2lista" class="escolhas"></div>
+      <div id="w2outro" class="peq" hidden>
+        <input id="w2link" class="campo-txt" placeholder="link do leilão na Freitas (tem LeilaoId=…)" style="width:100%">
+        <p class="mut xpeq">Os lotes são importados com a estimativa pela FIPE. A análise completa você pede na página Análises.</p>
+      </div>
+      <div class="acoes-w"><button class="btn btn-fant" id="w2voltar">← Voltar</button><button class="btn btn-pri" id="w2ok" disabled>Abrir o painel</button></div>
+      <p id="w2msg" class="peq"></p>
+    </section>
+  </div>
+</div>
+
+<!-- ============ PAINEL ============ -->
+<div id="painel" hidden>
+  <header class="topo">
+    <span class="marca">Leilão</span>
+    <span class="sep"></span>
+    <span id="nomeLeilao" class="peq"></span>
+    <span id="estadoVideo" class="peq mut2"></span>
+    <div class="dir">
+      <span id="saude" class="xpeq mut"></span>
+      <a class="btn btn-fant btn-p" id="lnkAnalises" href="/analises" target="analises">Análises</a>
+      <button class="btn btn-fant btn-p" id="btnTrocar" title="Abrir outro vídeo / outro leilão">Trocar vídeo</button>
+      <button class="btn btn-fant btn-p" id="btnSom" title="Sons e avisos"></button>
+    </div>
+  </header>
+  <main class="palco">
+    <section id="card"></section>
+    <aside class="lado">
+      <div class="player-caixa">
+        <div id="player"></div>
+        <div class="barra-v peq">
+          <button class="btn btn-p" id="btnAoVivo" hidden>Voltar ao vivo</button>
+          <span id="atraso" class="mut"></span>
+          <select id="irPara" class="peq" hidden title="Ir para um lote no vídeo"></select>
+          <button class="btn btn-fant btn-p" id="btnFala" title="Mostrar o que o leiloeiro está falando">Fala do leiloeiro</button>
+        </div>
+      </div>
+      <div id="fala" class="cartao-2" hidden><div id="falaCab" class="xpeq mut2"></div><div id="falaLinhas" class="peq"></div></div>
+      <div class="cartao bloco-prox">
+        <div class="titulo-secao">Próximos que valem</div>
+        <div id="prox"></div>
+      </div>
+      <div id="meu" class="peq mut"></div>
+    </aside>
+  </main>
+</div>
+
+<aside id="gaveta" class="gaveta"></aside>
+<div id="limPop" class="pop" hidden></div>
+<div id="toasts" class="toasts"></div>
+<script type="module" src="/js/main.js"></script>
+</body>
+</html>

@@ -4,7 +4,8 @@ Só "Lote" é obrigatório. Se "Máximo" ficar vazio, o painel calcula pela regr
 máximo = (FIPE × (1 − desconto) − taxa) / 1,05 · ótimo = 70% · bom = 85% (nunca frete/transferência/reparo).
 """
 import io, re, unicodedata
-import db, fipe_est
+from ..dominio import analise as regra
+from ..dominio.veiculo import modelo_confere, tipo_veiculo
 
 # (chave no painel, título da coluna no Excel, explicação)
 COLUNAS = [
@@ -103,37 +104,48 @@ def completar(d, status=''):
     """preenche máximo/ótimo/bom pela regra fixa quando a planilha só trouxe FIPE/desconto/taxa."""
     d = dict(d)
     if d.get('fipe') and not d.get('maximo'):
-        fx = fipe_est.faixa(d['fipe'], status, taxa=d.get('taxa') or fipe_est.TAXA_PADRAO, desconto=d.get('desconto'))
+        fx = regra.faixa_fipe(d['fipe'], status, taxa=d.get('taxa') or regra.TAXA_PADRAO, desconto=d.get('desconto'))
         fx.pop('sinistro', None)
         for k, v in fx.items(): d.setdefault(k, v)
     if d.get('maximo'):
         d.setdefault('bom', round(d['maximo'] * 0.70)); d.setdefault('medio', round(d['maximo'] * 0.85))
-    d.setdefault('taxa', fipe_est.TAXA_PADRAO)
+    d.setdefault('taxa', regra.TAXA_PADRAO)
     if d.get('defeitos') and not d.get('defeito'): d['defeito'] = d['defeitos']
     return d
 
-def importar(lid, conteudo, aba=None):
-    """grava as linhas da planilha como análise do leilão (substitui a estimativa daquele lote)."""
-    usada, linhas = ler(conteudo, aba)
-    titulos = db.titulos(lid)
-    lotes = {l['lote']: l for l in db.lotes(lid)}
-    feitos, fora, avisos = 0, [], []
-    for d in linhas:
-        n = d.pop('lote')
-        if titulos and n not in titulos: fora.append(n); continue
-        l = lotes.get(n, {})
-        d = completar(d, l.get('status', ''))
-        conf, av = None, None
-        if d.get('modelo_fipe') and l.get('titulo'):
-            conf = fipe_est.modelo_confere(l['titulo'], d['modelo_fipe'])
-            if not conf: av = f'versão FIPE da planilha ("{d["modelo_fipe"]}") não confere com o título do site'; avisos.append(n)
-        veic = fipe_est.tipo_veiculo(l.get('titulo', '')) if l else 'carro'
-        db.salvar_analise(lid, n, 'planilha', veic, d, conf, av)
-        feitos += 1
-    return dict(aba=usada, importados=feitos, fora_do_leilao=fora, fipe_nao_confere=avisos)
+class PlanilhaExcel:
+    """planilha de análise ANTES do leilão: baixar o modelo já preenchido e carregar de volta (grava pelo serviço de análise)."""
+    def __init__(self, servico, lotes, planilhas):
+        self.servico, self.lotes, self.planilhas = servico, lotes, planilhas
 
-def modelo(lid=None):
-    """Excel modelo. Com leilão: uma linha por lote, já com o que o painel sabe (planilha/FIPE)."""
+    abas = staticmethod(abas)
+
+    def importar(self, lid, conteudo, aba=None, nome=None):
+        """grava as linhas da planilha como análise do leilão (substitui a estimativa daquele lote)."""
+        usada, linhas = ler(conteudo, aba)
+        lotes = {l['lote']: l for l in self.lotes.lotes(lid)}
+        feitos, fora, avisos = 0, [], []
+        for d in linhas:
+            n = d.pop('lote')
+            if lotes and n not in lotes: fora.append(n); continue
+            l = lotes.get(n, {})
+            d = completar(d, l.get('status', ''))
+            conf, av = None, None
+            if d.get('modelo_fipe') and l.get('titulo'):
+                conf = modelo_confere(l['titulo'], d['modelo_fipe'])
+                if not conf: av = 'versão FIPE da planilha ("%s") não confere com o título do site' % d['modelo_fipe']; avisos.append(n)
+            veic = tipo_veiculo(l.get('titulo', '')) if l else 'carro'
+            self.servico.gravar_importacao(lid, n, 'planilha', veic, d, conf, av)
+            feitos += 1
+        self.planilhas.salvar(lid, nome, usada, conteudo)
+        return dict(aba=usada, importados=feitos, fora_do_leilao=fora, fipe_nao_confere=avisos)
+
+    def modelo(self, lid=None):
+        return modelo(self.servico.lotes_painel(lid) if lid else [], lid)
+
+
+def modelo(ls, lid=None):
+    """Excel modelo. Com lotes: uma linha por lote, já com o que o painel sabe (planilha/FIPE)."""
     import openpyxl
     from openpyxl.styles import Font, PatternFill, Alignment
     from openpyxl.worksheet.datavalidation import DataValidation
@@ -144,7 +156,6 @@ def modelo(lid=None):
     for i, (_, _, ajuda) in enumerate(COLUNAS, start=1):
         from openpyxl.comments import Comment
         ws.cell(1, i).comment = Comment(ajuda, 'painel')
-    ls = db.lotes(lid) if lid else []
     for l in ls:
         f = l['faixa'] or {}
         linha = []
@@ -153,7 +164,7 @@ def modelo(lid=None):
             elif k == 'nome': v = f.get('nome') or l['titulo']
             elif k == 'ano': v = l['ano']
             elif k == 'tipo': v = f.get('tipo') or {'moto': 'Moto', 'caminhao': 'Caminhão'}.get(l['veiculo'], '')
-            elif k == 'defeitos': v = f.get('defeitos') or f.get('defeito') or l.get('aviso')
+            elif k == 'defeitos': v = f.get('defeitos') or l.get('aviso')
             else: v = f.get(k)
             linha.append(v)
         ws.append(linha)

@@ -5,7 +5,7 @@ Teste sozinho:  python transcricao.py IGGMYmwIgGo
 """
 import os, re, subprocess, sys, threading, time, urllib.request
 import numpy as np
-from valores import valores_falados
+from ..dominio.valores import valores_falados
 
 SR = 16000
 BLOCO = 6      # segundos de áudio por transcrição
@@ -16,7 +16,7 @@ PROMPT = 'Leilão de veículos. Lote número, mil reais, dou-lhe uma, dou-lhe du
 estado = dict(ativo=False, erro=None, video=None, linhas=[], lote=None, lote_ts=None, modelo=None, valor=None, valor_ts=None, valor_fim=None, linhas_rep=[])
 # palavras que o leiloeiro usa (ajudam o reconhecimento; sem números para não virarem lote/valor falso)
 HOTWORDS = 'dou-lhe uma, dou-lhe duas, condicional, repasse, oferta online, lance inicial, incremento, arrematado, homologando, plateia, lote número'
-GRAVAR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gravacoes')
+GRAVAR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'gravacoes')
 _trava = threading.Lock()
 ao_falar = None   # função (video, horario_real, texto, lote, valor) chamada a cada trecho transcrito -> SQLite
 posicao = {}   # {'ts': horário da live que o vídeo está mostrando, 'quando': time.time()} — enviado pelo painel quando o vídeo é voltado
@@ -62,7 +62,7 @@ def ultima_transmissao(canal='https://www.youtube.com/@freitasleiloeiro/streams'
 
 def reprise_vod(modelo, segundos):
     """Sem live: transcreve o trecho que o vídeo (player do YouTube) está mostrando — busca só os pedaços de 5 s de áudio."""
-    import vod
+    from . import youtube as vod
     fim_loop = time.time() + segundos
     feitos = estado.setdefault('_feitos_vod', set())
     while time.time() < fim_loop:

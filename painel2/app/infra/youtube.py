@@ -1,5 +1,5 @@
-"""Gravação do leilão no YouTube (depois que a live acaba) — NADA é baixado inteiro.
-O formato muda: logo após a live vem em pedaços (`frags`/`vfrags`); depois de processada vira arquivo inteiro (`vurl`/`aurl`).
+"""Vídeo do leilão no YouTube (adaptador da porta FonteVideo) via yt-dlp — NADA é baixado inteiro.
+Gravação: o formato muda — logo após a live vem em pedaços (`frags`/`vfrags`); depois de processada vira arquivo inteiro (`vurl`/`aurl`).
 Horário real de um ponto do vídeo = inicio + segundos do vídeo.
 """
 import threading, time
@@ -37,6 +37,38 @@ def info(video, renovar=False):
         _cache[video] = c
         return c
 
-def publico(video):
-    c = info(video)
-    return {k: c[k] for k in ('video', 'inicio', 'duracao', 'titulo', 'live', 'formato')}
+def canal_live(canal, so_ao_vivo=True):
+    """id da transmissão do canal: a que está AO VIVO agora (ou a mais recente, se so_ao_vivo=False)."""
+    import yt_dlp
+    with yt_dlp.YoutubeDL(dict(OPC, extract_flat=True, playlistend=5)) as y:
+        for e in y.extract_info(canal, download=False).get('entries', []):
+            if e.get('live_status') == 'is_live' or (not so_ao_vivo and e.get('live_status') in ('was_live', 'post_live')): return e['id']
+    return None
+
+
+class YouTube:
+    """porta FonteVideo."""
+    def __init__(self, canal):
+        self.canal = canal
+        self._status = {}          # video -> (quando, ao_vivo): status da live guardado 60 s (yt-dlp é lento)
+
+    def resumo(self, video):
+        i = extrair(video)
+        ao_vivo = i.get('live_status') == 'is_live'
+        self._status[video] = (time.time(), ao_vivo)
+        return dict(video=video, titulo=i.get('title'), canal=i.get('channel') or i.get('uploader'), duracao=i.get('duration'),
+                    ao_vivo=ao_vivo, miniatura=f'https://i.ytimg.com/vi/{video}/mqdefault.jpg')
+
+    def ao_vivo(self, video):
+        q = self._status.get(video)
+        if q and time.time() - q[0] < 60: return q[1]
+        v = extrair(video).get('live_status') == 'is_live'
+        self._status[video] = (time.time(), v)
+        return v
+
+    def gravacao(self, video):
+        c = info(video)
+        return {k: c[k] for k in ('video', 'inicio', 'duracao', 'titulo', 'live', 'formato')}
+
+    def live_agora(self):
+        return canal_live(self.canal)

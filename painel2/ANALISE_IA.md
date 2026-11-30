@@ -4,9 +4,11 @@ A análise de cada lote fica **no banco** (`leilao.db`, tabela `analise_lote`) c
 `leiloes_por_leiloeiro_v8.xlsx` (aba Freitas + Premissas). Toda linha é **presa ao leilão**: só dá para gravar um lote que
 existe naquele leilão (lista oficial do site). Assim a IA nunca mistura carros de outros leilões.
 
-## No painel
-- **🤖 Analisar leilão (IA)**: analisa, um por vez, todos os lotes do leilão sem análise (ou só com estimativa FIPE).
-- **🤖 Gerar análise (IA)** no card de um lote: analisa só aquele.
+## Onde pedir (nada roda sozinho)
+- Página **Análises** → **Analisar os que faltam**: analisa, um por vez e devagar, os lotes sem análise (ou só com estimativa FIPE).
+- **Analisar** na linha do lote (ou **Analisar este lote** no card do painel): só aquele.
+- As etapas por regras são grátis; a etapa de IA só roda com **usar IA** ligado (desligado por padrão).
+- Código: `app/casos/analisar_lote.py` (etapas) e `app/infra/ia_claude.py` (adaptador da IA).
 
 ## O que a IA faz (mesmo método da planilha)
 1. Lê a ficha do lote na Freitas: km, defeitos, documento, pátio e taxa do lote.
