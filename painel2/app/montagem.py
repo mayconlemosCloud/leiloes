@@ -8,15 +8,19 @@ from .casos.acompanhar import Acompanhar
 from .casos.analisar_lote import AnalisarLote
 from .casos.analise_crud import ServicoAnalise
 from .casos.importar_leilao import ImportarLeilao
+from .casos.leiloeiros import Leiloeiros
 from .casos.ler_tela import AoVivo, FilaLeitura, LerTela
 
 
 class App:
-    def __init__(self, banco=None, leiloeiro=None, fipe=None, video=None, leitor=None, ia=None, ia_ligada=None):
+    def __init__(self, banco=None, leiloeiro=None, fipe=None, video=None, leitor=None, ia=None, ia_ligada=None, vip=None):
         from .infra.sqlite import Repositorios
         if leiloeiro is None:
             from .infra.freitas import Freitas
             leiloeiro = Freitas(config.FONTES)
+        if vip is None:
+            from .infra.vip import Vip
+            vip = Vip(config.FONTES)
         if fipe is None:
             from .infra.fipe import FipeOficial
             fipe = FipeOficial()
@@ -38,14 +42,15 @@ class App:
             hls_proxy.video_atual = v
         self.ao_vivo = AoVivo(ao_mudar=tocar_no_proxy)
 
+        self.leiloeiros = Leiloeiros(r.leiloes, freitas=leiloeiro, vip=vip)     # outro leiloeiro = mais um adaptador aqui
         self.analise = ServicoAnalise(r.analises, r.lotes)
-        self.importar = ImportarLeilao(r.leiloes, r.lotes, self.analise, leiloeiro, fipe, config.FONTES)
-        self.analisar = AnalisarLote(self.analise, r.lotes, r.leiloes, leiloeiro, fipe, ia,
+        self.importar = ImportarLeilao(r.leiloes, r.lotes, self.analise, self.leiloeiros, fipe, config.FONTES)
+        self.analisar = AnalisarLote(self.analise, r.lotes, r.leiloes, self.leiloeiros, fipe, ia,
                                      config.IA_LIGADA if ia_ligada is None else ia_ligada)
         self.fila = FilaLeitura(leitor, r.leituras, r.lotes, self.ao_vivo)
         self.tela = LerTela(self.fila, r.leituras, r.lotes, self.ao_vivo)
-        self.abrir = AbrirVideo(video, r.leiloes, self.importar, self.ao_vivo, self.fila)
-        self.acompanhar = Acompanhar(leiloeiro, video, r.lotes, r.leituras, self.ao_vivo)
+        self.abrir = AbrirVideo(video, r.leiloes, self.importar, self.ao_vivo, self.fila, self.leiloeiros)
+        self.acompanhar = Acompanhar(self.leiloeiros, video, r.lotes, r.leituras, self.ao_vivo)
 
     def planilha(self):
         from .infra.planilha import PlanilhaExcel

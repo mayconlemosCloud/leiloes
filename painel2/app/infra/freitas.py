@@ -88,8 +88,16 @@ def _texto_pagina(h, limite=6000):
 
 class Freitas:
     """porta Leiloeiro para o site da Freitas."""
-    nome = 'Freitas Leiloeiro'
+    nome = 'freitas'
+    titulo = 'Freitas Leiloeiro'
     canal_video = CANAL
+    taxa_padrao = None              # a taxa vem escrita na ficha de cada lote
+    tela_no_site = False            # a disputa é lida na imagem do vídeo (OCR)
+
+    @staticmethod
+    def reconhece(link):
+        m = re.search(r'freitasleiloeiro\.com\.br.*?leil[aã]oId=(\d+)', link or '', re.I)
+        return int(m.group(1)) if m else None
 
     def __init__(self, pasta_fontes=None):
         self.pasta = pasta_fontes
@@ -124,14 +132,14 @@ class Freitas:
                for v, dt in re.findall(r'<td>\s*R\$ ([\d.,]+)\s*</td>\s*<td>\s*(\d\d/\d\d/\d{4} \d\d:\d\d:\d\d)\s*</td>', r)]
         return sorted(out)
 
-    def link_lote(self, lid, n):
+    def link_lote(self, lid, n, ref=None):
         return f'{BASE}LoteDetalhes?leilaoId={lid}&loteNumero={n}'
 
-    def ficha_texto(self, lid, n):
+    def ficha_texto(self, lid, n, ref=None):
         """texto da página do lote (descrição, observações, pátio, documento) — 1 consulta."""
         return _texto_pagina(pegar(self.link_lote(lid, n)))
 
-    def ficha(self, lid, n):
+    def ficha(self, lid, n, ref=None):
         return ler_ficha(self.ficha_texto(lid, n))
 
     def consultas_ultimo_minuto(self):

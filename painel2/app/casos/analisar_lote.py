@@ -13,7 +13,8 @@ O passo a passo fica em `status[(leilao, lote)]['passos']` para a página mostra
 import threading, time
 from ..dominio import ficha as regras_ficha
 from ..dominio.veiculo import ano_modelo, modelo_confere, tipo_veiculo
-from ..portas import AnalistaIA, Leiloeiro, RepoLeiloes, RepoLotes, TabelaFipe
+from ..portas import AnalistaIA, RepoLeiloes, RepoLotes, TabelaFipe
+from .leiloeiros import Leiloeiros
 from .analise_crud import ServicoAnalise
 
 PAUSA_FILA = 5          # s entre lotes na fila "analisar os que faltam" (no máx. ~12 fichas/min no site)
@@ -37,9 +38,9 @@ def linha_da_ia(info, r):
 
 
 class AnalisarLote:
-    def __init__(self, servico: ServicoAnalise, lotes: RepoLotes, leiloes: RepoLeiloes, leiloeiro: Leiloeiro, fipe: TabelaFipe,
+    def __init__(self, servico: ServicoAnalise, lotes: RepoLotes, leiloes: RepoLeiloes, leiloeiros: Leiloeiros, fipe: TabelaFipe,
                  ia: AnalistaIA = None, ia_ligada=False, pausa=PAUSA_FILA):
-        self.servico, self.lotes, self.leiloes, self.leiloeiro, self.fipe, self.ia = servico, lotes, leiloes, leiloeiro, fipe, ia
+        self.servico, self.lotes, self.leiloes, self.leiloeiros, self.fipe, self.ia = servico, lotes, leiloes, leiloeiros, fipe, ia
         self.config = {'ligada': bool(ia_ligada)}      # a etapa de IA é opcional (custo); as regras são grátis
         self.pausa = pausa
         self.status = {}          # (leilao, lote) -> {'estado': 'gerando'|'pronto'|'erro', 'msg', 'passos', 'quando'}
@@ -57,10 +58,11 @@ class AnalisarLote:
             fipe = dict(f, confere_titulo=veic != 'carro' or modelo_confere(l['titulo'], f['modelo'])) if f else None
         except Exception as e:
             fipe = {'erro': str(e)[:120]}
-        try: texto = self.leiloeiro.ficha_texto(lid, n)
+        site, cod = self.leiloeiros.de(lid)
+        try: texto = site.ficha_texto(cod, n, l.get('ref'))
         except Exception as e: texto = f'(ficha indisponível agora: {str(e)[:120]})'
         return dict(lote=lote, veiculo=veic, fipe=fipe, ficha=texto, leilao_nome=(self.leiloes.buscar(lid) or {}).get('nome'),
-                    link=self.leiloeiro.link_lote(lid, n))
+                    link=site.link_lote(cod, n, l.get('ref')))
 
     # ---------- a análise em etapas ----------
     def analisar(self, lid, n, st=None):
@@ -108,7 +110,8 @@ class AnalisarLote:
 
         fic = {}
         def e3():
-            fic.update(self.leiloeiro.ficha(lid, n))
+            site, cod = self.leiloeiros.de(lid)
+            fic.update(site.ficha(cod, n, l.get('ref')))
             cat, perf = regras_ficha.perfil(fic['obs'], situacao, titulo)
             gravar({k: fic.get(k) for k in ('km', 'taxa', 'patio', 'documento', 'defeitos')} | {'gravidade': cat, 'perfil_desconto': perf})
             falta = [x for x in ('km', 'taxa') if fic.get(x) is None]

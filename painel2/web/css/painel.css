@@ -29,6 +29,7 @@
 .palco { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(360px, .92fr); gap: var(--e4); padding: var(--e4); align-items: start; }
 .lado { display: flex; flex-direction: column; gap: var(--e3); }
 .player-caixa { background: #000; border: 1px solid var(--linha); border-radius: var(--r3); overflow: hidden; }
+#player .sem-player { aspect-ratio: 16/9; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; background: var(--sup); }
 #player video, #player iframe, #player #yt { width: 100%; aspect-ratio: 16/9; display: block; border: 0; background: #000; }
 .barra-v { display: flex; gap: var(--e2); align-items: center; padding: 6px 10px; background: var(--sup); flex-wrap: wrap; }
 .barra-v #btnFala { margin-left: auto; }

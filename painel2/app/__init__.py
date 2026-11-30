@@ -10,3 +10,5 @@
 Para trocar ou somar uma fonte (outro leiloeiro, OLX, IA local), escreva um adaptador em infra/ que siga a porta
 e troque só a montagem.
 """
+
+from . import config as _config      # deixa as regras da planilha (leiloes/dados) importáveis

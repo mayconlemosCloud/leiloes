@@ -8,7 +8,7 @@ app/
   portas.py   interfaces que os casos de uso usam (repositórios, Leiloeiro, TabelaFipe, FonteVideo, LeitorTela, AnalistaIA)
   casos/      casos de uso: abrir_video (assistente), ler_tela (fila de OCR + card por aba), analisar_lote (etapas),
               analise_crud (CRUD preso ao leilão), importar_leilao, acompanhar (site e live só com alguém olhando)
-  infra/      adaptadores: sqlite (leilao.db, WAL), freitas (≤15 consultas/min), fipe (FIPE oficial), youtube (yt-dlp),
+  infra/      adaptadores: sqlite (leilao.db, WAL), freitas (≤15 consultas/min), vip (lista + tela do site, ≥2,5 s entre consultas), fipe (FIPE oficial), youtube (yt-dlp),
               quadro (ffmpeg + OCR do Windows), hls_proxy, ia_claude, planilha (Excel), transcricao (fala)
   http/       rotas.py (cada rota chama um caso de uso) e servidor.py (biblioteca padrão)
   montagem.py o único lugar que escolhe os adaptadores concretos
@@ -19,6 +19,13 @@ web/
   js/         util, decisao (regras do lance no navegador), prefs (localStorage), video (player), assistente, painel, avisos, analises
 testes/       python -m pytest -q testes  (quadros reais da gravação SbFwu4NrExw; adaptadores falsos em conftest.py)
 ```
+
+## Leiloeiros
+- **Freitas**: link do vídeo no YouTube; lote/lance/fase lidos na imagem do vídeo (OCR); site só complementa o lance.
+- **VIP**: link da página do leilão ao vivo (vipleiloes.com.br/eventoonline/index/<código>); a disputa vem do JSON que o
+  próprio site usa (`ObterDadosTela`), gravada como leitura `site:<leilão>` — o card segue a mesma regra; a transmissão
+  deles aparece no lugar do vídeo. Planilha: linhas `V<lote>` só valem se o carro bate com o título do site. Taxa: R$ 1.900 (edital).
+- Cada leilão guarda `leiloeiro` e `codigo` no banco (`casos/leiloeiros.py` escolhe o adaptador).
 
 ## Como estender
 - **Outro leiloeiro**: crie `infra/<nome>.py` com os métodos da porta `Leiloeiro` (lista, lance_vivo, ficha, link_lote…) e passe-o em `App(leiloeiro=...)`.

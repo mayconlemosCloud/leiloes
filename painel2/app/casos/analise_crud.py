@@ -53,7 +53,7 @@ class ServicoAnalise:
             f = regra.faixa(r) if r['origem'] != 'sem' else None
             if f and r.get('modelo_fipe'): f['fipe_confere'] = modelo_confere(r['titulo'], r['modelo_fipe'])
             out.append(dict(lote=r['lote'], titulo=r['titulo'], ano=r['ano_site'], status=r['status'], valor=r['valor'] or 0,
-                            tem_lance=bool(r['tem_lance']), lance_ts=r['lance_ts'], faixa=f, origem=r['origem'], veiculo=r['veiculo'],
+                            tem_lance=bool(r['tem_lance']), lance_ts=r['lance_ts'], faixa=f, ref=r.get('ref'), origem=r['origem'], veiculo=r['veiculo'],
                             aviso=r.get('aviso'), alertas=regra.alertas(dict(r, fipe_confere=(f or {}).get('fipe_confere'))) if f else [],
                             hist=hist.get(r['lote'], [])[-8:]))
         return out

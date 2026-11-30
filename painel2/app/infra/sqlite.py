@@ -11,10 +11,10 @@ _ANALISE = 'CREATE TABLE IF NOT EXISTS analise_lote (leilao INTEGER NOT NULL, lo
 
 ESQUEMA = """
 CREATE TABLE IF NOT EXISTS leiloes (
-  id INTEGER PRIMARY KEY, nome TEXT, data TEXT, video TEXT, atualizado REAL);
+  id INTEGER PRIMARY KEY, nome TEXT, data TEXT, video TEXT, atualizado REAL, leiloeiro TEXT, codigo TEXT);
 CREATE TABLE IF NOT EXISTS lotes (
   leilao INTEGER, lote INTEGER, titulo TEXT, ano TEXT, status TEXT, valor REAL, tem_lance INTEGER,
-  lance_ts REAL, atualizado REAL, PRIMARY KEY (leilao, lote));
+  lance_ts REAL, atualizado REAL, ref TEXT, PRIMARY KEY (leilao, lote));
 DROP TABLE IF EXISTS analise;                         -- antiga (JSON); a análise é a tabela analise_lote (colunas da planilha)
 CREATE TABLE IF NOT EXISTS lances (
   leilao INTEGER, lote INTEGER, ts REAL, valor REAL, fonte TEXT, UNIQUE (leilao, lote, ts, valor));
@@ -27,6 +27,10 @@ CREATE TABLE IF NOT EXISTS planilhas (               -- planilha de análise car
 CREATE TABLE IF NOT EXISTS falas (
   id INTEGER PRIMARY KEY, video TEXT, ts REAL, txt TEXT, lote INTEGER, valor REAL, UNIQUE (video, ts));
 """ + _ANALISE
+
+
+MIGRACOES = [('leiloes', 'leiloeiro'), ('leiloes', 'codigo'), ('lotes', 'ref')]
+ID_OUTROS = 900000        # leilões de outros leiloeiros (código em texto) ganham id a partir daqui
 
 
 class Banco:
@@ -42,6 +46,9 @@ class Banco:
             c.row_factory = sqlite3.Row
             c.execute('PRAGMA journal_mode=WAL'); c.execute('PRAGMA synchronous=NORMAL')
             c.executescript(ESQUEMA)
+            for tabela, coluna in MIGRACOES:              # bancos criados antes de existir a coluna
+                if coluna not in [r[1] for r in c.execute(f'PRAGMA table_info({tabela})')]:
+                    c.execute(f'ALTER TABLE {tabela} ADD COLUMN {coluna} TEXT')
             self._local.c = c
         return c
 
@@ -56,16 +63,25 @@ class Banco:
 class Leiloes:
     def __init__(self, b: Banco): self.b = b
 
-    def salvar(self, lid, nome=None, data=None, video=None):
-        self.b.con().execute("""INSERT INTO leiloes (id, nome, data, video, atualizado) VALUES (?,?,?,?,?)
+    def salvar(self, lid, nome=None, data=None, video=None, leiloeiro=None, codigo=None):
+        self.b.con().execute("""INSERT INTO leiloes (id, nome, data, video, atualizado, leiloeiro, codigo) VALUES (?,?,?,?,?,?,?)
                      ON CONFLICT (id) DO UPDATE SET nome=COALESCE(excluded.nome, nome), data=COALESCE(excluded.data, data),
-                     video=COALESCE(excluded.video, video), atualizado=excluded.atualizado""", (lid, nome, data, video, time.time()))
+                     video=COALESCE(excluded.video, video), atualizado=excluded.atualizado,
+                     leiloeiro=COALESCE(excluded.leiloeiro, leiloeiro), codigo=COALESCE(excluded.codigo, codigo)""",
+                             (lid, nome, data, video, time.time(), leiloeiro, codigo))
+
+    def id_de(self, leiloeiro, codigo):
+        """id do leilão deste leiloeiro/código (cria um id novo se ainda não existe)."""
+        r = self.b.um('SELECT id FROM leiloes WHERE leiloeiro=? AND codigo=?', (leiloeiro, str(codigo)))
+        if r: return r['id']
+        m = self.b.um('SELECT MAX(id) AS m FROM leiloes WHERE id>=?', (ID_OUTROS,))
+        return max(ID_OUTROS, (m or {}).get('m') or ID_OUTROS) + 1
 
     def buscar(self, lid):
         return self.b.um('SELECT * FROM leiloes WHERE id=?', (lid,))
 
     def listar(self):
-        return self.b.todos("""SELECT e.id, e.nome, e.data, e.video,
+        return self.b.todos("""SELECT e.id, e.nome, e.data, e.video, COALESCE(e.leiloeiro, 'freitas') AS leiloeiro, e.codigo,
                 (SELECT COUNT(*) FROM lotes l WHERE l.leilao=e.id) AS lotes,
                 (SELECT COUNT(*) FROM analise_lote a WHERE a.leilao=e.id AND a.origem IN ('planilha','ia','manual','auto')) AS analisados,
                 (SELECT COUNT(*) FROM analise_lote a WHERE a.leilao=e.id AND a.origem='fipe') AS estimados
@@ -80,12 +96,15 @@ class Lotes:
         c = self.b.con()
         c.execute('BEGIN')
         for l in lotes:
-            c.execute("""INSERT INTO lotes (leilao, lote, titulo, ano, status, valor, tem_lance, lance_ts, atualizado) VALUES (?,?,?,?,?,?,?,?,?)
+            c.execute("""INSERT INTO lotes (leilao, lote, titulo, ano, status, valor, tem_lance, lance_ts, atualizado, ref) VALUES (?,?,?,?,?,?,?,?,?,?)
                          ON CONFLICT (leilao, lote) DO UPDATE SET titulo=excluded.titulo, ano=excluded.ano, status=excluded.status,
                            valor=MAX(COALESCE(lotes.valor,0), excluded.valor), tem_lance=MAX(lotes.tem_lance, excluded.tem_lance),
-                           lance_ts=COALESCE(excluded.lance_ts, lotes.lance_ts), atualizado=excluded.atualizado""",
-                      (leilao, l['lote'], l['titulo'], l['ano'], l['status'], l['valor'], int(l.get('tem_lance', 0)), l.get('lance_ts'), agora))
+                           lance_ts=COALESCE(excluded.lance_ts, lotes.lance_ts), atualizado=excluded.atualizado, ref=COALESCE(excluded.ref, lotes.ref)""",
+                      (leilao, l['lote'], l['titulo'], l['ano'], l['status'], l['valor'], int(l.get('tem_lance', 0)), l.get('lance_ts'), agora, l.get('ref')))
         c.execute('COMMIT')
+
+    def situacao(self, leilao, lote, status):
+        self.b.con().execute('UPDATE lotes SET status=?, atualizado=? WHERE leilao=? AND lote=?', (status, time.time(), leilao, lote))
 
     def lance_site(self, leilao, lote, valor, ts):
         """lance lido no site: entra no histórico e sobe o valor do lote (lance nunca desce)."""
@@ -115,7 +134,7 @@ class Lotes:
     def lotes(self, leilao):
         """lotes do site com a linha de análise ao lado (colunas: as do site + as da planilha)."""
         out = []
-        for r in self.b.todos("""SELECT l.lote AS n, l.titulo, l.ano AS ano_site, l.status, l.valor, l.tem_lance, l.lance_ts, a.*
+        for r in self.b.todos("""SELECT l.lote AS n, l.titulo, l.ano AS ano_site, l.status, l.valor, l.tem_lance, l.lance_ts, l.ref, a.*
                                  FROM lotes l LEFT JOIN analise_lote a ON a.leilao=l.leilao AND a.lote=l.lote WHERE l.leilao=? ORDER BY l.lote""", (leilao,)):
             r['lote'] = r.pop('n'); r['leilao'] = leilao
             r['origem'] = r.get('origem') or 'sem'
@@ -161,10 +180,10 @@ class Leituras:
         return self.b.todos('SELECT * FROM leituras WHERE video=? AND ok=1 AND t BETWEEN ? AND ?', (video, de, ate))
 
     def mais_recente(self, video):
-        return self.b.um('SELECT * FROM leituras WHERE video=? ORDER BY quando DESC LIMIT 1', (video,))
+        return self.b.um('SELECT * FROM leituras WHERE video=? ORDER BY quando DESC, id DESC LIMIT 1', (video,))
 
     def ultima_ok(self, video):
-        return self.b.um('SELECT * FROM leituras WHERE video=? AND ok=1 AND lote IS NOT NULL ORDER BY quando DESC LIMIT 1', (video,))
+        return self.b.um('SELECT * FROM leituras WHERE video=? AND ok=1 AND lote IS NOT NULL ORDER BY quando DESC, id DESC LIMIT 1', (video,))
 
     def indice(self, video):
         """{lote: primeiro t do vídeo em que a tela mostrou esse lote}."""

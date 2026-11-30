@@ -28,7 +28,7 @@ class FipeOficial:
         f = self._tipo(titulo, a, veiculo)
         return {'modelo': f['modelo'], 'valor': f['now']} if f else None
 
-    def estimar(self, titulo, ano, status=''):
+    def estimar(self, titulo, ano, status='', taxa=None):
         """estimativa só pela FIPE (importação). -> (dados|None, confere, aviso)."""
         bt = _bt()
         a = ano_modelo(ano)
@@ -40,7 +40,7 @@ class FipeOficial:
         _salvar_cache()
         if not r or not r.get('now'): return None, None, 'não achei este carro na tabela FIPE'
         if not modelo_confere(titulo, r['modelo']): return None, False, f'FIPE achou "{r["modelo"]}", que não confere com o título — sem estimativa'
-        fx = regra.faixa_fipe(r['now'], status)
+        fx = regra.faixa_fipe(r['now'], status, taxa=taxa or regra.TAXA_PADRAO)
         sinistro = fx.pop('sinistro')
         fx.update(nome=r['modelo'].title(), modelo_fipe=r['modelo'],
                   defeito='estimativa: só FIPE, sem ver defeitos/documento' + (' · lote SINISTRO/SUCATA (desconto 35%)' if sinistro else ''))

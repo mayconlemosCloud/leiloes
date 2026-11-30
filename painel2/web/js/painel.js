@@ -9,14 +9,16 @@ import { avisar, bip, enquantoFora } from './avisos.js';
 const ABA = Math.random().toString(36).slice(2, 10);       // cada aba tem o seu "último lote lido"
 let S = null, estado = null, cenaSrv = null, prefs = null, gavetaLote = null, cenaAtual = null, loops = [], player = null, trocar = null;
 
-const siteLote = n => `https://www.freitasleiloeiro.com.br/Leiloes/LoteDetalhes?leilaoId=${S.leilao}&loteNumero=${n}`;
+const pelo_site = () => S.fonte === 'site';      // VIP: a disputa vem do site do leiloeiro (não da imagem do vídeo)
+const siteLote = n => { const l = estado && estado.lotes.find(x => x.lote === n); return (l && l.link) || `https://www.freitasleiloeiro.com.br/Leiloes/LoteDetalhes?leilaoId=${S.leilao}&loteNumero=${n}`; };
 
 // ================= dados =================
 async function carregarEstado() {
   try {
-    estado = await api(`/api/painel?leilao=${S.leilao}&video=${S.video}&vivo=${S.ao_vivo ? 1 : 0}`);
+    estado = await api(pelo_site() ? `/api/painel?leilao=${S.leilao}&site=1` : `/api/painel?leilao=${S.leilao}&video=${S.video}&vivo=${S.ao_vivo ? 1 : 0}`);
   } catch (e) { $('#saude').innerHTML = '<span class="ponto ruim"></span>sem conexão com o servidor'; return; }
-  if (S.ao_vivo && estado.live && estado.live.ao_vivo === false) {      // a live acabou: segue como gravação, mesmo vídeo
+  if (pelo_site() && estado.transmissao && player.url !== estado.transmissao) { S.transmissao = estado.transmissao; sessao.gravar(S); player.abrirPagina(S.transmissao, estado.link_ao_vivo); }
+  if (!pelo_site() && S.ao_vivo && estado.live && estado.live.ao_vivo === false) {      // a live acabou: segue como gravação, mesmo vídeo
     S.ao_vivo = false; sessao.gravar(S); toast('A transmissão terminou. O painel agora segue a gravação.'); abrirPlayer(); return carregarEstado();
   }
   $('#nomeLeilao').textContent = estado.nome || `Leilão ${S.leilao}`;
@@ -27,7 +29,8 @@ async function carregarEstado() {
 async function lerCena() {
   if (!estado || !player) return;
   let u;
-  if (S.ao_vivo) { const T = player.hora(); u = `/api/cena?aba=${ABA}&vivo=1&leilao=${S.leilao}${T && !player.seguindo ? '&ts=' + T.toFixed(1) : ''}`; }
+  if (pelo_site()) u = `/api/cena?aba=${ABA}&site=1&leilao=${S.leilao}`;
+  else if (S.ao_vivo) { const T = player.hora(); u = `/api/cena?aba=${ABA}&vivo=1&leilao=${S.leilao}${T && !player.seguindo ? '&ts=' + T.toFixed(1) : ''}`; }
   else { const t = player.tempo(); if (t == null) return; u = `/api/cena?aba=${ABA}&leilao=${S.leilao}&video=${S.video}&t=${t.toFixed(1)}`; }
   try { cenaSrv = await api(u); desenhar(); } catch (e) {}
 }
@@ -91,19 +94,19 @@ function saude() {
 
 function card(pg, lendo) {
   if (!pg) return `<div class="card cartao vazio"><div>${lendo
-    ? `<div class="lendo" style="text-align:left"><b>Lendo a tela do vídeo…</b><br><span class="mut">${esc(lendo.motivo || '')}</span></div>`
-    : 'Lendo a tela do vídeo…'}<p class="peq mut2">O card aparece assim que o número do lote estiver na tela.</p></div></div>`;
+    ? `<div class="lendo" style="text-align:left"><b>${pelo_site() ? 'Lendo o site do leiloeiro…' : 'Lendo a tela do vídeo…'}</b><br><span class="mut">${esc(lendo.motivo || '')}</span></div>`
+    : (pelo_site() ? 'Lendo o site do leiloeiro…' : 'Lendo a tela do vídeo…')}<p class="peq mut2">O card aparece assim que o número do lote estiver na tela${pelo_site() ? ' do site' : ''}.</p></div></div>`;
   const f = pg.faixa || {}, d = decidir(pg, prefs), lim = limiteDe(pg, prefs), fim = fechado(pg.status), fav = prefs.favs().has(pg.lote);
   const semLance = !pg.tem_lance;
   const rotulo = semLance ? 'Lance inicial · ninguém deu lance ainda' : S.ao_vivo ? 'Lance agora' : 'Lance naquele momento';
-  const fonte = lendo ? 'último valor lido' : pg.fonte === 'site' ? 'do site (lote lido na tela)' : 'lido na tela do vídeo';
+  const fonte = pelo_site() ? (lendo ? 'último valor lido no site' : 'do site do leiloeiro') : lendo ? 'último valor lido' : pg.fonte === 'site' ? 'do site (lote lido na tela)' : 'lido na tela do vídeo';
   const fase = fim ? '' : /DOU-LHE|HOMOLOG/.test(pg.fase || '') ? maiuscula(pg.fase.toLowerCase()) : '';
   const dec = fim
     ? `<div class="decisao k-fim"><div class="palavra">Encerrado · ${esc(pg.status.toLowerCase())}</div><div class="motivo">${pg.tem_lance ? 'Último lance ' + R(pg.valor) : 'Sem lance'}${lim.v ? (pg.valor <= lim.v ? ' · dentro do limite' : ' · acima do limite') : ''}</div></div>`
     : `<div class="decisao k-${d.k}"><div class="palavra">${esc(d.t)}</div><div class="motivo">${esc(d.s)}</div></div>`;
   const rs = riscos(pg, { condicional: /CONDICIONAL/.test(pg.fase || pg.status) });
   return `<div class="card cartao">
-    ${lendo ? `<div class="lendo"><b>Lendo a tela do vídeo…</b> último lote lido: ${pg.lote}${lendo.ha != null ? ` há ${lendo.ha} s` : ''}<br><span class="mut xpeq">${esc(lendo.motivo || '')}</span></div>` : ''}
+    ${lendo ? `<div class="lendo"><b>${pelo_site() ? 'Lendo o site do leiloeiro…' : 'Lendo a tela do vídeo…'}</b> último lote lido: ${pg.lote}${lendo.ha != null ? ` há ${lendo.ha} s` : ''}<br><span class="mut xpeq">${esc(lendo.motivo || '')}</span></div>` : ''}
     <div class="card-topo">
       <span class="lote">LOTE ${pg.lote}</span>
       <button class="estrela ${fav ? 'on' : ''}" data-fav="${pg.lote}" title="${fav ? 'Tirar dos meus carros' : 'Marcar como meu carro'}">${fav ? '★' : '☆'}</button>
@@ -262,7 +265,7 @@ async function analisarLote(n) {
 }
 
 function montarIrPara(ind) {
-  const sel = $('#irPara'); sel.hidden = S.ao_vivo || !Object.keys(ind).length;
+  const sel = $('#irPara'); sel.hidden = S.ao_vivo || pelo_site() || !Object.keys(ind).length;
   const ops = Object.entries(ind).map(([n, t]) => [+n, t]).sort((a, b) => a[0] - b[0]).map(([n, t]) => {
     const l = estado.lotes.find(x => x.lote === n); return `<option value="${Math.max(0, t - 2)}">Lote ${n} · ${esc(l ? nomeCurto(l) : '')}</option>`; }).join('');
   if (pintar('#irPara', `<option value="">Ir para o lote…</option>${ops}`)) sel.value = '';
@@ -277,7 +280,8 @@ function tituloAba(pg) {
 }
 
 function relogio() {
-  const el = $('#atraso'); $('#btnAoVivo').hidden = !S.ao_vivo || player.seguindo;
+  const el = $('#atraso'); $('#btnAoVivo').hidden = !S.ao_vivo || player.seguindo || pelo_site();
+  if (pelo_site()) { $('#estadoVideo').textContent = '· seguindo o site do leiloeiro'; el.textContent = ''; return; }
   if (S.ao_vivo) {
     const T = player.hora(); $('#estadoVideo').textContent = '· seguindo o vídeo';
     if (!T) { el.textContent = ''; return; }
@@ -291,7 +295,7 @@ function relogio() {
 
 // fala do leiloeiro (complemento; a transcrição só liga quando a caixa está aberta)
 async function lerFala() {
-  if (!fala.aberta()) return;
+  if (!fala.aberta() || pelo_site()) return;
   const T = player.hora(estado && estado.gravacao && estado.gravacao.inicio); if (!T) return;
   try {
     const f = await api(`/api/fala?ts=${T.toFixed(1)}&video=${S.ao_vivo ? '' : S.video}&voltado=${!S.ao_vivo || !player.seguindo ? 1 : 0}`);
@@ -307,23 +311,24 @@ function pintarSom() { $('#btnSom').textContent = som.ligado() ? 'Som ligado' : 
 // ================= ciclo de vida =================
 function abrirPlayer() {
   player.aoMudarSeguir = () => relogio();
-  if (S.ao_vivo) player.abrirLive(S.video); else player.abrirGravacao(S.video, S.t || 0);
+  if (pelo_site()) player.abrirPagina(S.transmissao, null);
+  else if (S.ao_vivo) player.abrirLive(S.video); else player.abrirGravacao(S.video, S.t || 0);
 }
 
 export function abrirPainel(sess, aoTrocar) {
   S = Object.assign({}, sess); trocar = aoTrocar; estado = null; cenaSrv = null; esquecer();
   sessao.gravar(S); prefs = prefsDo(S.leilao);
-  history.replaceState(null, '', `/?leilao=${S.leilao}&video=${S.video}`);
+  history.replaceState(null, '', pelo_site() ? `/?leilao=${S.leilao}&site=1` : `/?leilao=${S.leilao}&video=${S.video}`);
   $('#assistente').hidden = true; $('#painel').hidden = false;
   $('#lnkAnalises').href = '/analises?leilao=' + S.leilao;
-  $('#fala').hidden = !fala.aberta(); pintarSom();
+  $('#fala').hidden = !fala.aberta() || pelo_site(); $('#btnFala').hidden = pelo_site(); pintarSom();
   pintar('#card', '<div class="card cartao vazio">Abrindo o vídeo…</div>');
   player = player || new Player($('#player'));
   abrirPlayer();
   loops.forEach(clearInterval);
   let n = 0;
   loops = [setInterval(lerCena, 1000), setInterval(relogio, 1000), setInterval(lerFala, 2000),
-           setInterval(() => { if (++n % (S.ao_vivo ? 1 : 5) === 0) carregarEstado(); }, 2000)];
+           setInterval(() => { if (++n % (S.ao_vivo || pelo_site() ? 1 : 5) === 0) carregarEstado(); }, 2000)];
   carregarEstado();
 }
 

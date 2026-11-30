@@ -112,7 +112,7 @@ function abrir(n) {
       <button class="btn btn-fant btn-p" id="fechar">Fechar ✕</button></div>
     <h2 style="margin-top:6px">Lote ${r.lote} · ${esc(r.carro || r.titulo)}</h2>
     <div class="peq mut">No site: ${esc(r.titulo)} · ${esc(r.ano_site || '')} · ${esc((r.status || '').toLowerCase())} ·
-      <a href="https://www.freitasleiloeiro.com.br/Leiloes/LoteDetalhes?leilaoId=${lid}&loteNumero=${r.lote}" target="_blank" rel="noopener">ficha no site ↗</a></div>
+      <a href="${esc(r.link)}" target="_blank" rel="noopener">ficha no site ↗</a></div>
     ${r.alertas.length ? `<h4 class="titulo-secao">Para conferir</h4><ul class="atencao">${r.alertas.map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}
     <div class="card-acoes" style="margin-top:14px"><button class="btn btn-pri btn-p" id="deNovo" ${st && st.estado === 'gerando' ? 'disabled' : ''}>${completa(r) ? 'Analisar de novo' : 'Analisar agora'}</button>
       <span class="xpeq mut2" style="align-self:center">lê a ficha e a FIPE e grava etapa por etapa${$('#usarIA').checked ? ' (com IA)' : ' (só regras, grátis)'}</span></div>

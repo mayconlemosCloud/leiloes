@@ -17,10 +17,10 @@
     <ol class="etapas"><li id="et1" class="on">Vídeo</li><li id="et2">Leilão</li><li>Painel</li></ol>
 
     <section id="w1">
-      <h1>Cole o link do vídeo do leilão</h1>
-      <p class="mut">YouTube, ao vivo ou gravado. O painel vai ler a tela do vídeo para saber o lote e o lance.</p>
+      <h1>Cole o link do leilão</h1>
+      <p class="mut">Freitas: o vídeo no YouTube (ao vivo ou gravado) — o painel lê a tela do vídeo.<br>VIP: a página do leilão ao vivo (vipleiloes.com.br/eventoonline/…) — o painel lê o site.</p>
       <form id="w1form" class="linha-form">
-        <input id="w1link" class="campo-txt" placeholder="https://www.youtube.com/live/…  ou  https://youtu.be/…" autocomplete="off" autofocus>
+        <input id="w1link" class="campo-txt" placeholder="https://youtu.be/…  ou  https://www.vipleiloes.com.br/eventoonline/index/…" autocomplete="off" autofocus>
         <button class="btn btn-pri" id="w1ok">Continuar</button>
       </form>
       <p class="peq mut">ou <a href="#" id="w1live">procurar a live da Freitas agora</a></p>
@@ -29,8 +29,8 @@
 
     <section id="w2" hidden>
       <div id="w2video" class="previa"></div>
-      <h2>De qual leilão é este vídeo?</h2>
-      <p class="peq mut">O painel usa a análise que está no banco para esse leilão.</p>
+      <h2 id="w2pergunta">De qual leilão é este vídeo?</h2>
+      <p class="peq mut" id="w2ajuda">O painel usa a análise que está no banco para esse leilão.</p>
       <div id="w2lista" class="escolhas"></div>
       <div id="w2outro" class="peq" hidden>
         <input id="w2link" class="campo-txt" placeholder="link do leilão na Freitas (tem LeilaoId=…)" style="width:100%">

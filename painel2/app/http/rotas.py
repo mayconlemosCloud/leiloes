@@ -47,8 +47,11 @@ def video_abrir(app, q, corpo):
 # ---------------- painel ----------------
 def painel(app, q, corpo):
     """tudo o que o painel precisa do leilão (o lote da vez vem de /api/cena)."""
-    lid, video, vivo = _int(q, 'leilao'), q.get('video'), q.get('vivo') == '1'
-    if vivo:
+    lid, video, vivo, pelo_site = _int(q, 'leilao'), q.get('video'), q.get('vivo') == '1', q.get('site') == '1'
+    if pelo_site:
+        app.acompanhar.olhando(lid)
+        app.importar.em_segundo_plano(lid)
+    elif vivo:
         app.acompanhar.olhando(lid)
         vivo = app.abrir.seguir_live(video, lid) is not False      # a live acabou: o mesmo vídeo vira gravação
     else: app.importar.em_segundo_plano(lid)
@@ -56,7 +59,12 @@ def painel(app, q, corpo):
     d = dict(leilao=lid, nome=(app.repos.leiloes.buscar(lid) or {}).get('nome'), agora=time.time(), comissao=regra.COMISSAO,
              taxa_padrao=regra.TAXA_PADRAO, lotes=app.analise.lotes_painel(lid), importando=app.importar.andamento.get(lid),
              site=app.acompanhar.saude(), ocr=dict(app.fila.stats), ia=andamento, ia_todos=fila,
-             live=dict(video=app.ao_vivo.video, erro=app.ao_vivo.erro, ao_vivo=vivo))
+             live=dict(video=app.ao_vivo.video, erro=app.ao_vivo.erro, ao_vivo=vivo), leiloeiro=app.leiloeiros.nome_de(lid))
+    site, cod = app.leiloeiros.de(lid)
+    for l in d['lotes']: l['link'] = site.link_lote(cod, l['lote'], l.pop('ref', None))
+    if pelo_site:
+        d['transmissao'] = app.acompanhar.transmissao.get(lid)
+        d['link_ao_vivo'] = site.link_ao_vivo(cod)
     if video and not vivo:
         d['gravacao'] = app.abrir.gravacao(video, lid)
         d['indice'] = app.repos.leituras.indice(video)
@@ -64,6 +72,9 @@ def painel(app, q, corpo):
 
 def cena(app, q, corpo):
     lid, aba = _int(q, 'leilao'), q.get('aba', '')
+    if q.get('site') == '1':
+        app.acompanhar.olhando(lid)
+        return app.tela.site(lid, aba)
     if q.get('vivo') == '1':
         app.acompanhar.olhando(lid)
         return app.tela.live(lid, float(q['ts']) if q.get('ts') else None, aba)
@@ -101,8 +112,11 @@ def _crud(metodo):
 def analise_tabela(app, q, corpo):
     lid = _int(q, 'leilao')
     andamento, fila = app.analisar.situacao(lid)
-    return dict(leilao=lid, lotes=app.analise.tabela(lid), andamento=andamento, fila=fila, ia=dict(app.analisar.config),
-                importando=app.importar.andamento.get(lid))
+    site, cod = app.leiloeiros.de(lid)
+    lotes = app.analise.tabela(lid)
+    for l in lotes: l['link'] = site.link_lote(cod, l['lote'], l.get('ref'))
+    return dict(leilao=lid, lotes=lotes, andamento=andamento, fila=fila, ia=dict(app.analisar.config),
+                importando=app.importar.andamento.get(lid), leiloeiro=site.titulo)
 
 def analise_campos(app, q, corpo):
     return dict(campos={k: dict(coluna=v[0], tipo=v[1], explicacao=v[2]) for k, v in regra.CAMPOS.items()},

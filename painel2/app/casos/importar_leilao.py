@@ -6,8 +6,9 @@
 """
 import json, os, threading, time
 from ..dominio.veiculo import tipo_veiculo, modelo_confere
-from ..portas import Leiloeiro, RepoLeiloes, RepoLotes, TabelaFipe
+from ..portas import RepoLeiloes, RepoLotes, TabelaFipe
 from .analise_crud import ServicoAnalise
+from .leiloeiros import Leiloeiros
 
 # leilões conhecidos (nome amigável, data) e a gravação de cada um
 CONHECIDOS = {8204: ('Freitas 30/11 – Bradesco', '2026-11-30'), 8208: ('Freitas 01/12 – Financeiras', '2026-12-01'),
@@ -16,8 +17,8 @@ VIDEOS = {8204: 'SbFwu4NrExw'}
 
 
 class ImportarLeilao:
-    def __init__(self, leiloes: RepoLeiloes, lotes: RepoLotes, servico: ServicoAnalise, leiloeiro: Leiloeiro, fipe: TabelaFipe, pasta_fontes):
-        self.leiloes, self.lotes, self.servico, self.leiloeiro, self.fipe, self.pasta = leiloes, lotes, servico, leiloeiro, fipe, pasta_fontes
+    def __init__(self, leiloes: RepoLeiloes, lotes: RepoLotes, servico: ServicoAnalise, leiloeiros: Leiloeiros, fipe: TabelaFipe, pasta_fontes):
+        self.leiloes, self.lotes, self.servico, self.leiloeiros, self.fipe, self.pasta = leiloes, lotes, servico, leiloeiros, fipe, pasta_fontes
         self.andamento = {}       # leilão -> mensagem (importação em segundo plano)
         self._rodando = set()
 
@@ -34,17 +35,20 @@ class ImportarLeilao:
         t0 = time.time()
         faixas = self._json('faixas.json', {'lotes': {}})['lotes']
         estudo = self._json('estudo.json', {})
-        lotes, aviso = self.leiloeiro.lista_offline(lid, offline)
+        site, cod = self.leiloeiros.de(lid)
+        lotes, aviso = site.lista_offline(cod, offline)
         if aviso: log(f'  aviso: {aviso}')
         nome, data = CONHECIDOS.get(lid, (f'Leilão {lid}', None))
         self.leiloes.salvar(lid, nome if lid in CONHECIDOS or not (self.leiloes.buscar(lid) or {}).get('nome') else None, data, VIDEOS.get(lid))
         self.lotes.salvar_lotes(lid, lotes.values())
+        taxa = site.taxa_padrao
         cont = {'planilha': 0, 'fipe': 0, 'sem': 0, 'moto': 0, 'caminhao': 0, 'nao_confere': 0}
         for n, l in sorted(lotes.items()):
-            k = f'F{lid}-{n}'
+            k = self._chave_planilha(site.nome, lid, n, l, faixas)
             veic = tipo_veiculo(l['titulo'])
-            if k in faixas:
+            if k:
                 dados = dict(faixas[k], **estudo.get(k, {}))
+                if taxa and dados.get('taxa') is None: dados['taxa'] = taxa
                 mf = dados.get('modelo_fipe')
                 conf = modelo_confere(l['titulo'], mf) if mf else None
                 av = None if conf is not False else f'versão FIPE da planilha ("{mf}") não confere com o título do site'
@@ -55,10 +59,13 @@ class ImportarLeilao:
                 self.servico.gravar_importacao(lid, n, 'sem', veic, None, None, ('moto' if veic == 'moto' else 'caminhão') + ' — fora da análise de carros')
                 cont[veic] += 1; continue
             try:
-                dados, conf, av = self.fipe.estimar(l['titulo'], l['ano'], l['status'])
+                dados, conf, av = self.fipe.estimar(l['titulo'], l['ano'], l['status'], taxa=taxa)
             except Exception as e:
                 dados, conf, av = None, None, f'FIPE indisponível agora ({str(e)[:80]})'
-            if dados: dados.update(estudo.get(k, {})); cont['fipe'] += 1
+            if dados:
+                if site.nome == 'freitas': dados.update(estudo.get(f'F{lid}-{n}', {}))
+                if l.get('km'): dados['km'] = l['km']
+                cont['fipe'] += 1
             else: cont['sem'] += 1
             if conf is False: cont['nao_confere'] += 1
             self.servico.gravar_importacao(lid, n, 'fipe' if dados else 'sem', veic, dados, conf, av)
@@ -66,6 +73,18 @@ class ImportarLeilao:
         log(f'Leilão {lid}: {len(lotes)} lotes · planilha {cont["planilha"]} · estimados pela FIPE {cont["fipe"]} · sem estimativa {cont["sem"]}'
             f' · motos {cont["moto"]} · caminhões {cont["caminhao"]} · versão FIPE não confere {cont["nao_confere"]} · {time.time() - t0:.1f} s')
         return cont
+
+    @staticmethod
+    def _chave_planilha(leiloeiro, lid, n, l, faixas):
+        """linha da planilha deste lote. Freitas: 'F<leilão>-<lote>'. VIP: 'V<lote>' (a planilha não diz o evento),
+        então só vale se o carro da planilha for o mesmo do título do site — nunca mistura lote de outro evento."""
+        if leiloeiro == 'freitas':
+            k = f'F{lid}-{n}'
+            return k if k in faixas else None
+        k = {'vip': 'V'}.get(leiloeiro, '?') + str(n)
+        f = faixas.get(k)
+        if not f: return None
+        return k if modelo_confere(l['titulo'], f.get('modelo_fipe') or f.get('nome') or '') else None
 
     def em_segundo_plano(self, lid):
         """importa sem travar quem pediu (só se o leilão ainda não tem lotes). -> True se começou agora."""
