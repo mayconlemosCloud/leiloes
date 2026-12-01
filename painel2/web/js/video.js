@@ -20,7 +20,7 @@ export class Player {
     el.addEventListener('seeking', () => { if (!this._pulando) { this.seguindo = false; this.aoMudarSeguir(false); } });
     if (!window.Hls) await carregarScript(HLS_JS);
     const conectar = () => {
-      this.hls = new Hls({ lowLatencyMode: false, liveSyncDuration: 5, liveMaxLatencyDuration: Infinity, maxLiveSyncPlaybackRate: 1.3, backBufferLength: 90, maxBufferLength: 15 });
+      this.hls = new Hls({ lowLatencyMode: false, liveSyncDuration: 2, liveMaxLatencyDuration: Infinity, maxLiveSyncPlaybackRate: 1.3, backBufferLength: 90, maxBufferLength: 15 });
       this.hls.loadSource('/hls/master.m3u8'); this.hls.attachMedia(el);
       this.hls.on(Hls.Events.MANIFEST_PARSED, () => { el.play().catch(() => {}); if (this.seguindo) setTimeout(() => this.irAoVivo(), 1500); });
       this.hls.on(Hls.Events.ERROR, (e, d) => { if (d.fatal && this.live) { this.hls.destroy(); setTimeout(conectar, 3000); } });
