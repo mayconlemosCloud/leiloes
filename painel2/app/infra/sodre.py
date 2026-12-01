@@ -166,7 +166,7 @@ class Sodre:
         if not self.pasta_dados or not os.path.exists(arq): return {}
         out = {}
         for x in json.load(open(arq, encoding='utf-8')):
-            if str(x.get('a')) != str(cod): continue
+            if str(x.get('a')) != str(cod) or not str(x.get('n', '')).isdigit(): continue      # lote 'a definir' ainda não tem número
             tit, ano = titulo_padrao(f"{x['t']} {x['y'][2:4]}/{x['y'][7:9]}")
             out[int(x['n'])] = dict(lote=int(x['n']), titulo=tit, ano=x['y'], ref=str(x['lid']), status='ABERTO', valor=x.get('v') or 0,
                                     tem_lance=bool(x.get('lb')), km=x.get('km'), taxa=(x.get('dep') or 0) + (x.get('log') or 0) or None)
