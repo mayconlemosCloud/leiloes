@@ -20,7 +20,7 @@ def test_xml_real_vira_leitura():
     p = sodre.ler_xml(XML)
     assert len(p['lotes']) == 6 and p['lotes'][0] == {'nu': 3, 'lote_id': '2832369'}
     r = sodre.leitura(p)
-    assert (r['lote'], r['lance'], r['fase'], r['titulo'], r['ano']) == (139, 28000, 'HOMOLOGANDO', 'FORD/TERRITORY TIT', '2021/2022')
+    assert (r['lote'], r['lance'], r['fase'], r['titulo'], r['ano']) == (139, 28000, 'DOU-LHE DUAS', 'FORD/TERRITORY TIT', '2021/2022')
 
 def test_dado_pessoal_nunca_passa():
     xml = XML.replace('<usuario></usuario>', '<usuario email="fulano@exemplo.com" nome="Fulano"></usuario>')
@@ -58,7 +58,7 @@ def test_ponte_cria_leilao_lote_e_card(tmp_path):
     l = a.repos.lotes.lote(lid, 139)
     assert l['titulo'] == 'FORD/TERRITORY TIT' and l['valor'] == 28000 and l['ref'] == '2832173'
     c = a.tela.site(lid, 'A', s.validade)
-    assert (c['estado'], c['lote'], c['lance'], c['fase']) == ('ok', 139, 28000, 'HOMOLOGANDO') and not c['parado']
+    assert (c['estado'], c['lote'], c['lance'], c['fase']) == ('ok', 139, 28000, 'DOU-LHE DUAS') and not c['parado']
     assert a.acompanhar.transmissao[lid] == VIDEO
     an = a.analise.ler(lid, 139)                       # análise inicial (estimativa) criada; a completa só quando clicar
     assert an['perfil_desconto'] == 'Desconto – Sinistro recuperado ou blindado' and an['taxa'] == 2350   # usa a ficha (média monta), nunca "limpo"
@@ -113,3 +113,11 @@ def test_http_ponte_com_cors(servidor):
     assert outro.headers.get('Access-Control-Allow-Origin') is None          # só o telão da Sodré, só nessa rota
     ruim = json.loads(urllib.request.urlopen(urllib.request.Request(base + '/api/ponte/sodre', data=b'{"leilao":"x","xml":"<a/>"}', method='POST'), timeout=10).read())
     assert 'erro' in ruim
+
+
+@pytest.mark.parametrize('st,fase', [('1', 'ABERTO'), ('2', 'DOU-LHE UMA'), ('3', 'DOU-LHE DUAS'), ('5', 'VENDIDO'), ('7', 'CONDICIONAL'), ('8', 'REPASSE')])
+def test_fase_vem_do_st_lote_nao_do_relogio(st, fase):
+    """o telão mostra a fase pelo st_lote; 'ter' ("Homologando") é só o relógio do lote."""
+    from app.infra.sodre import FASE_ST_LOTE
+    from app.dominio.tela import normaliza_fase
+    assert normaliza_fase(FASE_ST_LOTE[st]) == fase

@@ -5,7 +5,7 @@ Chrome, pega a resposta XML que a própria página recebe no "ping" e manda para
 Nada de requisições extras à Sodré, nada de lance, nada de clique.
 
 XML do ping (iso-8859-1): <lote_list><item nu_lote lote_id/></lote_list> (todos os lotes) · <sslo_status><lote …/></sslo_status>
-(nu_lote, lote_id, descricao, desc_lote, ter = fase, vl_lanceinicial, lote_aovivo, lote_id_aovivo, nm_info_taxa…) ·
+(nu_lote, lote_id, descricao, desc_lote, st_lote = fase (ter é só o relógio), vl_lanceinicial, lote_aovivo, lote_id_aovivo, nm_info_taxa…) ·
 <lance_list><item f_lance total taxa …/></lance_list> (o 1º é o maior lance) · <refresh time/> · <usuario …/> (dado pessoal:
 descartado logo na leitura, nunca gravado).
 """
@@ -13,6 +13,10 @@ import json, os, re, threading, time
 import xml.etree.ElementTree as ET
 from ..dominio import ficha as regras_ficha
 from ..dominio.tela import normaliza_fase
+
+# fase do lote no telão = st_lote (mesma tabela do Telao.js da Sodré). O atributo 'ter' é só o texto do relógio ("Homologando").
+FASE_ST_LOTE = {'1': 'ABERTO', '2': 'DOU-LHE UMA', '3': 'DOU-LHE DUAS', '4': 'EM PREGÃO', '5': 'VENDIDO',
+                '6': 'SEM LICITANTE', '7': 'CONDICIONAL', '8': 'REPASSE', '9': 'RETIRADO'}
 
 TELAO = 'https://leilao.sodresantoro.com.br/app/telao/?ref={cod}'
 RX_LINK = re.compile(r'sodresantoro\.com\.br/(?:app/telao/?\?(?:[^#]*&)?ref=|leilao/)(\d+)', re.I)
@@ -105,7 +109,7 @@ def leitura(p):
         titulo = f"{MARCAS.get(marca, marca)}/{d['modelo'].upper()}"
         if d.get('ano_fabricacao') and d.get('ano_modelo'): ano = f"{d['ano_fabricacao']}/{d['ano_modelo']}"
     return dict(lote=n, lance=lance, inicial=None if lance else (_num(s.get('vl_lanceinicial')) if mesmo else None),
-                fase=normaliza_fase(s.get('ter')) if mesmo else '', titulo=titulo, ano=ano, ref=s.get('lote_id_aovivo') or s.get('lote_id'),
+                fase=normaliza_fase(FASE_ST_LOTE.get(str(s.get('st_lote') or '').strip(), '')) if mesmo else '', titulo=titulo, ano=ano, ref=s.get('lote_id_aovivo') or s.get('lote_id'),
                 total_site=_num(maior.get('total')) if (maior and mesmo) else None, quando=time.time())
 
 
