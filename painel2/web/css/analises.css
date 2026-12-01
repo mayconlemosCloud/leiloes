@@ -21,3 +21,13 @@ td.txt { max-width: 240px; color: var(--txt-2); font-size: var(--t-xs); }
 .campo input, .campo select, .campo textarea { width: 100%; }
 .calc { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--e2); }
 .fipe-op { display: flex; gap: var(--e2); align-items: center; margin-top: 6px; font-size: var(--t-s); }
+
+/* andamento da análise: na linha e no topo */
+.na-fila { font-size: var(--t-s); color: var(--txt-3); white-space: nowrap; }
+.analisando { font-size: var(--t-s); color: var(--aviso); font-weight: 600; white-space: nowrap; }
+.res-ok { font-size: var(--t-s); color: var(--otimo); white-space: nowrap; }
+.res-aviso { font-size: var(--t-s); color: var(--aviso); }
+.res-erro { font-size: var(--t-s); color: var(--passou); }
+.progresso { display: inline-flex; align-items: center; gap: 8px; }
+.progresso .barra { display: inline-block; width: 120px; height: 6px; border-radius: 3px; background: var(--linha); overflow: hidden; }
+.progresso .barra i { display: block; height: 100%; background: var(--dest); transition: width .4s; }

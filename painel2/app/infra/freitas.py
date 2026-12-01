@@ -19,13 +19,18 @@ class Bloqueado(Exception): pass
 _feitas, _trava = deque(), threading.Lock()
 _bloqueado = {'ate': 0.0}
 
-def pegar(url, xhr=False):
-    with _trava:
-        agora = time.time()
-        if agora < _bloqueado['ate']: raise Bloqueado(f'site bloqueou; pausado por mais {int(_bloqueado["ate"] - agora)} s')
-        while _feitas and agora - _feitas[0] > 60: _feitas.popleft()
-        if len(_feitas) >= LIMITE_MIN: raise Bloqueado('limite de consultas por minuto (modo leve)')
-        _feitas.append(agora)
+def pegar(url, xhr=False, esperar=0):
+    """esperar = até quantos segundos aguardar a vez quando o limite do minuto está cheio (análise espera; o ao vivo não)."""
+    limite = time.time() + esperar
+    while True:
+        with _trava:
+            agora = time.time()
+            if agora < _bloqueado['ate']: raise Bloqueado(f'site bloqueou; pausado por mais {int(_bloqueado["ate"] - agora)} s')
+            while _feitas and agora - _feitas[0] > 60: _feitas.popleft()
+            if len(_feitas) < LIMITE_MIN: _feitas.append(agora); break
+            livre_em = _feitas[0] + 60.5
+        if livre_em > limite: raise Bloqueado('limite de consultas por minuto (modo leve)')
+        time.sleep(max(0.5, livre_em - time.time()))
     h = {'User-Agent': 'Mozilla/5.0'}
     if xhr: h['X-Requested-With'] = 'XMLHttpRequest'
     try:
@@ -137,7 +142,7 @@ class Freitas:
 
     def ficha_texto(self, lid, n, ref=None):
         """texto da página do lote (descrição, observações, pátio, documento) — 1 consulta."""
-        return _texto_pagina(pegar(self.link_lote(lid, n)))
+        return _texto_pagina(pegar(self.link_lote(lid, n), esperar=120))   # a análise espera a vez em vez de desistir
 
     def ficha(self, lid, n, ref=None):
         return ler_ficha(self.ficha_texto(lid, n))

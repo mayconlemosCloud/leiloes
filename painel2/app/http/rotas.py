@@ -141,6 +141,9 @@ def ia_pedir(app, q, corpo):
 def ia_todos(app, q, corpo):
     return app.analisar.pedir_todos(_int(q, 'leilao'))
 
+def ia_falhas(app, q, corpo):
+    return app.analisar.pedir_falhas(_int(q, 'leilao'))
+
 
 # ---------------- planilha Excel ----------------
 def planilha_modelo(app, q, corpo):
@@ -183,7 +186,7 @@ GET = {
     '/api/painel': painel, '/api/cena': cena, '/api/fala': fala,
     '/api/analise': analise_ler, '/api/analise/tabela': analise_tabela, '/api/analise/campos': analise_campos,
     '/api/lote_info': lote_info, '/api/fipe/opcoes': fipe_opcoes,
-    '/api/ia/config': ia_config, '/api/ia': ia_pedir, '/api/ia/todos': ia_todos,
+    '/api/ia/config': ia_config, '/api/ia': ia_pedir, '/api/ia/todos': ia_todos, '/api/ia/falhas': ia_falhas,
     '/api/planilha_modelo': planilha_modelo,
 }
 ESCRITA = {

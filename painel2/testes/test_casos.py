@@ -134,3 +134,16 @@ def test_http_crud_da_analise(servidor):
     t = json.loads(_get(base + '/api/analise/tabela?leilao=8204')[0])
     assert len(t['lotes']) == 85 and next(x for x in t['lotes'] if x['lote'] == 34)['origem'] == 'sem'
     assert json.loads(_get(base + '/api/ia/config')[0])['ligada'] is False     # IA desligada por padrão
+
+def test_freitas_analise_espera_a_vez_no_limite(monkeypatch):
+    """limite de 15 consultas/min cheio: o ao vivo desiste na hora; a análise espera a vez em vez de falhar a ficha."""
+    import time, pytest
+    from app.infra import freitas
+    class R:
+        def read(self): return b'ok'
+    monkeypatch.setattr(freitas.urllib.request, 'urlopen', lambda *a, **k: R())
+    monkeypatch.setattr(freitas, '_feitas', freitas.deque([time.time() - 59.0] * freitas.LIMITE_MIN))
+    with pytest.raises(freitas.Bloqueado): freitas.pegar('http://x')               # sem esperar: desiste
+    t0 = time.time()
+    assert freitas.pegar('http://x', esperar=10) == 'ok'                           # esperando: consegue
+    assert 0.5 <= time.time() - t0 < 5

@@ -162,24 +162,40 @@ class AnalisarLote:
         threading.Thread(target=self._rodar, args=(lid, n), daemon=True).start()
         return s
 
-    def pedir_todos(self, lid):
+    def pedir_todos(self, lid, lotes=None):
         """analisa, um por vez e devagar (a Freitas bloqueia excesso), os lotes deste leilão sem análise (ou só com estimativa)."""
         with self._trava:
             f = self._fila.get(lid)
             if f and f['rodando']: return f
-            faltam = [l['lote'] for l in self.lotes.lotes(lid) if l['origem'] in ('sem', 'fipe')]
-            f = self._fila[lid] = {'total': len(faltam), 'feitos': 0, 'erros': 0, 'rodando': True, 'msg': ''}
+            faltam = lotes if lotes is not None else [l['lote'] for l in self.lotes.lotes(lid) if l['origem'] in ('sem', 'fipe')]
+            f = self._fila[lid] = {'total': len(faltam), 'feitos': 0, 'erros': 0, 'rodando': True, 'msg': '', 'atual': None}
+            # todos os lotes pedidos já aparecem "na fila" na hora do clique (não só quando chega a vez)
+            for i, n in enumerate(faltam, start=1):
+                self.status[(lid, n)] = {'estado': 'gerando', 'fila': i, 'msg': f'na fila (posição {i})', 'passos': [], 'quando': time.time()}
         def rodar():
             for n in faltam:
-                self.status[(lid, n)] = {'estado': 'gerando', 'msg': 'na fila da análise do leilão', 'passos': [], 'quando': time.time()}
+                f['atual'] = n
+                self.status[(lid, n)] = {'estado': 'gerando', 'msg': 'começando…', 'passos': [], 'quando': time.time()}
                 self._rodar(lid, n)
                 f['feitos'] += 1
                 s = self.status[(lid, n)]
                 if s['estado'] == 'erro' or 'faltou' in s['msg']: f['erros'] += 1; f['msg'] = f'lote {n}: ' + s['msg']
                 time.sleep(self.pausa)
-            f['rodando'] = False
+            f['rodando'] = False; f['atual'] = None
         threading.Thread(target=rodar, daemon=True).start()
         return f
+
+    def pedir_falhas(self, lid):
+        """tenta de novo, na fila, os lotes cuja última análise terminou com erro ou faltando etapa."""
+        with self._trava:
+            f = self._fila.get(lid)
+            if f and f['rodando']: return f
+            faltam = {n for (l, n), s in self.status.items() if l == lid and s.get('estado') != 'gerando'
+                      and (s.get('estado') == 'erro' or 'faltou' in (s.get('msg') or ''))}
+            # também pelo banco (vale depois de reiniciar o servidor): análise por regras sem ficha ou sem FIPE
+            faltam |= {r['lote'] for r in self.servico.ler(lid) if r.get('origem') == 'auto' and (not r.get('gravidade') or not r.get('fipe'))}
+            faltam = sorted(faltam)
+        return self.pedir_todos(lid, faltam)
 
     def situacao(self, lid):
         """passo a passo de cada lote deste leilão + andamento da fila."""

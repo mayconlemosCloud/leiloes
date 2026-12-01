@@ -48,8 +48,18 @@ function passosHtml(st, completo) {
 }
 function acao(r) {
   const st = andamento[r.lote];
-  if (st && st.estado === 'gerando') return passosHtml(st);
-  return completa(r) ? '' : `<button class="btn btn-p" data-ia="${r.lote}" title="Lê a ficha do lote e a FIPE e grava a análise no banco, etapa por etapa">Analisar</button>`;
+  if (st && st.estado === 'gerando') return st.fila ? `<span class="na-fila">na fila · ${st.fila}º</span>` : `<div class="analisando">analisando…</div>${passosHtml(st)}`;
+  // terminou há pouco: mostra o resultado na própria linha
+  const recente = st && st.quando && Date.now() / 1000 - st.quando < 1800;
+  const fim = recente ? (st.estado === 'erro' ? `<div class="res-erro">não analisou: ${esc(st.msg).slice(0, 80)}</div>`
+    : /faltou/.test(st.msg || '') ? `<div class="res-aviso">${esc(st.msg)}</div>` : '<div class="res-ok">analisado</div>') : '';
+  const incompleta = r.origem === 'auto' && (!r.gravidade || !r.fipe);      // vale também depois de reiniciar o servidor
+  const falhou = (recente && (st.estado === 'erro' || /faltou/.test(st.msg || ''))) || incompleta;
+  if (incompleta && !fim) return `<div class="res-aviso">faltou: ${[!r.fipe && 'FIPE', !r.gravidade && 'ficha do lote'].filter(Boolean).join(', ')}</div>`
+    + `<button class="btn btn-p" data-ia="${r.lote}" title="Roda a análise deste lote de novo">Tentar de novo</button>`;
+  if (falhou) return fim + `<button class="btn btn-p" data-ia="${r.lote}" title="Roda a análise deste lote de novo">Tentar de novo</button>`;
+  if (completa(r)) return fim;
+  return fim + `<button class="btn btn-p" data-ia="${r.lote}" title="Lê a ficha do lote e a FIPE e grava a análise no banco, etapa por etapa">Analisar</button>`;
 }
 
 // ---------- dados ----------
@@ -65,8 +75,14 @@ async function carregar() {
   andamento = t.andamento || {};
   dados = t.lotes.map(r => Object.assign(r, { pct: r.lance_maximo && r.fipe ? r.lance_maximo / r.fipe : null }));
   const f = t.fila;
-  $('#status').textContent = [t.importando && !/^pronto/.test(t.importando) ? t.importando : '',
-    f ? `análise do leilão: ${f.feitos}/${f.total}${f.rodando ? ' analisando…' : ' pronta'}${f.erros ? ' · ' + f.msg : ''}` : ''].filter(Boolean).join(' · ');
+  const imp = t.importando && !/^pronto/.test(t.importando) ? `<span>${esc(t.importando)}</span>` : '';
+  const barra = f ? `<span class="progresso" title="${f.erros ? esc(f.msg) : ''}">
+      <span class="barra"><i style="width:${f.total ? Math.round(f.feitos / f.total * 100) : 100}%"></i></span>
+      ${f.rodando ? `analisando <b>${f.feitos}</b> de <b>${f.total}</b>${f.atual ? ` · agora: lote ${f.atual}` : ''}` : `análise pronta: <b>${f.total}</b> lotes`}
+      ${f.erros ? ` · <span class="res-aviso">${f.erros} com falta</span>` : ''}</span>` : '';
+  const nFaltou = dados.filter(r => r.origem === 'auto' && (!r.gravidade || !r.fipe)).length;
+  const tentar = (!f || !f.rodando) && nFaltou ? `<button class="btn btn-p" id="tentarFalhas">Tentar de novo os ${nFaltou} que faltaram</button>` : '';
+  $('#status').innerHTML = [imp, barra, tentar].filter(Boolean).join(' · ');
   $('#usarIA').checked = !!(t.ia && t.ia.ligada);
   desenhar();
   if (aberto != null && !$('#gaveta').contains(document.activeElement)) abrir(aberto);
@@ -165,13 +181,14 @@ function abrir(n) {
 function fechar() { $('#gaveta').classList.remove('aberta'); aberto = null; }
 
 async function analisar(n) {
-  const s = await api(`/api/ia?leilao=${lid}&lote=${n}`); andamento[n] = s; desenhar(); if (aberto === n) abrir(n);
+  const s = await api(`/api/ia?leilao=${lid}&lote=${n}`); andamento[n] = s; desenhar(); if (aberto === n) abrir(n); setTimeout(carregar, 800);
   toast(`Analisando o lote ${n}, etapa por etapa…`);
 }
 
 // ---------- eventos ----------
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-ia]'); if (b) { e.stopPropagation(); analisar(+b.dataset.ia); return; }
+  if (e.target.closest('#tentarFalhas')) { api('/api/ia/falhas?leilao=' + lid).then(f => { toast(`Tentando de novo ${f.total} lote(s), um por vez.`); carregar(); }); return; }
   const tr = e.target.closest('#tb tr[data-l]'); if (tr) { abrir(+tr.dataset.l); return; }
   const th = e.target.closest('th[data-o]'); if (th && th.dataset.o !== 'acao') { ordem = { c: th.dataset.o, d: ordem.c === th.dataset.o ? -ordem.d : 1 }; desenhar(); return; }
   const k = e.target.closest('#kpis [data-k]'); if (k) { filtro = k.dataset.k === filtro ? '' : k.dataset.k; desenhar(); }
@@ -182,12 +199,13 @@ $('#leilao').onchange = () => { lid = $('#leilao').value; history.replaceState(n
 $('#iaTodos').onclick = async () => {
   if (!lid) { toast('Escolha o leilão primeiro.'); return; }
   const f = await api('/api/ia/todos?leilao=' + lid);
-  toast(f.total ? `Vou analisar ${f.total} lotes, um por vez (devagar, para o site não bloquear).` : 'Todos os lotes já têm análise.'); setTimeout(carregar, 2000);
+  toast(f.total ? `Vou analisar ${f.total} lotes, um por vez (devagar, para o site não bloquear). Cada linha mostra se está na fila, analisando ou pronta.` : 'Todos os lotes já têm análise.'); carregar();
 };
 $('#usarIA').onchange = async () => { const c = await api('/api/ia/config?ligar=' + ($('#usarIA').checked ? 1 : 0));
   toast(c.ligada ? 'A IA vai revisar a opinião em cada análise (pode ter custo).' : 'Análises só pelas regras da planilha (grátis).'); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') fechar(); });
 // enquanto alguma análise roda, atualiza a cada 2 s (sem atrapalhar quem está digitando na gaveta)
 setInterval(() => { if (Object.values(andamento).some(x => x && x.estado === 'gerando') && !$('#gaveta').contains(document.activeElement)) carregar(); }, 2000);
+// o botão "Analisar" vira "na fila" na hora do clique, sem esperar o próximo carregamento
 setInterval(() => { if (!document.hidden && !$('#gaveta').contains(document.activeElement)) carregar(); }, 15000);
 carregar();
