@@ -101,13 +101,17 @@ function card(pg, lendo) {
   const f = pg.faixa || {}, d = decidir(pg, prefs), lim = limiteDe(pg, prefs), fim = fechado(pg.status), fav = prefs.favs().has(pg.lote);
   const semServidor = okCena && Date.now() - okCena > 8000;
   const siteParado = pelo_site() && lendo && lendo.parado;          // o site/ponte parou de mandar dados
-  const parado = semServidor || siteParado;
+  // sem o lote atual ("lendo…"): o card é do ÚLTIMO lote lido e pode já ter passado -> cinza, nunca colorido como se valesse
+  const aguardando = !!lendo && !semServidor && !siteParado;
+  const parado = semServidor || siteParado || aguardando;
   const desde = semServidor ? `Sem resposta do painel desde ${new Date(okCena).toLocaleTimeString('pt-BR')}` : 'Sem dados novos do leiloeiro';
   const semLance = !pg.tem_lance;
   const rotulo = semLance ? 'Lance inicial · ninguém deu lance ainda' : S.ao_vivo ? 'Lance agora' : 'Lance naquele momento';
   const fonte = pelo_site() ? (lendo ? 'último valor lido no site' : 'do site do leiloeiro') : lendo ? 'último valor lido' : pg.fonte === 'site' ? 'do site (lote lido na tela)' : 'lido na tela do vídeo';
   const fase = fim ? '' : /DOU-LHE|HOMOLOG/.test(pg.fase || '') ? maiuscula(pg.fase.toLowerCase()) : '';
-  const dec = parado
+  const dec = aguardando
+    ? `<div class="decisao k-fim"><div class="palavra">AGUARDANDO O LOTE ATUAL</div><div class="motivo">abaixo: lote ${pg.lote}, o último lido · não use este lance</div></div>`
+    : parado
     ? `<div class="decisao k-fim"><div class="palavra">DADOS PARADOS</div><div class="motivo">${desde} · não use este lance</div></div>`
     : fim
     ? `<div class="decisao k-fim"><div class="palavra">Encerrado · ${esc(pg.status.toLowerCase())}</div><div class="motivo">${pg.tem_lance ? 'Último lance ' + R(pg.valor) : 'Sem lance'}${lim.v ? (pg.valor <= lim.v ? ' · dentro do limite' : ' · acima do limite') : ''}</div></div>`
