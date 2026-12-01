@@ -1,0 +1,262 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Resposta REAL do ping do telão da Sodré (leilão 29314, lote 0139 ao vivo, 01/12/2026 ~11:32), capturada no Chrome do usuário.
+     Original vem em iso-8859-1; aqui salvo em UTF-8. Dados pessoais trocados por "*" (usuario/email, user_id, apelido, nome, nm_comprador, user_lance, cliente_id_aovivo).
+     Encurtado: lote_list só com 6 de 322 itens, lance_list com 3 de 4 itens, e <fotos>, <botoes_atalho>, <repasses> omitidos. -->
+<leilao>
+ <msg_indicativo value="0"></msg_indicativo>
+ <usuario></usuario>
+ <lote_list>
+  <item nu_lote="0003" lote_id="2832369"></item>
+  <item nu_lote="0004" lote_id="2832353"></item>
+  <item nu_lote="0005" lote_id="2832341"></item>
+  <item nu_lote="0006" lote_id="2832377"></item>
+  <item nu_lote="0007" lote_id="2832375"></item>
+  <item nu_lote="0008" lote_id="2832322"></item>
+ </lote_list>
+ <sslo_status>
+  <lote
+   lote_id="2832173"
+   nu_lote="0139"
+   nm_vistoria="111924"
+   st_lance="1"
+   descricao="FORD TERRITORY TIT 21/22"
+   desc_lote="FORD TERRITORY TIT - 2021/2022 - PL_ Final 6 Código
+Interno (111924). Bem encontra-se: R Sd Antônio
+Martins Oliveira, 100 - Guarulhos/SP - Valor de logistica 3% sobre o arremate será de responsabilidade
+e encargos do comprador/arrematante que deverá ser
+pago em conjunto com os valores do arremate. Air-Bags:
+Danificado Sem Chave - Média Monta..- Os documentos
+serão entregues em até 45 dias úteis após a conclusão
+da venda, podendo ser prorrogado dependendo do
+funcionamento do DETRAN de origem. Caso existam
+debitos de IPVA/DPVAT/LICENCIAMENTO
+2022/2023/2024/2025/2026 sera de responsabilidade do
+comprador"
+   tipo_segmento="V"
+   st_lote="3"
+   fvl_lanceminimo='54420'
+   fvl_lanceinicial='0'
+   vl_lanceinicial='0.00'
+   incremento_minimo='1000'
+   vl_multiplo="100.00"
+   ter="Homologando"
+   tj="0"
+   mensagem=""
+   interesse=""
+   finteresse=""
+   disputa=""
+   color=""
+   fl_interesse=""
+   fl_disputa=""
+   lote_aovivo="0139"
+   lote_id_aovivo="2832173"
+   cliente_id_aovivo="*"
+   dia="01/12"
+   hora="11:13"
+   prox_lote_id="2832174"
+   ant_lote_id="2832172"
+   vl_automatico=""
+   lanceauto_id=""
+   unidade_medida_qtnd=""
+   unidade_medida_qtndf=""
+   unidade_medida_desc="(Somente nÃºmeros)"
+   online="ONLINE"
+   libera_lance_auto=""
+   vl_sug_primeiro="28000.00"
+   tempo_restante=""
+   tempo_restante_r="2026_12_01_11_13_30"
+   termino_lote="1796134410"
+   hora_servidor="1796135555"
+   msg_access=""
+   cidade=""
+   estado=""
+   placa="Final 6"
+   chassis=""
+   nu_vara=""
+   nm_municipio=""
+   nu_processo=""
+   nm_executada=""
+   nm_exequente=""
+   judicial_ok=""
+   comissao="5.00"
+   repasses="1-2-17-20-28-31-34-37-52-53-55-57-58-62-63-65-66-68-71-75-77-79-80-82-89-92-93-94-95-99-101-102-103-105-106-108-111-117-120-121-122-124-128-131-134-136-137 | "
+   contra_oferta=""
+   liberacao_cond_empresa="0"
+   vl_contraoferta=""
+   st_liberacaocondempresa="0"
+   bn_desocupado = ""
+   tp_unidade=""
+   fotos360=""
+   nm_info_taxa="Comissão: 5.00% do valor do lance, Depósito de Bens: R$ 2.350,00, Logística e/ou Despachante: 3% do valor do lance, Transferência: Verificar observações do lote, Sedex: Valores na condição de venda, Os valores de transferência e SEDEX variam conforme endereço do comprador."
+   vl_fipe="113882.00"
+   is_al="0"
+   >
+  </lote>
+  <detalhe
+    comitente="YELUM SEGURADORA"
+    tj="0"
+    patio="R Sd Antônio Martins Oliveira, 100 - Guarulhos/SP"
+     marca="Ford"
+     modelo="TERRITORY TIT"
+     categoria="Carros"
+     monta="Média monta"
+   cor="Branca"
+   ano_fabricacao="2021"
+   ano_modelo="2022"
+   combustivel="Gasolina"
+   km="56488.00"
+   origem=""
+  ></detalhe>
+ </sslo_status>
+ <lance_list>
+ <item
+   comissao="5.00"
+   user_lance="*"
+   lance=""
+   nm_comprador="*"
+   sslonline_lance_id="48850604"
+   vl_lanceminimo=""
+   user_id="*"
+   apelido="*"
+   nome="*"
+   f_dt_lance=""
+   st_lance="1"
+   lote_id="2832173"
+   leilao_id="29314"
+   nu="32"
+   f_lance="28.000"
+   st_lance_color=""
+   qtde=""
+   cidade="São Paulo"
+   uf="SP"
+   taxa="4.678,89"
+   total="32.678,89"
+   f_lance_desconto="28000.00"
+   total_desconto="32.678,89"
+   >
+  </item>
+ <item
+   comissao="5.00"
+   user_lance="*"
+   lance=""
+   nm_comprador="*"
+   sslonline_lance_id="48850601"
+   vl_lanceminimo=""
+   user_id="*"
+   apelido="*"
+   nome="*"
+   f_dt_lance=""
+   st_lance="1"
+   lote_id="2832173"
+   leilao_id="29314"
+   nu="31"
+   f_lance="27.000"
+   st_lance_color=""
+   qtde=""
+   cidade="São José dos Campos"
+   uf="SP"
+   taxa="4.598,89"
+   total="31.598,89"
+   f_lance_desconto="27000.00"
+   total_desconto="31.598,89"
+   >
+  </item>
+ <item
+   comissao="5.00"
+   user_lance="*"
+   lance=""
+   nm_comprador="*"
+   sslonline_lance_id="48850600"
+   vl_lanceminimo=""
+   user_id="*"
+   apelido="*"
+   nome="*"
+   f_dt_lance=""
+   st_lance="1"
+   lote_id="2832173"
+   leilao_id="29314"
+   nu="30"
+   f_lance="26.000"
+   st_lance_color=""
+   qtde=""
+   cidade="Campinas"
+   uf="SP"
+   taxa="4.518,89"
+   total="30.518,89"
+   f_lance_desconto="26000.00"
+   total_desconto="30.518,89"
+   >
+  </item>
+</lance_list>
+ <sslonline_leilao>
+  <leilao
+   nm_leilao2="BANCO, SEGURADORAS, ETC"
+   retirados=""
+   tipo_user="4"
+   user_id="*"
+   leilao_id="29314"
+   nm_leilao="ON-LINE"
+   horario_leilao="09:30h"
+   f_dt_leilao="01/12/2026"
+   tipo=""
+   timer_refresh="3000"
+   st_leilaofisico="1"
+   is_lance_identificado="0"
+   foco="1"
+   qtde_usuarios="0"
+   condicao_aceita="0"
+   st_leilao="O"
+   data_hora_inicio="2026-12-01 09:30:00"
+   data_hora_atual="2026-12-01 11:32:35"
+   data_hora_antes="0"
+   data_hora_durante="1"
+   data_hora_depois="0"
+   encerrado="0">
+  </leilao>
+ </sslonline_leilao>
+ <loteaberto_list>
+  <lote
+   lote_id="2832173"
+   lote="0139"
+   t_control="1"
+   max_control="0"
+   tempo_aberto=""
+   maior_lance="28.000"
+   st_lote="3">
+  </lote>
+ </loteaberto_list>
+ <botoes_incremento>
+  <botoes botao_incremento="1000"></botoes>
+  <botoes botao_incremento="2000"></botoes>
+  <botoes botao_incremento="3000"></botoes>
+  <botoes botao_incremento="4000"></botoes>
+ </botoes_incremento>
+ <fotos><!-- omitido --></fotos>
+ <alert>
+  <aviso
+   mensagem=""
+   status_mensagem=""
+   lance_auto_excluir="">
+  </aviso>
+ </alert>
+ <botoes_atalho><!-- omitido --></botoes_atalho>
+ <acesso_rapido>
+ </acesso_rapido>
+ <mensagens>
+  <item nm_mensagem=""></item>
+ </mensagens>
+ <forma_pagto>
+ </forma_pagto>
+ <combo_lote_list>
+ </combo_lote_list>
+ <contra_oferta_list>
+ </contra_oferta_list>
+ <repasses><!-- omitido --></repasses>
+ <erro
+  erro="0"
+  mensagem="">
+ </erro>
+ <environment value="prod"></environment>
+ <refresh time="1800000" ></refresh>
+ <operador status=""></operador>
+</leilao>

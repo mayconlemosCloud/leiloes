@@ -42,7 +42,8 @@ class AbrirVideo:
         existe = self.leiloes.buscar(lid) or {}
         return dict(tipo='leilao', leiloeiro=nome, leiloeiro_titulo=site.titulo, codigo=cod, leilao=lid, titulo=ev['nome'], data=ev['data'],
                     total=ev.get('total'), ao_vivo=bool(tela.get('evento_em_disputa')), transmissao=tela.get('transmissao'),
-                    lote_agora=tela.get('lote'), ja_no_banco=bool(existe), link=site.link_ao_vivo(cod))
+                    lote_agora=tela.get('lote'), ja_no_banco=bool(existe), link=site.link_ao_vivo(cod),
+                    aviso=tela.get('erro') if getattr(site, 'pela_ponte', False) else None)
 
     def live_do_canal(self):
         """atalho: a transmissão ao vivo de agora no canal do leiloeiro."""

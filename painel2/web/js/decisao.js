@@ -5,7 +5,7 @@ import { R } from './util.js';
 
 export const COMISSAO = 0.05, TAXA_PADRAO = 2350;
 const FECHADOS = ['VENDIDO', 'CONDICIONAL', 'REPASSE', 'RETIRADO', 'SEM LICITANTE', 'BAIXA OFERTA'];
-const GRAVE = /estrutura|longarina|sinistro|sucata|enchente|alagad|inc[êe]ndio|remarcad|monobloco|perda total|batid/i;
+const GRAVE = /estrutura|longarina|sinistro|sucata|enchente|alagad|inc[êe]ndio|remarcad|monobloco|perda total|batid|m[ée]dia monta|grande monta/i;
 
 export const fechado = s => FECHADOS.some(x => (s || '').includes(x));
 export const taxaDe = l => (l.faixa || {}).taxa || TAXA_PADRAO;
@@ -18,6 +18,7 @@ export function defeitoGrave(l) {
   const txt = [f.defeitos, f.perfil, l.status, l.titulo].join(' ');
   if (GRAVE.test(txt)) {
     const m = (f.defeitos || '').match(GRAVE);
+    if (m && /monta/i.test(m[0])) return 'sinistro (' + m[0].toLowerCase() + ')';
     return m ? 'problema na ' + (/estrutur|longarina|monobloco/i.test(m[0]) ? 'estrutura' : m[0].toLowerCase()) : 'sinistro/sucata';
   }
   if (f.nota != null && f.nota < 4) return 'nota muito baixa (' + f.nota + ')';
@@ -53,7 +54,7 @@ export function riscos(l, extra = {}) {
   const f = l.faixa || {}, a = [];
   if (f.documento && !/^normal$/i.test(f.documento)) a.push('Documento: ' + f.documento);
   if (extra.condicional) a.push('Condicional: o banco ainda precisa aceitar o valor');
-  if (f.estimada) a.push('Só estimativa pela FIPE: ninguém leu a ficha (defeitos/documento)');
+  if (f.estimada && /^estimativa/i.test(f.defeitos || 'estimativa')) a.push('Só estimativa pela FIPE: ninguém leu a ficha (defeitos/documento)');
   if (f.fipe_confere === false) a.push('Versão FIPE não confere com o título do lote');
   if (f.maximo && !f.estimada && f.taxa_lida === false) a.push('Taxa do lote não lida (usando R$ 2.350)');
   if (f.nome && !f.estimada && !f.km) a.push('Quilometragem não informada');

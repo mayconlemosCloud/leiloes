@@ -119,14 +119,17 @@ class LerTela:
         self.fila.pedir(video, t + 2.5, 1, lid)        # já deixa o próximo pedaço lido
         return self._com_ultimo((aba, video), r, self.leituras.boas_entre(video, t - 20, t))
 
-    def site(self, lid, aba=''):
-        """leiloeiro que mostra a disputa no próprio site (VIP): a "tela" é a última leitura do site (gravada pelo Acompanhar)."""
+    def site(self, lid, aba='', validade=20, motivo='lendo o site do leiloeiro…'):
+        """leiloeiro que mostra a disputa no próprio site (VIP, Sodré pela ponte): a "tela" é a última leitura gravada.
+        Leitura mais velha que `validade` s = dados parados (o card avisa e nunca mostra lance velho como valendo)."""
         v = f'site:{lid}'
         r = self.leituras.mais_recente(v)
-        if r and time.time() - r['quando'] > 20: r = None            # leitura velha: o site não respondeu, avisa
+        velha = r and time.time() - r['quando'] > validade
+        if velha: r = None
         base = (r or {}).get('t', time.time())
         c = self._com_ultimo((aba, v), r, self.leituras.boas_entre(v, base - 60, base))
-        if not r: c['motivo'] = 'lendo o site do leiloeiro…'
+        if not r: c['motivo'] = motivo
+        c['parado'] = bool(velha) or not r
         return c
 
     def live(self, lid, ts=None, aba=''):

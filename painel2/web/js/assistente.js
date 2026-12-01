@@ -28,8 +28,9 @@ function mostrarLeilaoDoSite() {
   $('#w2pergunta').textContent = 'Abrir este leilão?';
   $('#w2ajuda').textContent = 'O painel segue o site do leiloeiro (lote, lance e "dou-lhe" a cada poucos segundos) e usa a análise do banco.';
   $('#w2video').innerHTML = `<div><div><b>${esc(v.titulo)}</b></div>
-    <div class="peq mut">${esc(v.leiloeiro_titulo)} · ${v.total ? v.total + ' lotes · ' : ''}${v.ao_vivo ? `ao vivo agora${v.lote_agora ? ' · lote ' + v.lote_agora + ' em disputa' : ''}` : 'ainda não começou'}</div>
-    <div class="xpeq mut2">${v.ja_no_banco ? 'já está no banco' : 'os lotes serão importados agora (leva 1 a 2 minutos)'}</div></div>`;
+    <div class="peq mut">${esc(v.leiloeiro_titulo)} · ${v.total ? v.total + ' lotes · ' : ''}${v.ao_vivo ? `ao vivo agora${v.lote_agora ? ' · lote ' + v.lote_agora + ' em disputa' : ''}` : v.aviso ? 'sem dados ainda' : 'ainda não começou'}</div>
+    <div class="xpeq mut2">${v.ja_no_banco ? 'já está no banco' : 'os lotes serão importados agora (leva 1 a 2 minutos)'}</div>
+    ${v.aviso ? `<div class="peq" style="margin-top:6px">⚠ ${esc(v.aviso)}</div>` : ''}</div>`;
   $('#w2lista').innerHTML = ''; $('#w2outro').hidden = true;
   escolhido = 'site'; $('#w2ok').disabled = false;
 }

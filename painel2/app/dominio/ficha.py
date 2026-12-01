@@ -24,7 +24,7 @@ def perfil(obs, status='', titulo=''):
     cat = categoria(obs)
     u = f'{obs} {status} {titulo}'.upper()
     if cat in PERFIL and cat != 'Mecânico/elétrico': return cat, PERFIL[cat]
-    if re.search(r'SINISTRO|BLIND|SUCATA', u): return cat, 'Desconto – Sinistro recuperado ou blindado'
+    if re.search(r'SINISTRO|BLIND|SUCATA|M[ÉE]DIA MONTA|GRANDE MONTA', u): return cat, 'Desconto – Sinistro recuperado ou blindado'
     return cat, PERFIL.get(cat, 'Desconto – Carro limpo')
 
 def documento(obs):

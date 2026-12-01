@@ -74,6 +74,9 @@ def cena(app, q, corpo):
     lid, aba = _int(q, 'leilao'), q.get('aba', '')
     if q.get('site') == '1':
         app.acompanhar.olhando(lid)
+        site, _ = app.leiloeiros.de(lid)
+        if getattr(site, 'pela_ponte', False):
+            return app.tela.site(lid, aba, site.validade, 'sem dados da ponte do Chrome: o telão da Sodré está aberto no Chrome com a ponte ligada?')
         return app.tela.site(lid, aba)
     if q.get('vivo') == '1':
         app.acompanhar.olhando(lid)
@@ -167,6 +170,14 @@ def planilha_carregar(app, q, corpo):
         return dict(erro=f'não consegui ler a planilha: {str(e)[:200]}')
 
 
+# ---------------- ponte do Chrome (Sodré: o site não deixa o painel consultar) ----------------
+def ponte_sodre(app, q, corpo):
+    d = _json(corpo)
+    try: return app.ponte.receber('sodre', d.get('leilao'), d.get('xml') or '', d.get('video'))
+    except ValueError as e: raise Erro(str(e))
+    except Exception as e: raise Erro(f'não entendi o que a ponte mandou: {str(e)[:120]}')
+
+
 # ---------------- vídeo ao vivo (proxy HLS: o YouTube não libera CORS) ----------------
 def hls(app, q, corpo, caminho):
     from ..infra import hls_proxy
@@ -196,5 +207,9 @@ ESCRITA = {
     ('PUT', '/api/analise'): _crud('PUT'),
     ('DELETE', '/api/analise'): _crud('DELETE'),
     ('POST', '/api/planilha'): planilha_carregar,
+    ('POST', '/api/ponte/sodre'): ponte_sodre,
 }
 ERROS_DE_ENTRADA = (Erro, Invalido)
+
+# quem pode chamar a ponte de dentro do navegador (a página do telão)
+CORS = {'/api/ponte/sodre': 'https://leilao.sodresantoro.com.br'}

@@ -10,10 +10,11 @@ from .casos.analise_crud import ServicoAnalise
 from .casos.importar_leilao import ImportarLeilao
 from .casos.leiloeiros import Leiloeiros
 from .casos.ler_tela import AoVivo, FilaLeitura, LerTela
+from .casos.ponte import ReceberPonte
 
 
 class App:
-    def __init__(self, banco=None, leiloeiro=None, fipe=None, video=None, leitor=None, ia=None, ia_ligada=None, vip=None):
+    def __init__(self, banco=None, leiloeiro=None, fipe=None, video=None, leitor=None, ia=None, ia_ligada=None, vip=None, sodre=None):
         from .infra.sqlite import Repositorios
         if leiloeiro is None:
             from .infra.freitas import Freitas
@@ -21,6 +22,9 @@ class App:
         if vip is None:
             from .infra.vip import Vip
             vip = Vip(config.FONTES)
+        if sodre is None:
+            from .infra.sodre import Sodre
+            sodre = Sodre(config.FONTES, config.DADOS)
         if fipe is None:
             from .infra.fipe import FipeOficial
             fipe = FipeOficial()
@@ -42,7 +46,7 @@ class App:
             hls_proxy.video_atual = v
         self.ao_vivo = AoVivo(ao_mudar=tocar_no_proxy)
 
-        self.leiloeiros = Leiloeiros(r.leiloes, freitas=leiloeiro, vip=vip)     # outro leiloeiro = mais um adaptador aqui
+        self.leiloeiros = Leiloeiros(r.leiloes, freitas=leiloeiro, vip=vip, sodre=sodre)     # outro leiloeiro = mais um adaptador aqui
         self.analise = ServicoAnalise(r.analises, r.lotes)
         self.importar = ImportarLeilao(r.leiloes, r.lotes, self.analise, self.leiloeiros, fipe, config.FONTES)
         self.analisar = AnalisarLote(self.analise, r.lotes, r.leiloes, self.leiloeiros, fipe, ia,
@@ -51,6 +55,7 @@ class App:
         self.tela = LerTela(self.fila, r.leituras, r.lotes, self.ao_vivo)
         self.abrir = AbrirVideo(video, r.leiloes, self.importar, self.ao_vivo, self.fila, self.leiloeiros)
         self.acompanhar = Acompanhar(self.leiloeiros, video, r.lotes, r.leituras, self.ao_vivo)
+        self.ponte = ReceberPonte(self.leiloeiros, r.leiloes, r.lotes, r.leituras, self.importar, self.acompanhar)
 
     def planilha(self):
         from .infra.planilha import PlanilhaExcel

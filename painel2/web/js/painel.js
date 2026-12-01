@@ -99,20 +99,23 @@ function card(pg, lendo) {
     ? `<div class="lendo" style="text-align:left"><b>${pelo_site() ? 'Lendo o site do leiloeiro…' : 'Lendo a tela do vídeo…'}</b><br><span class="mut">${esc(lendo.motivo || '')}</span></div>`
     : (pelo_site() ? 'Lendo o site do leiloeiro…' : 'Lendo a tela do vídeo…')}<p class="peq mut2">O card aparece assim que o número do lote estiver na tela${pelo_site() ? ' do site' : ''}.</p></div></div>`;
   const f = pg.faixa || {}, d = decidir(pg, prefs), lim = limiteDe(pg, prefs), fim = fechado(pg.status), fav = prefs.favs().has(pg.lote);
-  const parado = okCena && Date.now() - okCena > 8000;
+  const semServidor = okCena && Date.now() - okCena > 8000;
+  const siteParado = pelo_site() && lendo && lendo.parado;          // o site/ponte parou de mandar dados
+  const parado = semServidor || siteParado;
+  const desde = semServidor ? `Sem resposta do painel desde ${new Date(okCena).toLocaleTimeString('pt-BR')}` : 'Sem dados novos do leiloeiro';
   const semLance = !pg.tem_lance;
   const rotulo = semLance ? 'Lance inicial · ninguém deu lance ainda' : S.ao_vivo ? 'Lance agora' : 'Lance naquele momento';
   const fonte = pelo_site() ? (lendo ? 'último valor lido no site' : 'do site do leiloeiro') : lendo ? 'último valor lido' : pg.fonte === 'site' ? 'do site (lote lido na tela)' : 'lido na tela do vídeo';
   const fase = fim ? '' : /DOU-LHE|HOMOLOG/.test(pg.fase || '') ? maiuscula(pg.fase.toLowerCase()) : '';
   const dec = parado
-    ? `<div class="decisao k-fim"><div class="palavra">DADOS PARADOS</div><div class="motivo">Sem resposta desde ${new Date(okCena).toLocaleTimeString('pt-BR')} · não use este lance</div></div>`
+    ? `<div class="decisao k-fim"><div class="palavra">DADOS PARADOS</div><div class="motivo">${desde} · não use este lance</div></div>`
     : fim
     ? `<div class="decisao k-fim"><div class="palavra">Encerrado · ${esc(pg.status.toLowerCase())}</div><div class="motivo">${pg.tem_lance ? 'Último lance ' + R(pg.valor) : 'Sem lance'}${lim.v ? (pg.valor <= lim.v ? ' · dentro do limite' : ' · acima do limite') : ''}</div></div>`
     : `<div class="decisao k-${d.k}"><div class="palavra">${esc(d.t)}</div><div class="motivo">${esc(d.s)}</div></div>`;
   const rs = riscos(pg, { condicional: /CONDICIONAL/.test(pg.fase || pg.status) });
   return `<div class="card cartao${parado ? ' parado' : ''}">
-    ${parado ? `<div class="lendo"><b>Sem conexão com o servidor do painel</b> desde ${new Date(okCena).toLocaleTimeString('pt-BR')}. O lance abaixo é o último recebido e pode estar velho.</div>` : ''}
-    ${lendo ? `<div class="lendo"><b>${pelo_site() ? 'Lendo o site do leiloeiro…' : 'Lendo a tela do vídeo…'}</b> último lote lido: ${pg.lote}${lendo.ha != null ? ` há ${lendo.ha} s` : ''}<br><span class="mut xpeq">${esc(lendo.motivo || '')}</span></div>` : ''}
+    ${semServidor ? `<div class="lendo"><b>Sem conexão com o servidor do painel</b> desde ${new Date(okCena).toLocaleTimeString('pt-BR')}. O lance abaixo é o último recebido e pode estar velho.</div>` : ''}
+    ${lendo && !semServidor ? `<div class="lendo"><b>${pelo_site() ? 'Lendo o site do leiloeiro…' : 'Lendo a tela do vídeo…'}</b> último lote lido: ${pg.lote}${lendo.ha != null ? ` há ${lendo.ha} s` : ''}<br><span class="mut xpeq">${esc(lendo.motivo || '')}</span></div>` : ''}
     <div class="card-topo">
       <span class="lote">LOTE ${pg.lote}</span>
       <button class="estrela ${fav ? 'on' : ''}" data-fav="${pg.lote}" title="${fav ? 'Tirar dos meus carros' : 'Marcar como meu carro'}">${fav ? '★' : '☆'}</button>
@@ -132,7 +135,7 @@ function card(pg, lendo) {
       <div class="cartao-2 valor"><small>No limite, paga no máximo</small><b>${lim.v ? R(totalSeGanhar(lim.v, pg)) : '—'}</b><span title="${esc(lim.origem)}">${lim.v ? `limite ${R(lim.v)} · ${esc(lim.origem)}` : 'sem limite calculado'}</span></div>
       <div class="cartao-2 valor"><small>Tabela FIPE</small><b>${R(f.fipe)}</b><span title="${esc(f.modelo_fipe)}">${esc(f.modelo_fipe || (f.fipe ? '' : 'sem FIPE'))}</span></div>
     </div>
-    ${f.defeitos && !f.estimada ? `<div class="defeitos"><b>Defeitos:</b> ${esc(f.defeitos)}</div>` : ''}
+    ${f.defeitos && !/^estimativa/i.test(f.defeitos) ? `<div class="defeitos"><b>Defeitos:</b> ${esc(f.defeitos)}</div>` : ''}
     ${rs.length ? `<ul class="atencao">${rs.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
     ${analisando(pg)}
     <div class="card-acoes">

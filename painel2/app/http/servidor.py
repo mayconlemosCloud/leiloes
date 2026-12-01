@@ -13,7 +13,16 @@ def criar_handler(app):
         def __init__(self, *a, **k): super().__init__(*a, directory=config.WEB, **k)
         def log_message(self, *a): pass
 
+        def _cors(self):
+            origem = rotas.CORS.get(urlparse(self.path).path)
+            if origem and self.headers.get('Origin') == origem:
+                self.send_header('Access-Control-Allow-Origin', origem)
+                self.send_header('Access-Control-Allow-Methods', 'POST, OPTIONS')
+                self.send_header('Access-Control-Allow-Headers', 'Content-Type')
+                self.send_header('Access-Control-Allow-Private-Network', 'true')     # página https -> localhost (Chrome)
+
         def end_headers(self):
+            self._cors()
             # páginas e scripts nunca ficam guardados no navegador: sempre vem a versão nova do painel
             if not self.path.startswith('/hls/'): self.send_header('Cache-Control', 'no-store')
             super().end_headers()
@@ -52,6 +61,10 @@ def criar_handler(app):
             fn = rotas.ESCRITA.get((metodo, urlparse(self.path).path))
             if not fn: return self.send_error(404)
             return self._chamar(fn)
+
+        def do_OPTIONS(self):
+            if urlparse(self.path).path not in rotas.CORS: return self.send_error(404)
+            self.send_response(204); self.end_headers()
 
         def do_POST(self): self._escrita('POST')
         def do_PUT(self): self._escrita('PUT')

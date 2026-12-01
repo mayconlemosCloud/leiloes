@@ -25,6 +25,11 @@ testes/       python -m pytest -q testes  (quadros reais da gravação SbFwu4NrE
 - **VIP**: link da página do leilão ao vivo (vipleiloes.com.br/eventoonline/index/<código>); a disputa vem do JSON que o
   próprio site usa (`ObterDadosTela`), gravada como leitura `site:<leilão>` — o card segue a mesma regra; a transmissão
   deles aparece no lugar do vídeo. Planilha: linhas `V<lote>` só valem se o carro bate com o título do site. Taxa: R$ 1.900 (edital).
+- **Sodré**: o site bloqueia o Python (firewall anti-robô), então NÃO é consultado. Uma ponte no Chrome
+  (`ponte/sodre-ponte.user.js`, Tampermonkey; guia em `ponte/COMO_INSTALAR.md`) repassa o XML que o telão já recebe para
+  `POST /api/ponte/sodre` (CORS só para leilao.sodresantoro.com.br). `casos/ponte.py` grava a leitura, cria o lote com a ficha
+  (média/grande monta = perfil sinistro) e o link da transmissão. Sem dados da ponte por 12 s: card cinza "DADOS PARADOS".
+  Taxa = valores fixos do `nm_info_taxa` (o campo `taxa` do lance já inclui a comissão); logística % do lance aparece como aviso.
 - Cada leilão guarda `leiloeiro` e `codigo` no banco (`casos/leiloeiros.py` escolhe o adaptador).
 
 ## Como estender

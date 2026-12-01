@@ -5,6 +5,7 @@
 - histórico de lances já salvo (fontes/reprise_<id>.json)
 """
 import json, os, threading, time
+from ..dominio import ficha as regras_ficha
 from ..dominio.veiculo import tipo_veiculo, modelo_confere
 from ..portas import RepoLeiloes, RepoLotes, TabelaFipe
 from .analise_crud import ServicoAnalise
@@ -41,38 +42,56 @@ class ImportarLeilao:
         nome, data = CONHECIDOS.get(lid, (f'Leilão {lid}', None))
         self.leiloes.salvar(lid, nome if lid in CONHECIDOS or not (self.leiloes.buscar(lid) or {}).get('nome') else None, data, VIDEOS.get(lid))
         self.lotes.salvar_lotes(lid, lotes.values())
-        taxa = site.taxa_padrao
         cont = {'planilha': 0, 'fipe': 0, 'sem': 0, 'moto': 0, 'caminhao': 0, 'nao_confere': 0}
         for n, l in sorted(lotes.items()):
-            k = self._chave_planilha(site.nome, lid, n, l, faixas)
-            veic = tipo_veiculo(l['titulo'])
-            if k:
-                dados = dict(faixas[k], **estudo.get(k, {}))
-                if taxa and dados.get('taxa') is None: dados['taxa'] = taxa
-                mf = dados.get('modelo_fipe')
-                conf = modelo_confere(l['titulo'], mf) if mf else None
-                av = None if conf is not False else f'versão FIPE da planilha ("{mf}") não confere com o título do site'
-                if conf is False: cont['nao_confere'] += 1
-                self.servico.gravar_importacao(lid, n, 'planilha', veic, dados, conf, av); cont['planilha'] += 1
-                continue
-            if veic != 'carro':
-                self.servico.gravar_importacao(lid, n, 'sem', veic, None, None, ('moto' if veic == 'moto' else 'caminhão') + ' — fora da análise de carros')
-                cont[veic] += 1; continue
-            try:
-                dados, conf, av = self.fipe.estimar(l['titulo'], l['ano'], l['status'], taxa=taxa)
-            except Exception as e:
-                dados, conf, av = None, None, f'FIPE indisponível agora ({str(e)[:80]})'
-            if dados:
-                if site.nome == 'freitas': dados.update(estudo.get(f'F{lid}-{n}', {}))
-                if l.get('km'): dados['km'] = l['km']
-                cont['fipe'] += 1
-            else: cont['sem'] += 1
-            if conf is False: cont['nao_confere'] += 1
-            self.servico.gravar_importacao(lid, n, 'fipe' if dados else 'sem', veic, dados, conf, av)
+            self._analise_inicial(lid, n, l, site, faixas, estudo, cont)
         self.lotes.salvar_lances(lid, self._json(f'reprise_{lid}.json', {}))
         log(f'Leilão {lid}: {len(lotes)} lotes · planilha {cont["planilha"]} · estimados pela FIPE {cont["fipe"]} · sem estimativa {cont["sem"]}'
             f' · motos {cont["moto"]} · caminhões {cont["caminhao"]} · versão FIPE não confere {cont["nao_confere"]} · {time.time() - t0:.1f} s')
         return cont
+
+    def _analise_inicial(self, lid, n, l, site, faixas, estudo, cont):
+        """planilha (se o carro bate) ou estimativa só pela FIPE. Grava a linha do lote."""
+        taxa = site.taxa_padrao or l.get('taxa')
+        k = self._chave_planilha(site.nome, lid, n, l, faixas)
+        veic = tipo_veiculo(l['titulo'])
+        if k:
+            dados = dict(faixas[k], **estudo.get(k, {}))
+            if taxa and dados.get('taxa') is None: dados['taxa'] = taxa
+            mf = dados.get('modelo_fipe')
+            conf = modelo_confere(l['titulo'], mf) if mf else None
+            av = None if conf is not False else f'versão FIPE da planilha ("{mf}") não confere com o título do site'
+            if conf is False: cont['nao_confere'] += 1
+            self.servico.gravar_importacao(lid, n, 'planilha', veic, dados, conf, av); cont['planilha'] += 1
+            return
+        if veic != 'carro':
+            self.servico.gravar_importacao(lid, n, 'sem', veic, None, None, ('moto' if veic == 'moto' else 'caminhão') + ' — fora da análise de carros')
+            cont[veic] += 1; return
+        try:
+            dados, conf, av = self.fipe.estimar(l['titulo'], l['ano'], l['status'], taxa=taxa)
+        except Exception as e:
+            dados, conf, av = None, None, f'FIPE indisponível agora ({str(e)[:80]})'
+        if dados:
+            if site.nome == 'freitas': dados.update(estudo.get(f'F{lid}-{n}', {}))
+            if l.get('km'): dados['km'] = l['km']
+            fic = l.get('ficha')
+            if fic:          # a ficha já chegou junto (Sodré pela ponte): o perfil de desconto sai dela, não do "carro limpo"
+                cat, perf = regras_ficha.perfil(fic.get('obs'), l.get('status', ''), l['titulo'])
+                dados.update({k: v for k, v in fic.items() if v is not None and k != 'obs'}, gravidade=cat, perfil=perf, desconto=None)
+            cont['fipe'] += 1
+        else: cont['sem'] += 1
+        if conf is False: cont['nao_confere'] += 1
+        self.servico.gravar_importacao(lid, n, 'fipe' if dados else 'sem', veic, dados, conf, av)
+
+    def importar_lote(self, lid, l):
+        """um lote que acabou de aparecer (Sodré: os lotes chegam pela ponte do Chrome, um por vez).
+        Só grava a análise inicial se o lote ainda não tem nenhuma — nunca apaga a análise feita."""
+        self.lotes.salvar_lotes(lid, [l])
+        if self.servico.ler(lid, l['lote']): return False
+        site, _ = self.leiloeiros.de(lid)
+        self._analise_inicial(lid, l['lote'], l, site, self._json('faixas.json', {'lotes': {}})['lotes'], self._json('estudo.json', {}),
+                              {'planilha': 0, 'fipe': 0, 'sem': 0, 'moto': 0, 'caminhao': 0, 'nao_confere': 0})
+        return True
 
     @staticmethod
     def _chave_planilha(leiloeiro, lid, n, l, faixas):
@@ -81,7 +100,7 @@ class ImportarLeilao:
         if leiloeiro == 'freitas':
             k = f'F{lid}-{n}'
             return k if k in faixas else None
-        k = {'vip': 'V'}.get(leiloeiro, '?') + str(n)
+        k = {'vip': f'V{n}', 'sodre': f'S{n:04d}'}.get(leiloeiro, '?')
         f = faixas.get(k)
         if not f: return None
         return k if modelo_confere(l['titulo'], f.get('modelo_fipe') or f.get('nome') or '') else None

@@ -49,6 +49,7 @@ class Acompanhar:
             if time.time() - quando > 300: self.quero.pop(lid, None); continue
             try:
                 site, cod = self.leiloeiros.de(lid)
+                if getattr(site, 'pela_ponte', False): continue          # Sodré: os dados chegam pela ponte do Chrome
                 if site.tela_no_site:
                     r = self.ler_site(lid)
                     self.site['erro'] = r.get('erro') if r.get('erro') and 'nenhum lote' not in r['erro'] else None
