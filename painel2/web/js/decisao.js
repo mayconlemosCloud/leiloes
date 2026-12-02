@@ -15,6 +15,8 @@ export const nomeCurto = l => ((l.faixa && l.faixa.nome) || l.titulo || '').repl
 
 export function defeitoGrave(l) {
   const f = l.faixa || {};
+  if (f.gravidade === 'Grave (motor)') return 'motor danificado';
+  if (f.gravidade === 'Estrutural') return 'problema na estrutura';
   const txt = [f.defeitos, f.perfil, l.status, l.titulo].join(' ');
   if (GRAVE.test(txt)) {
     const m = (f.defeitos || '').match(GRAVE);

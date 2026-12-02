@@ -177,5 +177,7 @@ def alertas(r):
     if re.search(r'sinistro|sucata', f"{r.get('status') or ''} {r.get('documento') or ''}", re.I) and re.search('limpo', r.get('perfil_desconto') or '', re.I):
         a.append('sinistro/sucata com perfil "carro limpo"')
     if r.get('lance_maximo') and r.get('fipe') and r['lance_maximo'] / r['fipe'] > 0.75: a.append('máximo acima de 75% da FIPE')
-    if r.get('origem') == 'fipe': a.append('só estimativa: ninguém leu a ficha')
+    if r.get('origem') == 'fipe':
+        lida = r.get('defeitos') and not str(r['defeitos']).lower().startswith('estimativa')
+        a.append('estimativa pela FIPE com a ficha do site: clique Analisar para nota e opinião' if lida else 'só estimativa: ninguém leu a ficha')
     return a
