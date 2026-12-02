@@ -1,6 +1,6 @@
 // O PAINEL — segue o vídeo escolhido no assistente. O VÍDEO MANDA: lote / lance / fase do card vêm de /api/cena
 // (leitura da tela naquele ponto, por aba). Se a leitura falhar: "lendo a tela do vídeo…" com o último lote lido — nunca outro lote.
-import { $, R, K, api, esc, hhmmss, pintar, esquecer, toast, urlSegura, maiuscula } from './util.js';
+import { $, R, K, api, esc, hhmmss, pintar, esquecer, toast, urlSegura, maiuscula, linkOlx } from './util.js';
 import { COMISSAO, decidir, fechado, limiteDe, lanceDoPct, nomeCurto, riscos, taxaDe, totalSeGanhar } from './decisao.js';
 import { prefsDo, sessao, som, fala } from './prefs.js';
 import { Player } from './video.js';
@@ -226,6 +226,7 @@ function gaveta(l) {
     ${analisando(l)}
     <div class="card-acoes" style="margin-top:16px">
       <a class="btn btn-p" href="${siteLote(l.lote)}" target="_blank" rel="noopener">Ficha no site ↗</a>
+      <a class="btn btn-p" href="${esc(linkOlx(l.titulo, f.nome, l.ano))}" target="_blank" rel="noopener" title="Anúncios do mesmo modelo e ano no RJ">Ver na OLX ↗</a>
       <a class="btn btn-p" href="/analises?leilao=${S.leilao}&lote=${l.lote}" target="analises">Corrigir a análise</a>
       ${podeAnalisar(l) ? `<button class="btn btn-p" data-acao="analisar" data-lote="${l.lote}">Analisar este lote</button>` : ''}
     </div>`;

@@ -1,5 +1,5 @@
 // Página ANÁLISES: conferir / corrigir / pedir a análise de cada lote do leilão (nada roda sozinho: só quando você clica).
-import { $, R, K, api, esc, pct, toast, guardado } from './util.js';
+import { $, R, K, api, esc, pct, toast, guardado, linkOlx } from './util.js';
 
 const q = new URLSearchParams(location.search);
 let lid = q.get('leilao') || (guardado.ler('sessao') || {}).leilao || '';
@@ -135,7 +135,8 @@ function abrir(n) {
     ${st ? `<h4 class="titulo-secao">Passo a passo</h4>${passosHtml(st, true)}` : ''}
     <h4 class="titulo-secao">FIPE</h4>
     <div class="peq">${r.fipe ? `${R(r.fipe)} · ${esc(r.modelo_fipe || '')}` : '<span class="mut">sem FIPE: sem ela não há lance calculado</span>'}
-      <button class="btn btn-p" id="verFipe" style="margin-left:6px">${r.fipe ? 'Trocar versão' : 'Escolher a versão'}</button></div>
+      <button class="btn btn-p" id="verFipe" style="margin-left:6px">${r.fipe ? 'Trocar versão' : 'Escolher a versão'}</button>
+      <a class="btn btn-p" href="${esc(linkOlx(r.titulo, r.carro, r.ano_site))}" target="_blank" rel="noopener" title="Anúncios do mesmo modelo e ano no RJ">Ver na OLX ↗</a></div>
     <div id="fipeOps" class="peq mut"></div>
     <h4 class="titulo-secao">Conta (regra da planilha)</h4>
     <div class="calc">

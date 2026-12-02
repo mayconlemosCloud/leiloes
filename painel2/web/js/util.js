@@ -34,3 +34,15 @@ export const guardado = {
   ler(k, padrao = null) { try { const v = localStorage.getItem(k); return v == null ? padrao : JSON.parse(v); } catch (e) { return padrao; } },
   gravar(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
 };
+
+// busca na OLX (anúncios no RJ) do mesmo modelo e ano, para comparar o preço de mercado
+const MARCA_OLX = { VW: 'volkswagen', CHEV: 'chevrolet', GM: 'chevrolet', 'M.BENZ': 'mercedes-benz', LR: 'land rover', MMC: 'mitsubishi', CAOACHERY: 'caoa chery', I: '' };
+export function linkOlx(titulo, carro, ano) {
+  const cab = String(titulo || '').replace(/^(I|IMP)\//i, '').split('/');
+  const marca = (MARCA_OLX[cab[0].toUpperCase()] ?? cab[0]).toLowerCase();
+  const modelo = String(carro || cab[1] || '').toLowerCase().replace(/\(.*?\)|\b(aut|mec|flex|tsi|turbo|12v|16v|8v|6v|5p|4p|3p|\d\.\d+)\b\.?/g, ' ')
+    .replace(/[^a-z0-9à-ú\- ]/g, ' ').split(/\s+/).filter(Boolean).slice(0, 2).join(' ');
+  const a = String(ano || '').split('/').pop();
+  const q = [marca, modelo, a].filter(Boolean).join(' ');
+  return `https://www.olx.com.br/autos-e-pecas/carros-vans-e-utilitarios/estado-rj?q=${encodeURIComponent(q)}`;
+}
