@@ -34,3 +34,18 @@ O painel ficou mais de ~12 segundos sem receber nada da ponte. Confira:
 - se o painel mudou de porta, troque o número em `const PAINEL = 'http://localhost:8767/...'` no script e salve.
 
 Enquanto estiver parado, o painel **não** mostra o lance como valendo — o card fica cinza.
+
+---
+
+# Ponte da OLX — preço de mercado na ficha do lote
+
+A OLX também não deixa o painel ler os anúncios direto. Com esta ponte, o preço aparece sozinho na ficha:
+
+1. No Tampermonkey: **Criar um novo script…**, apague tudo, cole o conteúdo de `painel2/ponte/olx-ponte.user.js` e salve (**Ctrl+S**).
+2. No painel (página **Análises**, clique no lote), use **Buscar preço na OLX** ou **Buscar os de leilão**.
+3. A busca abre no Chrome; em alguns segundos aparece no canto da OLX "Enviado ao painel…" e a ficha mostra:
+   - **Anúncios comuns**: a mediana dos anúncios do mesmo modelo, motor e ano no RJ;
+   - **Anúncios de carro de leilão**: só os que falam em leilão/sinistro/recuperado — e quanto % mais barato eles saem.
+
+O script só age em buscas abertas pelo painel (o endereço termina com `#painel=...`), lê o que já está na tela e não faz consultas extras.
+Na primeira vez o Tampermonkey pergunta se pode falar com `localhost`: **Sempre permitir**.

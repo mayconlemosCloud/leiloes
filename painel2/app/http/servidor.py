@@ -14,8 +14,8 @@ def criar_handler(app):
         def log_message(self, *a): pass
 
         def _cors(self):
-            origem = rotas.CORS.get(urlparse(self.path).path)
-            if origem and self.headers.get('Origin') == origem:
+            origem = self.headers.get('Origin')
+            if origem and origem in rotas.CORS.get(urlparse(self.path).path, ()):
                 self.send_header('Access-Control-Allow-Origin', origem)
                 self.send_header('Access-Control-Allow-Methods', 'POST, OPTIONS')
                 self.send_header('Access-Control-Allow-Headers', 'Content-Type')

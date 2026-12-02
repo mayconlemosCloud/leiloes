@@ -1,5 +1,5 @@
 // Página ANÁLISES: conferir / corrigir / pedir a análise de cada lote do leilão (nada roda sozinho: só quando você clica).
-import { $, R, K, api, esc, pct, toast, guardado, linkOlx } from './util.js';
+import { $, R, K, api, esc, pct, toast, guardado, linkOlx, blocoMercado } from './util.js';
 
 const q = new URLSearchParams(location.search);
 let lid = q.get('leilao') || (guardado.ler('sessao') || {}).leilao || '';
@@ -136,8 +136,10 @@ function abrir(n) {
     <h4 class="titulo-secao">FIPE</h4>
     <div class="peq">${r.fipe ? `${R(r.fipe)} · ${esc(r.modelo_fipe || '')}` : '<span class="mut">sem FIPE: sem ela não há lance calculado</span>'}
       <button class="btn btn-p" id="verFipe" style="margin-left:6px">${r.fipe ? 'Trocar versão' : 'Escolher a versão'}</button>
-      <a class="btn btn-p" href="${esc(linkOlx(r.titulo, r.carro, r.ano_site))}" target="_blank" rel="noopener" title="Anúncios do mesmo modelo e ano no RJ">Ver na OLX ↗</a></div>
+</div>
     <div id="fipeOps" class="peq mut"></div>
+    <h4 class="titulo-secao">Mercado (OLX no RJ)</h4>
+    ${blocoMercado(r.mercado, lid, r.lote, r.titulo, r.carro, r.ano_site)}
     <h4 class="titulo-secao">Conta (regra da planilha)</h4>
     <div class="calc">
       <div class="cartao-2 valor"><small>Desconto</small><b>${r.desconto_aplicado != null ? pct(r.desconto_aplicado) : '—'}</b></div>
@@ -205,6 +207,7 @@ $('#iaTodos').onclick = async () => {
 $('#usarIA').onchange = async () => { const c = await api('/api/ia/config?ligar=' + ($('#usarIA').checked ? 1 : 0));
   toast(c.ligada ? 'A IA vai revisar a opinião em cada análise (pode ter custo).' : 'Análises só pelas regras da planilha (grátis).'); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') fechar(); });
+document.addEventListener('click', e => { if (e.target.closest('.btn-olx')) { let n = 0; const v = setInterval(() => { carregar(); if (++n >= 12) clearInterval(v); }, 5000); } });
 // enquanto alguma análise roda, atualiza a cada 2 s (sem atrapalhar quem está digitando na gaveta)
 setInterval(() => { if (Object.values(andamento).some(x => x && x.estado === 'gerando') && !$('#gaveta').contains(document.activeElement)) carregar(); }, 2000);
 // o botão "Analisar" vira "na fila" na hora do clique, sem esperar o próximo carregamento

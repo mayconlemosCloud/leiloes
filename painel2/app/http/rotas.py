@@ -61,7 +61,8 @@ def painel(app, q, corpo):
              site=app.acompanhar.saude(), ocr=dict(app.fila.stats), ia=andamento, ia_todos=fila,
              live=dict(video=app.ao_vivo.video, erro=app.ao_vivo.erro, ao_vivo=vivo), leiloeiro=app.leiloeiros.nome_de(lid))
     site, cod = app.leiloeiros.de(lid)
-    for l in d['lotes']: l['link'] = site.link_lote(cod, l['lote'], l.pop('ref', None))
+    merc = app.mercado.do_leilao(lid)
+    for l in d['lotes']: l['link'] = site.link_lote(cod, l['lote'], l.pop('ref', None)); l['mercado'] = merc.get(l['lote'], {})
     if pelo_site:
         d['transmissao'] = app.acompanhar.transmissao.get(lid)
         d['link_ao_vivo'] = site.link_ao_vivo(cod)
@@ -117,7 +118,8 @@ def analise_tabela(app, q, corpo):
     andamento, fila = app.analisar.situacao(lid)
     site, cod = app.leiloeiros.de(lid)
     lotes = app.analise.tabela(lid)
-    for l in lotes: l['link'] = site.link_lote(cod, l['lote'], l.get('ref'))
+    merc = app.mercado.do_leilao(lid)
+    for l in lotes: l['link'] = site.link_lote(cod, l['lote'], l.get('ref')); l['mercado'] = merc.get(l['lote'], {})
     return dict(leilao=lid, lotes=lotes, andamento=andamento, fila=fila, ia=dict(app.analisar.config),
                 importando=app.importar.andamento.get(lid), leiloeiro=site.titulo)
 
@@ -178,6 +180,13 @@ def ponte_sodre(app, q, corpo):
     except Exception as e: raise Erro(f'não entendi o que a ponte mandou: {str(e)[:120]}')
 
 
+def ponte_olx(app, q, corpo):
+    """anúncios que a página de busca da OLX mostrou (ponte no Chrome) -> preço de mercado do lote."""
+    d = _json(corpo)
+    try: return app.mercado.receber(d.get('leilao'), d.get('lote'), d.get('anuncios') or [], d.get('busca') or '')
+    except (TypeError, ValueError) as e: raise Erro(str(e))
+
+
 # ---------------- vídeo ao vivo (proxy HLS: o YouTube não libera CORS) ----------------
 def hls(app, q, corpo, caminho):
     from ..infra import hls_proxy
@@ -208,8 +217,9 @@ ESCRITA = {
     ('DELETE', '/api/analise'): _crud('DELETE'),
     ('POST', '/api/planilha'): planilha_carregar,
     ('POST', '/api/ponte/sodre'): ponte_sodre,
+    ('POST', '/api/ponte/olx'): ponte_olx,
 }
 ERROS_DE_ENTRADA = (Erro, Invalido)
 
 # quem pode chamar a ponte de dentro do navegador (a página do telão)
-CORS = {'/api/ponte/sodre': 'https://leilao.sodresantoro.com.br'}
+CORS = {'/api/ponte/sodre': ('https://leilao.sodresantoro.com.br',), '/api/ponte/olx': ('https://www.olx.com.br',)}

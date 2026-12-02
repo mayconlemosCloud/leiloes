@@ -1,6 +1,6 @@
 // O PAINEL — segue o vídeo escolhido no assistente. O VÍDEO MANDA: lote / lance / fase do card vêm de /api/cena
 // (leitura da tela naquele ponto, por aba). Se a leitura falhar: "lendo a tela do vídeo…" com o último lote lido — nunca outro lote.
-import { $, R, K, api, esc, hhmmss, pintar, esquecer, toast, urlSegura, maiuscula, linkOlx } from './util.js';
+import { $, R, K, api, esc, hhmmss, pintar, esquecer, toast, urlSegura, maiuscula, linkOlx, blocoMercado } from './util.js';
 import { COMISSAO, decidir, fechado, limiteDe, lanceDoPct, nomeCurto, riscos, taxaDe, totalSeGanhar } from './decisao.js';
 import { prefsDo, sessao, som, fala } from './prefs.js';
 import { Player } from './video.js';
@@ -137,7 +137,7 @@ function card(pg, lendo) {
     <div class="contas">
       <div class="cartao-2 valor destaque"><small>Se ganhar agora, paga</small><b>${R(totalSeGanhar(pg.valor, pg))}</b><span>lance + 5% (${R(pg.valor * COMISSAO)}) + taxa ${R(taxaDe(pg))}</span></div>
       <div class="cartao-2 valor"><small>No limite, paga no máximo</small><b>${lim.v ? R(totalSeGanhar(lim.v, pg)) : '—'}</b><span title="${esc(lim.origem)}">${lim.v ? `limite ${R(lim.v)} · ${esc(lim.origem)}` : 'sem limite calculado'}</span></div>
-      <div class="cartao-2 valor"><small>Tabela FIPE</small><b>${R(f.fipe)}</b><span title="${esc(f.modelo_fipe)}">${esc(f.modelo_fipe || (f.fipe ? '' : 'sem FIPE'))}</span></div>
+      <div class="cartao-2 valor"><small>Tabela FIPE</small><b>${R(f.fipe)}</b><span title="${esc(f.modelo_fipe)}">${pg.mercado && pg.mercado.comum && pg.mercado.comum.mediana ? 'OLX ' + K(pg.mercado.comum.mediana) + (pg.mercado.leilao && pg.mercado.leilao.mediana ? ' · de leilão ' + K(pg.mercado.leilao.mediana) : '') : esc(f.modelo_fipe || (f.fipe ? '' : 'sem FIPE'))}</span></div>
     </div>
     ${f.defeitos && !/^estimativa/i.test(f.defeitos) ? `<div class="defeitos"><b>Defeitos:</b> ${esc(f.defeitos)}</div>` : ''}
     ${rs.length ? `<ul class="atencao">${rs.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
@@ -216,7 +216,8 @@ function gaveta(l) {
     <p class="xpeq mut2">Total = lance + comissão de 5% + taxa do lote. Não entram frete, transferência nem reparo.</p>
     <h4 class="titulo-secao">Preço de referência</h4>
     ${lin('FIPE', R(f.fipe))}${f.modelo_fipe ? lin('Versão FIPE', esc(f.modelo_fipe)) : ''}
-    ${lin('Anúncios (OLX)', f.olx ? R(f.olx) + (f.olx_n ? ` · ${f.olx_n} anúncios` : '') + (urlSegura(f.olx_link) ? ` · <a href="${urlSegura(f.olx_link)}" target="_blank" rel="noopener">ver</a>` : '') : '—')}
+    <h4 class="titulo-secao">Mercado (OLX no RJ)</h4>
+    ${blocoMercado(l.mercado, S.leilao, l.lote, l.titulo, f.nome, l.ano)}
     <h4 class="titulo-secao">Carro</h4>
     ${lin('Nota', f.nota != null ? f.nota + ' de 10' : '—')}${lin('Quilometragem', f.km ? Number(f.km).toLocaleString('pt-BR') + ' km' : 'não informada')}
     ${lin('Documento', esc(f.documento))}${lin('Revenda', esc(f.revenda))}${lin('Pátio', esc(f.patio))}${lin('Análise', esc(origem))}
@@ -226,7 +227,6 @@ function gaveta(l) {
     ${analisando(l)}
     <div class="card-acoes" style="margin-top:16px">
       <a class="btn btn-p" href="${siteLote(l.lote)}" target="_blank" rel="noopener">Ficha no site ↗</a>
-      <a class="btn btn-p" href="${esc(linkOlx(l.titulo, f.nome, l.ano))}" target="_blank" rel="noopener" title="Anúncios do mesmo modelo e ano no RJ">Ver na OLX ↗</a>
       <a class="btn btn-p" href="/analises?leilao=${S.leilao}&lote=${l.lote}" target="analises">Corrigir a análise</a>
       ${podeAnalisar(l) ? `<button class="btn btn-p" data-acao="analisar" data-lote="${l.lote}">Analisar este lote</button>` : ''}
     </div>`;

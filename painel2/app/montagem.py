@@ -11,6 +11,7 @@ from .casos.importar_leilao import ImportarLeilao
 from .casos.leiloeiros import Leiloeiros
 from .casos.ler_tela import AoVivo, FilaLeitura, LerTela
 from .casos.ponte import ReceberPonte
+from .casos.preco_mercado import PrecoMercado
 
 
 class App:
@@ -55,6 +56,7 @@ class App:
         self.tela = LerTela(self.fila, r.leituras, r.lotes, self.ao_vivo)
         self.abrir = AbrirVideo(video, r.leiloes, self.importar, self.ao_vivo, self.fila, self.leiloeiros)
         self.acompanhar = Acompanhar(self.leiloeiros, video, r.lotes, r.leituras, self.ao_vivo)
+        self.mercado = PrecoMercado(self.analise, r.lotes, r.mercado)
         self.ponte = ReceberPonte(self.leiloeiros, r.leiloes, r.lotes, r.leituras, self.importar, self.acompanhar)
 
     def planilha(self):

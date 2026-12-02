@@ -24,6 +24,9 @@ CREATE TABLE IF NOT EXISTS leituras (                 -- o que estava escrito na
 CREATE INDEX IF NOT EXISTS ix_leit ON leituras (video, t);
 CREATE TABLE IF NOT EXISTS planilhas (               -- planilha de análise carregada (fica DENTRO do banco)
   leilao INTEGER, arquivo TEXT, aba TEXT, conteudo BLOB, quando REAL, PRIMARY KEY (leilao));
+CREATE TABLE IF NOT EXISTS mercado (               -- preço nos anúncios (OLX), lido pela ponte do Chrome
+  leilao INTEGER, lote INTEGER, tipo TEXT, mediana REAL, n INTEGER, exemplo TEXT, link TEXT, busca TEXT, quando REAL,
+  PRIMARY KEY (leilao, lote, tipo));
 CREATE TABLE IF NOT EXISTS falas (
   id INTEGER PRIMARY KEY, video TEXT, ts REAL, txt TEXT, lote INTEGER, valor REAL, UNIQUE (video, ts));
 """ + _ANALISE
@@ -112,7 +115,7 @@ class Lotes:
         c = self.b.con()
         if c.execute('SELECT 1 FROM lotes WHERE leilao=? AND lote=?', (leilao, para)).fetchone(): return False
         c.execute('BEGIN')
-        for tabela in ('lotes', 'analise_lote', 'lances'):
+        for tabela in ('lotes', 'analise_lote', 'lances', 'mercado'):
             c.execute(f'UPDATE {tabela} SET lote=? WHERE leilao=? AND lote=?', (para, leilao, de))
         c.execute('COMMIT')
         return True
@@ -226,9 +229,28 @@ class Planilhas:
         return self.b.um('SELECT leilao, arquivo, aba, quando FROM planilhas WHERE leilao=?', (leilao,))
 
 
+class Mercado:
+    def __init__(self, b: Banco): self.b = b
+
+    def salvar(self, leilao, lote, tipo, r, busca):
+        self.b.con().execute('INSERT OR REPLACE INTO mercado VALUES (?,?,?,?,?,?,?,?,?)',
+                             (leilao, lote, tipo, r and r['olx_mediana'], r and r['olx_n'], r and r['olx_exemplo'], r and r['olx_link'], busca, time.time()))
+
+    def do_leilao(self, leilao):
+        """{lote: {tipo: {...}}}"""
+        out = {}
+        for r in self.b.todos('SELECT * FROM mercado WHERE leilao=?', (leilao,)):
+            out.setdefault(r['lote'], {})[r['tipo']] = r
+        return out
+
+    def renumerar(self, leilao, de, para):
+        self.b.con().execute('UPDATE mercado SET lote=? WHERE leilao=? AND lote=?', (para, leilao, de))
+
+
 class Repositorios:
     """todos os repositórios sobre o mesmo arquivo."""
     def __init__(self, arquivo):
         self.banco = Banco(arquivo)
         self.leiloes, self.lotes, self.analises = Leiloes(self.banco), Lotes(self.banco), Analises(self.banco)
         self.leituras, self.falas, self.planilhas = Leituras(self.banco), Falas(self.banco), Planilhas(self.banco)
+        self.mercado = Mercado(self.banco)
