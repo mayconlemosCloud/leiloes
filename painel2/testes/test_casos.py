@@ -1,3 +1,4 @@
+import re
 """Testes dos casos de uso com adaptadores falsos (sem internet, sem OCR, sem IA)."""
 import json, threading, time, urllib.request
 import pytest
@@ -147,3 +148,15 @@ def test_freitas_analise_espera_a_vez_no_limite(monkeypatch):
     t0 = time.time()
     assert freitas.pegar('http://x', esperar=10) == 'ok'                           # esperando: consegue
     assert 0.5 <= time.time() - t0 < 5
+
+
+def test_fipe_detalhe_traz_codigo_e_mes_para_conferir(app, lotes8204, monkeypatch):
+    from app.http import rotas
+    r = next(a for a in app.analise.ler(8204) if a.get('modelo_fipe'))
+    pedido = {}
+    def detalhe(titulo, ano, modelo, veiculo='carro'):
+        pedido.update(modelo=modelo)
+        return dict(codigo='015064-9', mes='novembro de 2026', marca='X', modelo=modelo, ano=2007, combustivel='Gasolina', valor=1.0)
+    monkeypatch.setattr(app.fipe, 'detalhe', detalhe)
+    d = rotas.fipe_detalhe(app, {'leilao': '8204', 'lote': str(r['lote'])}, b'')['detalhe']
+    assert pedido['modelo'] == r['modelo_fipe'] and re.fullmatch(r'\d{6}-\d', d['codigo'])

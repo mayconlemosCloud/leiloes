@@ -77,6 +77,38 @@ class FipeOficial:
                 return {'modelo': md['Label'], 'now': float(r['Valor'].replace('R$', '').replace('.', '').replace(',', '.').strip())}
         return None
 
+    def detalhe(self, titulo, ano, modelo, veiculo='carro'):
+        """o resultado oficial da versão usada, para a pessoa conferir no site da FIPE.
+        -> {'codigo','mes','marca','modelo','ano','combustivel','valor'} ou None."""
+        bt = _bt()
+        a = ano_modelo(ano)
+        if a is None or not modelo: return None
+        cod, nome = TIPOS.get(veiculo, TIPOS['carro'])
+        if cod == 1:
+            bc = bt.brand_of(titulo)[0]
+        else:
+            marcas = bt.post('ConsultarMarcas', {'codigoTabelaReferencia': bt.REF, 'codigoTipoVeiculo': cod})
+            t = re.sub(r'^(I|IMP)/', '', titulo.upper())
+            mt = re.split(r'[/ ]', t)[0].replace('M.BENZ', 'MERCEDES').replace('VW', 'VOLKSWAGEN')
+            m = next((x for x in marcas if bt.norm(x['Label']).startswith(mt[:5]) or mt[:5] in bt.norm(x['Label'])), None) if isinstance(marcas, list) else None
+            bc = m and int(m['Value'])
+        if not bc: return None
+        mods = bt.post('ConsultarModelos', {'codigoTipoVeiculo': cod, 'codigoTabelaReferencia': bt.REF, 'codigoMarca': bc})
+        mods = mods.get('Modelos', []) if isinstance(mods, dict) else []
+        md = next((x for x in mods if bt.norm(x['Label']).strip() == bt.norm(modelo).strip()), None)
+        if not md: return None
+        anos = bt.post('ConsultarAnoModelo', {'codigoTipoVeiculo': cod, 'codigoTabelaReferencia': bt.REF, 'codigoMarca': bc, 'codigoModelo': int(md['Value'])})
+        av = [y['Value'] for y in anos if y['Value'].startswith(f'{a}-')] if isinstance(anos, list) else []
+        if not av: return None
+        r = bt.post('ConsultarValorComTodosParametros', {'codigoTabelaReferencia': bt.REF, 'codigoTipoVeiculo': cod, 'codigoMarca': bc,
+                    'codigoModelo': int(md['Value']), 'anoModelo': a, 'codigoTipoCombustivel': int(av[0].split('-')[1]),
+                    'tipoVeiculo': nome, 'tipoConsulta': 'tradicional'})
+        _salvar_cache()
+        if not isinstance(r, dict) or not r.get('Valor'): return None
+        return dict(codigo=r.get('CodigoFipe'), mes=(r.get('MesReferencia') or '').strip(), marca=r.get('Marca'), modelo=r.get('Modelo'),
+                    ano=r.get('AnoModelo'), combustivel=r.get('Combustivel'),
+                    valor=float(r['Valor'].replace('R$', '').replace('.', '').replace(',', '.').strip()))
+
     def opcoes(self, titulo, ano, maximo=10, veiculo='carro'):
         """versões FIPE da marca/ano parecidas com o título, as que conferem primeiro. -> [{'modelo','valor','confere','nota'}]."""
         if veiculo != 'carro':

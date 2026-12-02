@@ -137,6 +137,7 @@ function abrir(n) {
     <div class="peq">${r.fipe ? `${R(r.fipe)} · ${esc(r.modelo_fipe || '')}` : '<span class="mut">sem FIPE: sem ela não há lance calculado</span>'}
       <button class="btn btn-p" id="verFipe" style="margin-left:6px">${r.fipe ? 'Trocar versão' : 'Escolher a versão'}</button>
 </div>
+    <div id="fipeDet" class="xpeq mut" style="margin-top:4px"></div>
     <div id="fipeOps" class="peq mut"></div>
     <h4 class="titulo-secao">Mercado (OLX no RJ)</h4>
     ${blocoMercado(r.mercado, lid, r.lote, r.titulo, r.carro, r.ano_site)}
@@ -163,6 +164,7 @@ function abrir(n) {
     if (res.erro) { toast('⚠ ' + esc(res.erro)); return; }
     toast(`Lote ${n} salvo. Máximo agora: ${R(res.lance_maximo)}`); carregar();
   };
+  if (r.fipe && r.modelo_fipe) mostrarFipe(n);
   $('#verFipe').onclick = async () => {
     $('#fipeOps').textContent = 'Buscando as versões na tabela FIPE…';
     const o = await api(`/api/fipe/opcoes?leilao=${lid}&lote=${n}`);
@@ -180,6 +182,22 @@ function abrir(n) {
     if (ap.dataset.certeza !== '1') { ap.dataset.certeza = '1'; ap.textContent = 'Clique de novo para apagar'; return; }
     await api(`/api/analise?leilao=${lid}&lote=${n}`, { method: 'DELETE' }); toast(`Análise do lote ${n} apagada (o lote continua no leilão).`); carregar();
   };
+}
+// resultado oficial da FIPE (código e mês da tabela) com links para conferir no site
+async function mostrarFipe(n) {
+  const el = $('#fipeDet'); if (!el) return;
+  el.textContent = 'buscando o código FIPE…';
+  const o = await api(`/api/fipe/detalhe?leilao=${lid}&lote=${n}`);
+  if (aberto !== n || !$('#fipeDet')) return;
+  const d = o && o.detalhe;
+  if (!d) { el.textContent = 'não consegui o código FIPE desta versão — confira pelo nome no site da FIPE.'; return; }
+  const busca = 'https://www.google.com/search?q=' + encodeURIComponent(`tabela fipe ${d.codigo} ${d.ano}`);
+  el.innerHTML = `Código FIPE <b>${esc(d.codigo)}</b> <button class="btn btn-fant btn-p" id="copiarFipe" title="copiar o código">copiar</button>
+    · ${esc(d.marca)} ${esc(d.modelo)} · ${esc(d.ano)} ${esc(d.combustivel)} · tabela de ${esc(d.mes)}<br>
+    <a href="https://veiculos.fipe.org.br/" target="_blank" rel="noopener">conferir no site oficial da FIPE ↗</a>
+    <span class="mut2">(aba “Consulta por código Fipe”: cole o código e escolha ${esc(d.ano)})</span> ·
+    <a href="${busca}" target="_blank" rel="noopener">buscar o código no Google ↗</a>`;
+  $('#copiarFipe').onclick = () => { try { navigator.clipboard.writeText(d.codigo); toast(`Código ${esc(d.codigo)} copiado`); } catch (e) {} };
 }
 function fechar() { $('#gaveta').classList.remove('aberta'); aberto = null; }
 

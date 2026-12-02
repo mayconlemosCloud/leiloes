@@ -142,6 +142,15 @@ def fipe_opcoes(app, q, corpo):
     if not l: return dict(erro='lote não existe neste leilão')
     return dict(opcoes=app.fipe.opcoes(l['titulo'], l['ano'], veiculo=tipo_veiculo(l['titulo'])))
 
+def fipe_detalhe(app, q, corpo):
+    """resultado oficial (código FIPE, mês da tabela) da versão usada no lote, para conferir no site da FIPE."""
+    lid, n = _int(q, 'leilao'), _int(q, 'lote')
+    l = app.repos.lotes.lote(lid, n)
+    if not l: return dict(erro='lote não existe neste leilão')
+    a = app.analise.ler(lid, n) or {}
+    if not a.get('modelo_fipe') or not hasattr(app.fipe, 'detalhe'): return dict(detalhe=None)
+    return dict(detalhe=app.fipe.detalhe(l['titulo'], l['ano'], a['modelo_fipe'], veiculo=tipo_veiculo(l['titulo'])))
+
 def ia_config(app, q, corpo):
     if q.get('ligar') in ('0', '1'): app.analisar.config['ligada'] = q['ligar'] == '1'
     return dict(app.analisar.config)
@@ -216,7 +225,7 @@ GET = {
     '/api/video/abrir': video_abrir,
     '/api/painel': painel, '/api/cena': cena, '/api/fala': fala,
     '/api/analise': analise_ler, '/api/analise/tabela': analise_tabela, '/api/analise/campos': analise_campos,
-    '/api/lote_info': lote_info, '/api/fipe/opcoes': fipe_opcoes,
+    '/api/lote_info': lote_info, '/api/fipe/opcoes': fipe_opcoes, '/api/fipe/detalhe': fipe_detalhe,
     '/api/ia/config': ia_config, '/api/ia': ia_pedir, '/api/ia/todos': ia_todos, '/api/ia/falhas': ia_falhas,
     '/api/planilha_modelo': planilha_modelo, '/api/mercado/ia': mercado_ia,
 }
