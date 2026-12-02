@@ -81,7 +81,7 @@ def test_botao_pedir_preco_a_ia(tmp_path):
     for _ in range(100):
         if st['estado'] != 'pesquisando': break
         time.sleep(0.05)
-    assert st['estado'] == 'pronto' and ia.pedidos == [('Tracker 1.0 Turbo 12V Flex Aut.', 2022)]
+    assert st['estado'] == 'pronto' and ia.pedidos == [('Chevrolet Tracker 1.0 Turbo 12V Flex Aut.', 2022)]
     m = a.mercado.do_leilao(8204)[34]
     assert m['comum']['mediana'] == 86000 and m['comum']['n'] == 2 and m['leilao']['mediana'] == 65000
     assert a.mercado.situacao(8204)[34]['estado'] == 'pronto'

@@ -149,7 +149,10 @@ def fipe_detalhe(app, q, corpo):
     if not l: return dict(erro='lote não existe neste leilão')
     a = app.analise.ler(lid, n) or {}
     if not a.get('modelo_fipe') or not hasattr(app.fipe, 'detalhe'): return dict(detalhe=None)
-    return dict(detalhe=app.fipe.detalhe(l['titulo'], l['ano'], a['modelo_fipe'], veiculo=tipo_veiculo(l['titulo'])))
+    v = tipo_veiculo(l['titulo'])
+    d = app.fipe.detalhe(l['titulo'], l['ano'], a['modelo_fipe'], veiculo=v)
+    if d: d['tipo'] = v
+    return dict(detalhe=d)
 
 def ia_config(app, q, corpo):
     if q.get('ligar') in ('0', '1'): app.analisar.config['ligada'] = q['ligar'] == '1'

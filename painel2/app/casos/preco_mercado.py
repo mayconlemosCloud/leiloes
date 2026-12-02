@@ -3,10 +3,14 @@ A OLX bloqueia o painel (anti-robô), então quem lê é a ponte no Chrome (pont
 "Buscar preço na OLX", a busca abre no Chrome, o script lê os anúncios que já estão na tela e manda para cá.
 Guarda dois preços: anúncios comuns e anúncios que dizem ser de leilão/sinistro (quanto o mercado desconta por ser de leilão).
 O preço comum também vai para as colunas olx_* da análise (as mesmas da planilha)."""
-import threading, time
+import re, threading, time
 from ..dominio.mercado import resumo_olx
 from ..dominio.veiculo import ano_modelo
 from .analise_crud import ServicoAnalise
+
+
+MARCAS = {'VW': 'Volkswagen', 'CHEV': 'Chevrolet', 'GM': 'Chevrolet', 'MMC': 'Mitsubishi', 'M.BENZ': 'Mercedes-Benz', 'LR': 'Land Rover',
+          'CAOACHERY': 'Caoa Chery', 'CITROEN': 'Citroën'}
 
 
 class PrecoMercado:
@@ -24,7 +28,10 @@ class PrecoMercado:
         if st and st['estado'] == 'pesquisando': return st
         st = self.pedidos[(lid, n)] = {'estado': 'pesquisando', 'msg': 'a IA está pesquisando anúncios (1 a 3 min)…', 'quando': time.time()}
         a = self.servico.ler(lid, n) or {}
-        carro = a.get('carro') or l['titulo'].replace('/', ' ')
+        carro = a.get('carro') or l['titulo'].split('/', 1)[-1]
+        marca = re.split(r'[/ ]', re.sub(r'^(I|IMP)/', '', l['titulo'].upper()))[0]
+        marca = MARCAS.get(marca, marca.title())
+        if marca.lower() not in carro.lower(): carro = f'{marca} {carro}'          # "Tucson 2.0" sozinho rende pouca busca
         ano = ano_modelo(l['ano'])
         def rodar():
             try:
@@ -34,9 +41,14 @@ class PrecoMercado:
                     t = str(x.get('titulo') or carro)
                     if str(ano) not in t: t = f'{t} {ano}'                         # a IA já buscou esse ano
                     if x.get('de_leilao') and 'leil' not in t.lower(): t += ' (leilão)'
-                    anuncios.append(dict(titulo=t, preco=x.get('preco') or 0, km=x.get('km'), link=x.get('link') or '', detalhes=''))
+                    anuncios.append(dict(titulo=t, preco=x.get('preco') or 0, km=x.get('km'), link=x.get('link') or '', detalhes=x.get('local') or ''))
                 r = self.receber(lid, n, anuncios, 'pesquisa da IA')
-                st.update(estado='pronto', msg=f'a IA achou {len(achados)} anúncio(s)' + ('' if r['comum'] else ' — nenhum igual o bastante para dar preço'))
+                fora = sum(1 for x in achados if x.get('local') and not re.search(r'RJ|rio de janeiro', str(x['local']), re.I))
+                obs = getattr(self.ia, 'ultima_obs', '') or ''
+                msg = f'a IA achou {len(achados)} anúncio(s)' + (f' ({fora} fora do RJ)' if fora else '')
+                if not achados: msg += (f' — {obs}' if obs else '')
+                elif not r['comum']: msg += ' — nenhum igual o bastante para dar preço'
+                st.update(estado='pronto', msg=msg[:300])
             except Exception as e:
                 st.update(estado='erro', msg=str(e)[:200])
             st['quando'] = time.time()
