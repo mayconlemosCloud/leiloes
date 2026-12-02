@@ -62,7 +62,10 @@ def painel(app, q, corpo):
              live=dict(video=app.ao_vivo.video, erro=app.ao_vivo.erro, ao_vivo=vivo), leiloeiro=app.leiloeiros.nome_de(lid))
     site, cod = app.leiloeiros.de(lid)
     merc = app.mercado.do_leilao(lid)
-    for l in d['lotes']: l['link'] = site.link_lote(cod, l['lote'], l.pop('ref', None)); l['mercado'] = merc.get(l['lote'], {})
+    ped = app.mercado.situacao(lid)
+    for l in d['lotes']:
+        l['link'] = site.link_lote(cod, l['lote'], l.pop('ref', None)); l['mercado'] = dict(merc.get(l['lote'], {}))
+        if l['lote'] in ped: l['mercado']['ia'] = ped[l['lote']]
     if pelo_site:
         d['transmissao'] = app.acompanhar.transmissao.get(lid)
         d['link_ao_vivo'] = site.link_ao_vivo(cod)
@@ -119,7 +122,10 @@ def analise_tabela(app, q, corpo):
     site, cod = app.leiloeiros.de(lid)
     lotes = app.analise.tabela(lid)
     merc = app.mercado.do_leilao(lid)
-    for l in lotes: l['link'] = site.link_lote(cod, l['lote'], l.get('ref')); l['mercado'] = merc.get(l['lote'], {})
+    ped = app.mercado.situacao(lid)
+    for l in lotes:
+        l['link'] = site.link_lote(cod, l['lote'], l.get('ref')); l['mercado'] = dict(merc.get(l['lote'], {}))
+        if l['lote'] in ped: l['mercado']['ia'] = ped[l['lote']]
     return dict(leilao=lid, lotes=lotes, andamento=andamento, fila=fila, ia=dict(app.analisar.config),
                 importando=app.importar.andamento.get(lid), leiloeiro=site.titulo)
 
@@ -180,6 +186,11 @@ def ponte_sodre(app, q, corpo):
     except Exception as e: raise Erro(f'não entendi o que a ponte mandou: {str(e)[:120]}')
 
 
+def mercado_ia(app, q, corpo):
+    """botão "Pedir preço à IA": a IA pesquisa anúncios do carro na internet, em segundo plano."""
+    try: return app.mercado.pedir_ia(_int(q, 'leilao'), _int(q, 'lote'))
+    except ValueError as e: raise Erro(str(e))
+
 def ponte_olx(app, q, corpo):
     """anúncios que a página de busca da OLX mostrou (ponte no Chrome) -> preço de mercado do lote."""
     d = _json(corpo)
@@ -207,7 +218,7 @@ GET = {
     '/api/analise': analise_ler, '/api/analise/tabela': analise_tabela, '/api/analise/campos': analise_campos,
     '/api/lote_info': lote_info, '/api/fipe/opcoes': fipe_opcoes,
     '/api/ia/config': ia_config, '/api/ia': ia_pedir, '/api/ia/todos': ia_todos, '/api/ia/falhas': ia_falhas,
-    '/api/planilha_modelo': planilha_modelo,
+    '/api/planilha_modelo': planilha_modelo, '/api/mercado/ia': mercado_ia,
 }
 ESCRITA = {
     ('POST', '/api/video/abrir'): video_abrir,

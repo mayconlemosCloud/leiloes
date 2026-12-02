@@ -3,14 +3,48 @@ A OLX bloqueia o painel (anti-robô), então quem lê é a ponte no Chrome (pont
 "Buscar preço na OLX", a busca abre no Chrome, o script lê os anúncios que já estão na tela e manda para cá.
 Guarda dois preços: anúncios comuns e anúncios que dizem ser de leilão/sinistro (quanto o mercado desconta por ser de leilão).
 O preço comum também vai para as colunas olx_* da análise (as mesmas da planilha)."""
+import threading, time
 from ..dominio.mercado import resumo_olx
 from ..dominio.veiculo import ano_modelo
 from .analise_crud import ServicoAnalise
 
 
 class PrecoMercado:
-    def __init__(self, servico: ServicoAnalise, lotes, mercado):
-        self.servico, self.lotes, self.mercado = servico, lotes, mercado
+    def __init__(self, servico: ServicoAnalise, lotes, mercado, ia=None):
+        self.servico, self.lotes, self.mercado, self.ia = servico, lotes, mercado, ia
+        self.pedidos = {}          # (leilão, lote) -> {'estado': 'pesquisando'|'pronto'|'erro', 'msg', 'quando'}
+
+    # ---------- botão "Pedir preço à IA": a IA pesquisa anúncios na internet (só quando a pessoa clica) ----------
+    def pedir_ia(self, lid, n):
+        lid, n = int(lid), int(n)
+        if not self.ia or not hasattr(self.ia, 'pesquisar_precos'): raise ValueError('não há IA configurada para pesquisar preços')
+        l = self.lotes.lote(lid, n)
+        if not l: raise ValueError(f'o lote {n} não existe neste leilão')
+        st = self.pedidos.get((lid, n))
+        if st and st['estado'] == 'pesquisando': return st
+        st = self.pedidos[(lid, n)] = {'estado': 'pesquisando', 'msg': 'a IA está pesquisando anúncios (1 a 3 min)…', 'quando': time.time()}
+        a = self.servico.ler(lid, n) or {}
+        carro = a.get('carro') or l['titulo'].replace('/', ' ')
+        ano = ano_modelo(l['ano'])
+        def rodar():
+            try:
+                achados = self.ia.pesquisar_precos(carro, ano)
+                anuncios = []
+                for x in achados:
+                    t = str(x.get('titulo') or carro)
+                    if str(ano) not in t: t = f'{t} {ano}'                         # a IA já buscou esse ano
+                    if x.get('de_leilao') and 'leil' not in t.lower(): t += ' (leilão)'
+                    anuncios.append(dict(titulo=t, preco=x.get('preco') or 0, km=x.get('km'), link=x.get('link') or '', detalhes=''))
+                r = self.receber(lid, n, anuncios, 'pesquisa da IA')
+                st.update(estado='pronto', msg=f'a IA achou {len(achados)} anúncio(s)' + ('' if r['comum'] else ' — nenhum igual o bastante para dar preço'))
+            except Exception as e:
+                st.update(estado='erro', msg=str(e)[:200])
+            st['quando'] = time.time()
+        threading.Thread(target=rodar, daemon=True).start()
+        return st
+
+    def situacao(self, lid):
+        return {k[1]: v for k, v in self.pedidos.items() if k[0] == int(lid)}
 
     def receber(self, lid, n, anuncios, busca='', leilao_tambem=True):
         lid, n = int(lid), int(n)
@@ -21,10 +55,16 @@ class PrecoMercado:
         ano = ano_modelo(l['ano'])
         comum = resumo_olx(anuncios, carro, ano, busca)
         leilao = resumo_olx(anuncios, carro, ano, busca, so_leilao=True) if leilao_tambem else None
-        if comum or not self.mercado.do_leilao(lid).get(n, {}).get('comum'):
-            self.mercado.salvar(lid, n, 'comum', comum, busca)
-        if leilao or 'leil' in (busca or '').lower():
-            self.mercado.salvar(lid, n, 'leilao', leilao, busca)
+        antes = self.mercado.do_leilao(lid).get(n, {})
+        def melhor(tipo, novo):
+            # um resultado com MENOS anúncios não apaga um recente com mais (ex.: IA achou 1, a OLX tinha 29)
+            v = antes.get(tipo)
+            if not v or not v.get('n'): return True
+            if not novo: return False
+            return novo['olx_n'] >= v['n'] or time.time() - (v.get('quando') or 0) > 7 * 86400
+        if melhor('comum', comum): self.mercado.salvar(lid, n, 'comum', comum, busca)
+        else: comum = None
+        if (leilao or 'leil' in (busca or '').lower()) and melhor('leilao', leilao): self.mercado.salvar(lid, n, 'leilao', leilao, busca)
         if comum and a:
             self.servico.gravar(lid, n, {k: comum[k] for k in ('olx_mediana', 'olx_n', 'olx_exemplo', 'olx_link')},
                                 origem=a.get('origem') or 'manual', autor=a.get('autor'), aviso=a.get('aviso'))

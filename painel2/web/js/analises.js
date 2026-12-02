@@ -1,5 +1,5 @@
 // Página ANÁLISES: conferir / corrigir / pedir a análise de cada lote do leilão (nada roda sozinho: só quando você clica).
-import { $, R, K, api, esc, pct, toast, guardado, linkOlx, blocoMercado } from './util.js';
+import { $, R, K, api, esc, pct, toast, guardado, linkOlx, blocoMercado, pedirPrecoIA } from './util.js';
 
 const q = new URLSearchParams(location.search);
 let lid = q.get('leilao') || (guardado.ler('sessao') || {}).leilao || '';
@@ -207,7 +207,7 @@ $('#iaTodos').onclick = async () => {
 $('#usarIA').onchange = async () => { const c = await api('/api/ia/config?ligar=' + ($('#usarIA').checked ? 1 : 0));
   toast(c.ligada ? 'A IA vai revisar a opinião em cada análise (pode ter custo).' : 'Análises só pelas regras da planilha (grátis).'); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') fechar(); });
-document.addEventListener('click', e => { if (e.target.closest('.btn-olx')) { let n = 0; const v = setInterval(() => { carregar(); if (++n >= 12) clearInterval(v); }, 5000); } });
+document.addEventListener('click', e => { const ia = e.target.closest('[data-preco-ia]'); if (ia) { pedirPrecoIA(ia, carregar); return; } if (e.target.closest('.btn-olx')) { let n = 0; const v = setInterval(() => { carregar(); if (++n >= 12) clearInterval(v); }, 5000); } });
 // enquanto alguma análise roda, atualiza a cada 2 s (sem atrapalhar quem está digitando na gaveta)
 setInterval(() => { if (Object.values(andamento).some(x => x && x.estado === 'gerando') && !$('#gaveta').contains(document.activeElement)) carregar(); }, 2000);
 // o botão "Analisar" vira "na fila" na hora do clique, sem esperar o próximo carregamento

@@ -58,3 +58,39 @@ def test_http_ponte_olx_so_aceita_a_olx(tmp_path):
         assert next(l for l in t['lotes'] if l['lote'] == 34)['mercado']['comum']['n']
     finally:
         s.shutdown()
+
+class IAFalsa:
+    """porta AnalistaIA com pesquisa de preço (sem internet, sem custo)."""
+    nome = 'ia-falsa'
+    def __init__(self): self.pedidos = []
+    def pesquisar_precos(self, carro, ano):
+        self.pedidos.append((carro, ano))
+        return [dict(titulo='Tracker LT 1.0 Turbo', preco=84000, km=50000, link='https://x/1', de_leilao=False),
+                dict(titulo='Tracker LTZ 1.0 Turbo', preco=88000, km=40000, link='https://x/2', de_leilao=False),
+                dict(titulo='Tracker 1.0 Turbo recuperado', preco=65000, km=70000, link='https://x/3', de_leilao=True)]
+
+def test_botao_pedir_preco_a_ia(tmp_path):
+    import time
+    ia = IAFalsa()
+    a = App(banco=str(tmp_path / 'i.db'), leiloeiro=FichaFalsa(), video=VideoFalso(), leitor=LeitorFalso(), ia=ia, ia_ligada=False)
+    a.importar.importar(8204, offline=True, log=lambda *x: None)
+    a.repos.lotes.salvar_lotes(8204, [dict(lote=34, titulo='CHEV/TRACKER', ano='2022/2022', status='ABERTO', valor=0)])
+    a.analise.gravar(8204, 34, {'carro': 'Tracker 1.0 Turbo 12V Flex Aut.'}, origem='manual')
+    assert not ia.pedidos                                    # nada dispara sozinho
+    st = a.mercado.pedir_ia(8204, 34)
+    for _ in range(100):
+        if st['estado'] != 'pesquisando': break
+        time.sleep(0.05)
+    assert st['estado'] == 'pronto' and ia.pedidos == [('Tracker 1.0 Turbo 12V Flex Aut.', 2022)]
+    m = a.mercado.do_leilao(8204)[34]
+    assert m['comum']['mediana'] == 86000 and m['comum']['n'] == 2 and m['leilao']['mediana'] == 65000
+    assert a.mercado.situacao(8204)[34]['estado'] == 'pronto'
+
+def test_resultado_com_menos_anuncios_nao_apaga_o_melhor(tmp_path):
+    a = _app(tmp_path)
+    a.repos.lotes.salvar_lotes(8204, [dict(lote=34, titulo='CHEV/TRACKER', ano='2022/2022', status='ABERTO', valor=0)])
+    a.analise.gravar(8204, 34, {'carro': 'Tracker 1.0 Turbo 12V Flex Aut.'}, origem='manual')
+    a.mercado.receber(8204, 34, ADS, 'olx')                                   # 9 anúncios
+    a.mercado.receber(8204, 34, [dict(titulo='Tracker 1.0 Turbo 2022', preco=113390)], 'ia')   # 1 anúncio
+    m = a.mercado.do_leilao(8204)[34]['comum']
+    assert m['n'] == 9 and a.analise.ler(8204, 34)['olx_n'] == 9

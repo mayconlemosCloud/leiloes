@@ -54,6 +54,13 @@ Ficha do lote no site (texto bruto):
 </ficha>"""
 
 
+PROMPT_PRECO = """Pesquise na internet anúncios À VENDA AGORA no estado do Rio de Janeiro (OLX, Webmotors, iCarros, Mobiauto, Kavak etc.)
+do carro: {carro}, ano modelo {ano}. Prefira anúncios recentes e do mesmo motor/versão. Marque de_leilao=true nos que dizem
+ser carro de leilão, sinistro, recuperado ou com monta. Não invente: só anúncios que você viu (com link).
+Responda SÓ com JSON: {{"anuncios":[{{"titulo":"...","preco":numero,"km":numero ou null,"link":"url","de_leilao":true/false}}]}}
+(até 15 anúncios; lista vazia se não achar)."""
+
+
 class ClaudeAnalista:
     def __init__(self, modelo):
         self.nome = modelo
@@ -62,6 +69,20 @@ class ClaudeAnalista:
         p = prompt(info)
         if os.environ.get('ANTHROPIC_API_KEY') or os.environ.get('ANTHROPIC_AUTH_TOKEN'): return self._sdk(p)
         return self._cli(p)
+
+    def pesquisar_precos(self, carro, ano):
+        """a IA pesquisa anúncios na internet (pode levar 1 a 3 min e tem custo). -> [{titulo, preco, km, link, de_leilao}]."""
+        p = PROMPT_PRECO.format(carro=carro, ano=ano)
+        exe = shutil.which('claude')
+        if not exe: raise RuntimeError('o Claude Code não está instalado neste PC')
+        r = subprocess.run([exe, '-p', '--output-format', 'json', '--model', 'sonnet', '--max-turns', '15', '--allowedTools', 'WebSearch WebFetch'],
+                           input=p, capture_output=True, text=True, encoding='utf-8', timeout=420, cwd=os.environ.get('TEMP') or None)
+        try: d = json.loads(r.stdout)
+        except ValueError: raise RuntimeError(f'resposta inválida do claude: {(r.stdout or r.stderr)[:150]}')
+        if d.get('is_error'): raise RuntimeError(str(d.get('result') or 'a IA não conseguiu pesquisar')[:200])
+        m = re.search(r'\{.*\}', d.get('result') or '', re.S)
+        if not m: raise RuntimeError('a IA não devolveu a lista de anúncios')
+        return json.loads(m.group(0)).get('anuncios') or []
 
     def _sdk(self, p):
         import anthropic

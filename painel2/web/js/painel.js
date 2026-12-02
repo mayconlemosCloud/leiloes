@@ -1,6 +1,6 @@
 // O PAINEL — segue o vídeo escolhido no assistente. O VÍDEO MANDA: lote / lance / fase do card vêm de /api/cena
 // (leitura da tela naquele ponto, por aba). Se a leitura falhar: "lendo a tela do vídeo…" com o último lote lido — nunca outro lote.
-import { $, R, K, api, esc, hhmmss, pintar, esquecer, toast, urlSegura, maiuscula, linkOlx, blocoMercado } from './util.js';
+import { $, R, K, api, esc, hhmmss, pintar, esquecer, toast, urlSegura, maiuscula, linkOlx, blocoMercado, pedirPrecoIA } from './util.js';
 import { COMISSAO, decidir, fechado, limiteDe, lanceDoPct, nomeCurto, riscos, taxaDe, totalSeGanhar } from './decisao.js';
 import { prefsDo, sessao, som, fala } from './prefs.js';
 import { Player } from './video.js';
@@ -355,6 +355,7 @@ document.addEventListener('pointerdown', e => {
   if (ac) { const a = ac.dataset.acao, n = +ac.dataset.lote;
     if (a === 'detalhes') abrirGaveta(n); else if (a === 'fechar') fecharGaveta(); else if (a === 'limite') limitePop(n, ac); else if (a === 'analisar') analisarLote(n);
     return; }
+  const ia = e.target.closest('[data-preco-ia]'); if (ia) { pedirPrecoIA(ia, () => { esquecer(); carregarEstado(); }); return; }
   if (!e.target.closest('#limPop')) $('#limPop').hidden = true;
   const item = e.target.closest('.prox-item'); if (item) abrirGaveta(+item.dataset.lote);
 });
