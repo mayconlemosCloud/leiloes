@@ -33,9 +33,10 @@ marcas = {norm(m['Label']): int(m['Value']) for m in post('ConsultarMarcas', {'c
 BR = {'CHEV': 'GM - CHEVROLET', 'CHEVROLET': 'GM - CHEVROLET', 'GM': 'GM - CHEVROLET', 'VW': 'VW - VOLKSWAGEN', 'FIAT': 'FIAT', 'FORD': 'FORD', 'RENAULT': 'RENAULT',
       'HYUNDAI': 'HYUNDAI', 'NISSAN': 'NISSAN', 'TOYOTA': 'TOYOTA', 'JEEP': 'JEEP', 'CITROEN': 'CITROEN', 'PEUGEOT': 'PEUGEOT', 'HONDA': 'HONDA',
       'CHERY': 'CAOA CHERY/CHERY', 'CAOACHERY': 'CAOA CHERY', 'MMC': 'MITSUBISHI', 'KIA': 'KIA MOTORS', 'BMW': 'BMW', 'AUDI': 'AUDI', 'VOLVO': 'VOLVO',
-      'LR': 'LAND ROVER', 'RAM': 'RAM', 'BYD': 'BYD', 'GWM': 'GWM', 'JAC': 'JAC', 'SUZUKI': 'SUZUKI', 'MERCEDES': 'MERCEDES-BENZ', 'M.BENZ': 'MERCEDES-BENZ', 'LIFAN': 'LIFAN', 'DODGE': 'DODGE'}
+      'LR': 'LAND ROVER', 'RAM': 'RAM', 'BYD': 'BYD', 'GWM': 'GWM', 'JAC': 'JAC', 'SUZUKI': 'SUZUKI', 'MERCEDES': 'MERCEDES-BENZ', 'M.BENZ': 'MERCEDES-BENZ', 'LIFAN': 'LIFAN', 'DODGE': 'DODGE',
+      'LEXUS': 'LEXUS', 'MINI': 'MINI', 'SSANGYONG': 'SSANGYONG', 'PORSCHE': 'PORSCHE', 'SUBARU': 'SUBARU', 'CHRYSLER': 'CHRYSLER', 'JAGUAR': 'JAGUAR'}
 def brand_of(tit):
-    t = re.sub(r'^(I|IMP)/', '', tit.upper()).replace('CAOACHERY', 'CAOACHERY ').replace('SEDAN1.6FLEX', 'SEDAN 1.6 FLEX').replace('M. BENZ', 'M.BENZ')
+    t = re.sub(r'^(I|IMP)/', '', norm(tit)).replace('CAOACHERY', 'CAOACHERY ').replace('SEDAN1.6FLEX', 'SEDAN 1.6 FLEX').replace('M. BENZ', 'M.BENZ')
     head = re.split(r'[/ ]', t)[0]
     if '/' in t.split(' ')[0] or (t.find('/') != -1 and t.find('/') < (t.find(' ') if ' ' in t else 99)):
         rest = t.split('/', 1)[1].strip()
@@ -63,7 +64,7 @@ ABBR = [(r'\b10TAT\b', ' 1.0 TB AUT '), (r'\b10TMT\b', ' 1.0 TB MEC '), (r'\b10M
         (r'\bLT[12]\b', ' LT '), (r'\bSEDITION\b', ' S EDITION '), (r'\bEXPR\b', ' EXPRESSION '), (r'\bAUTH\b', ' AUTHENTIQUE '), (r'\bLONG\b', ' LONGITUDE '),
         (r'\bTF\b', ' T270 '), (r'\bCL\b', ' COMFORTLINE '), (r'\bHL\b', ' HIGHLINE '), (r'\bAD\b', ' AUT '), (r'\bINTENS\b', ' INTENSE '), (r'\bCOMFOR\b', ' COMFORT '),
         (r'\bCVT\b', ' AUT '), (r'\bSD\b', ' SEDAN '), (r'\bHA\b', ' '), (r'C4CACTUS', 'C4 CACTUS'), (r'HB20S', ' HB20S '), (r'\bTIT2AT\b', ' TITANIUM AUT '),
-        (r'\bMPI\b', ' 1.0 '), (r'\bTRACK\b', ' TRACK ')]
+        (r'\bMPI\b', ' 1.0 '), (r'\bTRACK\b', ' TRACK '), (r'\bTCROSS\b', ' T-CROSS '), (r'\bUX250H\b', ' UX 250H ')]
 def tokens(s):
     s = ' ' + norm(s) + ' '
     for a, b in ABBR: s = re.sub(a, b, s)

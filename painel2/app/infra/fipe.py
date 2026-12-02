@@ -125,11 +125,11 @@ class FipeOficial:
         cands = []
         for m in bt.models(bc):
             lt = bt.tokens(m['Label'])
-            if tk[0] not in lt and not (len(tk[0]) >= 4 and tk[0][:4] in bt.norm(m['Label'])): continue
+            if tk[0] not in lt and not any(t.startswith(tk[0] + '-') for t in lt) and not (len(tk[0]) >= 4 and tk[0][:4] in bt.norm(m['Label'])): continue   # 'UX' casa 'UX-250h'
             nota = sum(1 for t in tk if t in lt) + (2 if cil and cil & cilindradas(m['Label']) else 0) - 0.1 * max(0, len(lt) - len(tk))
             cands.append((nota, m))
         out = []
-        for nota, m in sorted(cands, key=lambda x: -x[0])[:maximo * 2]:
+        for nota, m in sorted(cands, key=lambda x: -x[0])[:150]:                                             # ex.: o Gol tem mais de 100 versões
             yv = [y['Value'] for y in bt.years(bc, int(m['Value'])) if y['Value'].startswith(f'{a}-')]
             if not yv: continue
             v = bt.price(bc, int(m['Value']), a, bt.REF, int(yv[0].split('-')[1]))
