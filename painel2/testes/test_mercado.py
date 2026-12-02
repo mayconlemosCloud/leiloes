@@ -83,7 +83,7 @@ def test_botao_pedir_preco_a_ia(tmp_path):
         time.sleep(0.05)
     assert st['estado'] == 'pronto' and ia.pedidos == [('Chevrolet Tracker 1.0 Turbo 12V Flex Aut.', 2022)]
     m = a.mercado.do_leilao(8204)[34]
-    assert m['comum']['mediana'] == 86000 and m['comum']['n'] == 2 and m['leilao']['mediana'] == 65000
+    assert m['comum']['mediana'] == 86000 and m['comum']['n'] == 2 and 'leilao' not in m     # a IA não dá preço "de leilão"
     assert a.mercado.situacao(8204)[34]['estado'] == 'pronto'
 
 def test_resultado_com_menos_anuncios_nao_apaga_o_melhor(tmp_path):
@@ -94,3 +94,13 @@ def test_resultado_com_menos_anuncios_nao_apaga_o_melhor(tmp_path):
     a.mercado.receber(8204, 34, [dict(titulo='Tracker 1.0 Turbo 2022', preco=113390)], 'ia')   # 1 anúncio
     m = a.mercado.do_leilao(8204)[34]['comum']
     assert m['n'] == 9 and a.analise.ler(8204, 34)['olx_n'] == 9
+
+
+def test_busca_com_filtro_de_leilao_da_olx_conta_todos_como_leilao(tmp_path):
+    a = _app(tmp_path)
+    a.repos.lotes.salvar_lotes(8204, [dict(lote=34, titulo='CHEV/TRACKER', ano='2022/2022', status='ABERTO', valor=0)])
+    a.analise.gravar(8204, 34, {'carro': 'Tracker 1.0 Turbo 12V Flex Aut.'}, origem='manual')
+    ads = [dict(titulo=f'Chevrolet Tracker 1.0 Turbo 2022 LT', preco=p) for p in (60000, 62000, 64000)]
+    r = a.mercado.receber(8204, 34, ads, 'https://www.olx.com.br/autos-e-pecas/carros-vans-e-utilitarios/estado-rj?q=tracker&doc=3')
+    m = a.mercado.do_leilao(8204)[34]
+    assert r['comum'] is None and m['leilao']['mediana'] == 62000 and m['leilao']['n'] == 3 and 'comum' not in m

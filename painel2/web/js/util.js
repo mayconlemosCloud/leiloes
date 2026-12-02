@@ -39,14 +39,15 @@ export const guardado = {
 const MARCA_OLX = { VW: 'volkswagen', CHEV: 'chevrolet', GM: 'chevrolet', 'M.BENZ': 'mercedes-benz', LR: 'land rover', MMC: 'mitsubishi', CAOACHERY: 'caoa chery', I: '' };
 // opcoes: { leilao: true } procura só anúncios de carro de leilão · { painel: [leilão, lote] } a ponte do Chrome manda o preço de volta
 export function linkOlx(titulo, carro, ano, opcoes = {}) {
-  const cab = String(titulo || '').replace(/^(I|IMP)\//i, '').split('/');
+  const t0 = String(titulo || '').replace(/^(I|IMP)\//i, '');
+  const cab = t0.includes('/') ? t0.split('/') : [t0.split(' ')[0], t0.split(' ').slice(1).join(' ')];   // "HYUNDAI TUCSON GLS" (sem barra)
   const marca = (MARCA_OLX[cab[0].toUpperCase()] ?? cab[0]).toLowerCase();
   const modelo = String(carro || cab[1] || '').toLowerCase().replace(/\(.*?\)|\b(aut|mec|flex|tsi|turbo|12v|16v|8v|6v|5p|4p|3p|\d\.\d+)\b\.?/g, ' ')
     .replace(/[^a-z0-9à-ú\- ]/g, ' ').split(/\s+/).filter(Boolean).slice(0, 2).join(' ');
   const a = String(ano || '').split('/').pop();
-  const q = [marca, modelo, a, opcoes.leilao ? 'leilão' : ''].filter(Boolean).join(' ');
+  const q = [marca, modelo, opcoes.leilao ? '' : a].filter(Boolean).join(' ');   // de leilão: sem ano (o painel usa ±3 anos)
   const volta = opcoes.painel ? `#painel=${opcoes.painel[0]}-${opcoes.painel[1]}-${location.port || 80}` : '';
-  return `https://www.olx.com.br/autos-e-pecas/carros-vans-e-utilitarios/estado-rj?q=${encodeURIComponent(q)}${volta}`;
+  return `https://www.olx.com.br/autos-e-pecas/carros-vans-e-utilitarios/estado-rj?q=${encodeURIComponent(q)}${opcoes.leilao ? '&doc=3' : ''}${volta}`;   // doc=3 = filtro "De leilão" da OLX
 }
 
 // bloco "Mercado (OLX no RJ)": preço comum x preço dos anúncios de carro de leilão
@@ -55,14 +56,15 @@ export function blocoMercado(merc, lid, lote, titulo, carro, ano) {
   const linha = (rot, x) => x && x.mediana
     ? `<div class="lin"><span>${rot}</span><span><b>${R(x.mediana)}</b> <span class="mut2 xpeq">${x.n} anúncio(s)</span>${urlSegura(x.link) ? ` · <a href="${urlSegura(x.link)}" target="_blank" rel="noopener">exemplo ↗</a>` : ''}</span></div>`
     : `<div class="lin"><span>${rot}</span><span class="mut">${x ? 'nenhum anúncio igual' : 'ainda não buscado'}</span></div>`;
-  const desc = c && c.mediana && l && l.mediana ? `<p class="xpeq mut">Carro de leilão anunciado sai ${Math.round((1 - l.mediana / c.mediana) * 100)}% mais barato que o comum.</p>` : '';
+  const anosL = l && /^anos (\d{4}–\d{4})/.exec(l.exemplo || '');
+  const desc = c && c.mediana && l && l.mediana ? `<p class="xpeq mut">Carro de leilão anunciado (filtro "De leilão" da OLX${anosL ? ', anos ' + anosL[1] : ''}) ${(d => d >= 0 ? `sai ${d}% mais barato` : `sai ${-d}% mais caro`)(Math.round((1 - l.mediana / c.mediana) * 100))} que o comum${anosL ? ' — anos diferentes, use só como ideia' : ''}.</p>` : '';
   const ia = (merc || {}).ia;
   const estadoIa = ia ? `<p class="xpeq ${ia.estado === 'erro' ? 'erro' : 'mut'}">${ia.estado === 'pesquisando' ? '⏳ ' : ia.estado === 'erro' ? '⚠ ' : '✓ '}${esc(ia.msg)}</p>` : '';
   return `${linha('Anúncios comuns', c)}${linha('Anúncios de carro de leilão', l)}${desc}${estadoIa}
     <div class="card-acoes" style="margin-top:8px">
       <button class="btn btn-pri btn-p" data-preco-ia="${lid}-${lote}" ${ia && ia.estado === 'pesquisando' ? 'disabled' : ''} title="A IA pesquisa anúncios deste carro no RJ (OLX, Webmotors, iCarros…). Leva 1 a 3 min e usa o seu Claude.">Pedir preço à IA</button>
       <a class="btn btn-p btn-olx" href="${esc(linkOlx(titulo, carro, ano, { painel: [lid, lote] }))}" target="_blank" rel="noopener" title="Abre a busca no RJ; a ponte do Chrome manda o preço para cá">Buscar preço na OLX ↗</a>
-      <a class="btn btn-p btn-olx" href="${esc(linkOlx(titulo, carro, ano, { leilao: true, painel: [lid, lote] }))}" target="_blank" rel="noopener" title="Só anúncios que falam em leilão/sinistro">Buscar os de leilão ↗</a>
+      <a class="btn btn-p btn-olx" href="${esc(linkOlx(titulo, carro, ano, { leilao: true, painel: [lid, lote] }))}" target="_blank" rel="noopener" title="Busca na OLX com o filtro De leilão (anúncios que o vendedor marcou como carro de leilão)">Buscar os de leilão ↗</a>
     </div>
     <p class="xpeq mut2">"Pedir preço à IA": a IA pesquisa e o preço aparece aqui. Os botões da OLX abrem a busca para você olhar (com a ponte no Tampermonkey, o preço também vem sozinho).</p>`;
 }

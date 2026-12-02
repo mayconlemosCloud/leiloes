@@ -40,10 +40,10 @@ class PrecoMercado:
                 for x in achados:
                     t = str(x.get('titulo') or carro)
                     if str(ano) not in t: t = f'{t} {ano}'                         # a IA já buscou esse ano
-                    if x.get('de_leilao') and 'leil' not in t.lower(): t += ' (leilão)'
+                    if x.get('de_leilao') or re.search(r'leil[ãa]o|/lote/', str(x.get('link') or ''), re.I): continue   # a IA confundia lote de leiloeiro com anúncio
                     anuncios.append(dict(titulo=t, preco=x.get('preco') or 0, km=x.get('km'), link=x.get('link') or '', detalhes=x.get('local') or ''))
-                r = self.receber(lid, n, anuncios, 'pesquisa da IA')
-                fora = sum(1 for x in achados if x.get('local') and not re.search(r'RJ|rio de janeiro', str(x['local']), re.I))
+                r = self.receber(lid, n, [x for x in anuncios if 'leil' not in x['titulo'].lower()], 'pesquisa da IA', leilao_tambem=False)
+                fora = sum(1 for x in achados if x.get('local') and not re.search(r'\bRJ\b|rio de janeiro', str(x['local']), re.I))
                 obs = getattr(self.ia, 'ultima_obs', '') or ''
                 msg = f'a IA achou {len(achados)} anúncio(s)' + (f' ({fora} fora do RJ)' if fora else '')
                 if not achados: msg += (f' — {obs}' if obs else '')
@@ -65,8 +65,11 @@ class PrecoMercado:
         a = self.servico.ler(lid, n) or {}
         carro = a.get('carro') or l['titulo'].split('/', 1)[-1]
         ano = ano_modelo(l['ano'])
-        comum = resumo_olx(anuncios, carro, ano, busca)
-        leilao = resumo_olx(anuncios, carro, ano, busca, so_leilao=True) if leilao_tambem else None
+        if re.search(r'[?&]doc=3\b', busca or ''):                       # busca com o filtro "De leilão" da OLX: só anúncios de leilão
+            comum, leilao = None, resumo_olx(anuncios, carro, ano, busca, so_leilao=True, filtro_leilao=True, anos=3)
+        else:
+            comum = resumo_olx(anuncios, carro, ano, busca)
+            leilao = resumo_olx(anuncios, carro, ano, busca, so_leilao=True) if leilao_tambem else None
         antes = self.mercado.do_leilao(lid).get(n, {})
         def melhor(tipo, novo):
             # um resultado com MENOS anúncios não apaga um recente com mais (ex.: IA achou 1, a OLX tinha 29)
@@ -74,9 +77,9 @@ class PrecoMercado:
             if not v or not v.get('n'): return True
             if not novo: return False
             return novo['olx_n'] >= v['n'] or time.time() - (v.get('quando') or 0) > 7 * 86400
-        if melhor('comum', comum): self.mercado.salvar(lid, n, 'comum', comum, busca)
+        if comum and melhor('comum', comum): self.mercado.salvar(lid, n, 'comum', comum, busca)
         else: comum = None
-        if (leilao or 'leil' in (busca or '').lower()) and melhor('leilao', leilao): self.mercado.salvar(lid, n, 'leilao', leilao, busca)
+        if (leilao or 'leil' in (busca or '').lower() or 'doc=3' in (busca or '')) and melhor('leilao', leilao): self.mercado.salvar(lid, n, 'leilao', leilao, busca)
         if comum and a:
             self.servico.gravar(lid, n, {k: comum[k] for k in ('olx_mediana', 'olx_n', 'olx_exemplo', 'olx_link')},
                                 origem=a.get('origem') or 'manual', autor=a.get('autor'), aviso=a.get('aviso'))
