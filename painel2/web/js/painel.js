@@ -121,7 +121,7 @@ function card(pg, lendo) {
     ${semServidor ? `<div class="lendo"><b>Sem conexão com o servidor do painel</b> desde ${new Date(okCena).toLocaleTimeString('pt-BR')}. O lance abaixo é o último recebido e pode estar velho.</div>` : ''}
     ${lendo && !semServidor ? `<div class="lendo"><b>${pelo_site() ? 'Lendo o site do leiloeiro…' : 'Lendo a tela do vídeo…'}</b> último lote lido: ${pg.lote}${lendo.ha != null ? ` há ${lendo.ha} s` : ''}<br><span class="mut xpeq">${esc(lendo.motivo || '')}</span></div>` : ''}
     <div class="card-topo">
-      <span class="lote">LOTE ${pg.lote}</span>
+      <span class="lote">${pg.lote >= 1000 ? "LOTE SEM Nº" : "LOTE " + pg.lote}</span>
       <button class="estrela ${fav ? 'on' : ''}" data-fav="${pg.lote}" title="${fav ? 'Tirar dos meus carros' : 'Marcar como meu carro'}">${fav ? '★' : '☆'}</button>
       ${fase ? `<span class="fase">${esc(fase)}</span>` : ''}
       <span class="dir">${S.ao_vivo && !fim ? `<a class="btn btn-p" href="${siteLote(pg.lote)}" target="_blank" rel="noopener">Dar lance no site ↗</a>` : ''}</span>

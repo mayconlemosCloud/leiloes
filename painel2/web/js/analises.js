@@ -13,7 +13,7 @@ const passou = r => r.encerrado;
 // ---------- colunas: poucas por padrão, o resto em "mais colunas" ----------
 const COLS = [
   { k: 'acao', t: '', cel: r => acao(r) },
-  { k: 'lote', t: 'Lote', n: 1, cel: r => `<b>${r.lote}</b>` },
+  { k: 'lote', t: 'Lote', n: 1, cel: r => r.lote >= 1000 ? '<span class="mut" title="o leiloeiro ainda não numerou este lote">s/ nº</span>' : `<b>${r.lote}</b>` },
   { k: 'carro', t: 'Carro', cel: r => `<div class="carro"><b>${esc(r.carro || r.titulo)}</b><div class="sub">${esc(r.titulo)} · ${esc(r.ano_site || '')}</div></div>` },
   { k: 'nota', t: 'Nota', n: 1, cel: r => r.nota ?? '<span class="mut2">—</span>' },
   { k: 'fipe', t: 'FIPE', n: 1, cel: r => R(r.fipe) },
@@ -126,7 +126,7 @@ function abrir(n) {
   $('#gaveta').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center">
       <span class="xpeq mut">Análise: ${ORIGEM[r.origem] || r.origem}${r.autor ? ' · ' + esc(r.autor) : ''}${r.atualizado ? ' · ' + new Date(r.atualizado * 1000).toLocaleString('pt-BR') : ''}</span>
       <button class="btn btn-fant btn-p" id="fechar">Fechar ✕</button></div>
-    <h2 style="margin-top:6px">Lote ${r.lote} · ${esc(r.carro || r.titulo)}</h2>
+    <h2 style="margin-top:6px">${r.lote >= 1000 ? 'Lote sem número ainda' : 'Lote ' + r.lote} · ${esc(r.carro || r.titulo)}</h2>
     <div class="peq mut">No site: ${esc(r.titulo)} · ${esc(r.ano_site || '')} · ${esc((r.status || '').toLowerCase())} ·
       <a href="${esc(r.link)}" target="_blank" rel="noopener">ficha no site ↗</a></div>
     ${r.alertas.length ? `<h4 class="titulo-secao">Para conferir</h4><ul class="atencao">${r.alertas.map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}
