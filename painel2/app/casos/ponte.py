@@ -18,6 +18,14 @@ class ReceberPonte:
                  importar: ImportarLeilao, acompanhar: Acompanhar):
         self.leiloeiros, self.leiloes, self.lotes, self.leituras, self.importar, self.acompanhar = leiloeiros, leiloes, lotes, leituras, importar, acompanhar
 
+    def _numerar(self, site, cod, lid):
+        """lotes importados antes do número existir ("Indef.") ganham o número real assim que o telão manda a lista."""
+        numeros = site.numeros(cod)
+        if not numeros: return
+        for ref, n in self.lotes.por_ref(lid).items():
+            real = numeros.get(str(ref))
+            if real and real != n and self.lotes.renumerar(lid, n, real): site.renumerar(cod, n, real)
+
     def receber(self, leiloeiro, cod, xml, video=None):
         site = self.leiloeiros.get(leiloeiro)
         if not getattr(site, 'pela_ponte', False): raise ValueError('este leiloeiro não usa a ponte')
@@ -29,6 +37,7 @@ class ReceberPonte:
             ev = site.evento(cod)
             self.leiloes.salvar(lid, ev['nome'], ev['data'], None, leiloeiro, cod)
             for l in site.lista(cod)[0].values(): self.importar.importar_lote(lid, l)       # lotes da planilha deste leilão
+        self._numerar(site, cod, lid)
         if lote: self.importar.importar_lote(lid, lote)
         if r.get('lote') and not self.lotes.lote(lid, r['lote']):
             r = dict(r, erro=f'o telão mostra o lote {r["lote"]}; a descrição dele ainda não chegou pela ponte', lote=None)

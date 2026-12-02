@@ -121,3 +121,14 @@ def test_fase_vem_do_st_lote_nao_do_relogio(st, fase):
     from app.infra.sodre import FASE_ST_LOTE
     from app.dominio.tela import normaliza_fase
     assert normaliza_fase(FASE_ST_LOTE[st]) == fase
+
+def test_lote_sem_numero_ganha_o_numero_real_pela_ponte(tmp_path):
+    """antes do leilão a Sodré mostra "Indef.": o lote entra com nº provisório e troca pelo real quando o telão manda a lista."""
+    a, s = novo(tmp_path)
+    lid = a.repos.leiloes.id_de('sodre', '29314')
+    a.repos.leiloes.salvar(lid, 'Sodré 29314', None, None, 'sodre', '29314')
+    a.repos.lotes.salvar_lotes(lid, [dict(lote=1001, titulo='FORD/TERRITORY TIT', ano='2021/2022', ref='2832173', status='ABERTO', valor=0)])
+    a.analise.gravar(lid, 1001, {'fipe': 113882, 'nota': 5}, origem='manual')
+    r = a.ponte.receber('sodre', '29314', XML.replace('<item nu_lote="0003"', '<item nu_lote="0139" lote_id="2832173"></item>\n  <item nu_lote="0003"', 1))
+    assert r['lote'] == 139 and a.repos.lotes.lote(lid, 1001) is None
+    assert a.repos.lotes.lote(lid, 139)['ref'] == '2832173' and a.analise.ler(lid, 139)['nota'] == 5      # a análise foi junto

@@ -3,7 +3,7 @@ Mesmas regras da planilha v8 (categorias do build_v10.py e nota/opinião do opin
 A leitura do HTML da ficha é de cada leiloeiro (infra/freitas.py); aqui só entra o texto já separado."""
 import re
 
-GRAVE = r'BIELA|QUEIMANDO|CABECOTE|CABEÇOTE|AGUA NO CARTER|ÁGUA NO CÁRTER|MOTOR PARCIALMENTE DESMONTADO|PEÇAS DO MOTOR|ALAGAMENTO|MISTURANDO ÓLEO|MOTOR DANIFICADO|BATENDO VALVULAS|MOTOR FALTANDO|SEM MOTOR'
+GRAVE = r'BIELA|QUEIMANDO|CABECOTE|CABEÇOTE|AGUA NO CARTER|ÁGUA NO CÁRTER|MOTOR PARCIALMENTE DESMONTADO|PEÇAS DO MOTOR|ALAGAMENTO|MISTURANDO ÓLEO|MOTOR DANIFICADO|BATENDO VALVULAS|MOTOR FALTANDO|SEM MOTOR|MOTOR:\s*DANIFICADO|MOTOR:\s*DEPENADO|MOTOR:\s*PARCIAL|INC[ÊE]NDIO|ENCHENTE|MOTOR DESMONTADO'
 ESTR = r'DANOS ESTRUTURAIS|DANOS E REPAROS ESTRUTURAIS|LONGARINA|AMASSADO'
 MEC = r'ARREFECIMENTO|CORREIA|ARRANQUE|ELÉTRICA|HIDRAULICO|HIDRÁULICO|ESCAPAMENTO|AIR BAG|AIRBAG|ALAVANCA DO CÂMBIO|BLINDADO, SEM GARANTIA|MOTOR NÃO ORIGINAL|INJEÇÃO|GRANIZO|FERRUGEM|ENFERRUJADO'
 LEVE = r'PARA.?BRISA|SEM CHAVE|ESTEPE|SELO|ETIQ|KIT G|CADASTRAMENTO|AR CONDICIONADO|ALTERAÇÃO NO DOCUMENTO|IPVA, DPVAT'
@@ -33,7 +33,10 @@ def documento(obs):
     doc = opiniao.doc_prazo(obs)
     u = (obs or '').upper()
     probs = [x for x, rx in (('sinistro', r'SINISTRO'), ('remarcação de chassi', r'REMARCA'), ('débitos', r'D[ÉE]BITO'),
-                             ('restrição', r'RESTRI[ÇC][ÃA]O'), ('alteração no documento', r'ALTERAÇÃO NO DOCUMENTO')) if re.search(rx, u)]
+                             ('restrição', r'RESTRI[ÇC][ÃA]O'), ('alteração no documento', r'ALTERAÇÃO NO DOCUMENTO'),
+                             ('roubo/furto recuperado', r'ROUBO|FURTO'), ('cor diferente do documento', r'COR DO VE[IÍ]CULO DIVER'),
+                             ('motor diferente do documento', r'MOTOR INSTALADO N[ÃA]O PERTENCE|MOTOR N[ÃA]O ORIGINAL'),
+                             ('kit GNV sem certificado', r'GNV SEM CERTIFICADO')) if re.search(rx, u)]
     return ', '.join(([] if doc == 'Normal' else [doc]) + probs) or 'Normal'
 
 def nota_opiniao(ficha, carro, ano, fipe=None, olx=None, olx_n=0):

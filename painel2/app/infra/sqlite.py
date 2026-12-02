@@ -103,6 +103,20 @@ class Lotes:
                       (leilao, l['lote'], l['titulo'], l['ano'], l['status'], l['valor'], int(l.get('tem_lance', 0)), l.get('lance_ts'), agora, l.get('ref')))
         c.execute('COMMIT')
 
+    def por_ref(self, leilao):
+        """{ref no site: nº do lote} (Sodré: o lote é conhecido pelo código antes de ganhar número)."""
+        return {r['ref']: r['lote'] for r in self.b.con().execute('SELECT ref, lote FROM lotes WHERE leilao=? AND ref IS NOT NULL', (leilao,))}
+
+    def renumerar(self, leilao, de, para):
+        """troca o nº provisório pelo número real (lote, análise e lances juntos). Não mexe se o número novo já existe."""
+        c = self.b.con()
+        if c.execute('SELECT 1 FROM lotes WHERE leilao=? AND lote=?', (leilao, para)).fetchone(): return False
+        c.execute('BEGIN')
+        for tabela in ('lotes', 'analise_lote', 'lances'):
+            c.execute(f'UPDATE {tabela} SET lote=? WHERE leilao=? AND lote=?', (para, leilao, de))
+        c.execute('COMMIT')
+        return True
+
     def situacao(self, leilao, lote, status):
         self.b.con().execute('UPDATE lotes SET status=?, atualizado=? WHERE leilao=? AND lote=?', (status, time.time(), leilao, lote))
 

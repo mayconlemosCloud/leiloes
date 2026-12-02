@@ -61,7 +61,8 @@ def titulo_padrao(descricao):
     """'NISSAN FRONTIER LE 25 X4 11/11' -> ('NISSAN/FRONTIER LE 25 X4', '2011/2011') (mesmo formato da Freitas)."""
     d = re.sub(r'\s+', ' ', descricao or '').strip().upper()
     m = re.search(r'\s(\d{2})/(\d{2})\s*$', d)
-    ano = f'20{m.group(1)}/20{m.group(2)}' if m else ''
+    seculo = lambda a: ('19' if int(a) > 40 else '20') + a                 # 95 -> 1995 · 22 -> 2022
+    ano = f'{seculo(m.group(1))}/{seculo(m.group(2))}' if m else ''
     if m: d = d[:m.start()].strip()
     if '/' in d.split(' ')[0] or ' ' not in d: return d, ano
     marca, resto = d.split(' ', 1)
@@ -175,6 +176,17 @@ class Sodre:
             out[int(x['n'])] = dict(lote=int(x['n']), titulo=tit, ano=x['y'], ref=str(x['lid']), status='ABERTO', valor=x.get('v') or 0,
                                     tem_lance=bool(x.get('lb')), km=x.get('km'), taxa=(x.get('dep') or 0) + (x.get('log') or 0) or None)
         return out
+
+    def numeros(self, cod):
+        """{lote_id: nº do lote} que o telão informou (lote_list)."""
+        return {str(v): k for k, v in self._carregar(cod)['ids'].items() if v}
+
+    def renumerar(self, cod, de, para):
+        with self._trava:
+            m = self._carregar(cod)
+            for k in ('lotes', 'fichas'):
+                if de in m[k]: m[k][para] = dict(m[k].pop(de), **({'lote': para} if k == 'lotes' else {}))
+            self._salvar(cod, m)
 
     # ---------- porta Leiloeiro ----------
     @staticmethod
