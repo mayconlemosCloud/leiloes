@@ -160,3 +160,13 @@ def test_fipe_detalhe_traz_codigo_e_mes_para_conferir(app, lotes8204, monkeypatc
     monkeypatch.setattr(app.fipe, 'detalhe', detalhe)
     d = rotas.fipe_detalhe(app, {'leilao': '8204', 'lote': str(r['lote'])}, b'')['detalhe']
     assert pedido['modelo'] == r['modelo_fipe'] and re.fullmatch(r'\d{6}-\d', d['codigo'])
+
+
+def test_atualizar_fipe_refaz_valor_e_lances_com_tabela_nova(app, lotes8204, monkeypatch):
+    a = next(x for x in app.analise.ler(8204) if x.get('modelo_fipe') and x.get('fipe'))
+    antes = a['lance_maximo']
+    monkeypatch.setattr(app.fipe, 'detalhe', lambda t, ano, modelo, veiculo='carro':
+                        dict(codigo='1', mes='dezembro de 2026', modelo=modelo, valor=(a['fipe'] + 1000) if modelo == a['modelo_fipe'] else None) if modelo == a['modelo_fipe'] else None)
+    c = app.importar.atualizar_fipe(8204, log=lambda *x: None)
+    depois = app.analise.ler(8204, a['lote'])
+    assert c['mudou'] == 1 and depois['fipe'] == a['fipe'] + 1000 and depois['lance_maximo'] > antes and depois['origem'] == a['origem']

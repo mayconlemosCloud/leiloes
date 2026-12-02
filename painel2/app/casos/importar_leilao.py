@@ -83,6 +83,21 @@ class ImportarLeilao:
         if conf is False: cont['nao_confere'] += 1
         self.servico.gravar_importacao(lid, n, 'fipe' if dados else 'sem', veic, dados, conf, av)
 
+    def atualizar_fipe(self, lid, log=print):
+        """tabela FIPE de um mês novo: refaz o valor FIPE (e os lances que saem dele) de cada lote do leilão, mesma versão.
+        -> {'mudou','igual','sem'}."""
+        lid, cont = int(lid), dict(mudou=0, igual=0, sem=0)
+        for a in self.servico.ler(lid):
+            if not a.get('fipe') or not a.get('modelo_fipe') or not hasattr(self.fipe, 'detalhe'): continue
+            l = self.lotes.lote(lid, a['lote'])
+            d = l and self.fipe.detalhe(l['titulo'], l['ano'], a['modelo_fipe'], veiculo=tipo_veiculo(l['titulo']))
+            if not d: cont['sem'] += 1; continue
+            if abs(d['valor'] - a['fipe']) < 1: cont['igual'] += 1; continue
+            self.servico.gravar(lid, a['lote'], {'fipe': d['valor']}, origem=a.get('origem') or 'fipe', autor=a.get('autor'), aviso=a.get('aviso'))
+            cont['mudou'] += 1
+            log(f"  lote {a['lote']}: {a['modelo_fipe']} R$ {a['fipe']:,.0f} -> R$ {d['valor']:,.0f} ({d['mes']})")
+        return cont
+
     def importar_lote(self, lid, l):
         """um lote que acabou de aparecer (Sodré: os lotes chegam pela ponte do Chrome, um por vez).
         Só grava a análise inicial se o lote ainda não tem nenhuma — nunca apaga a análise feita."""

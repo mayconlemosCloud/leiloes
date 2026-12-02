@@ -17,7 +17,18 @@ def save():
     json.dump(cache, open(CF + '.tmp', 'w', encoding='utf-8'), ensure_ascii=False); os.replace(CF + '.tmp', CF)
 def norm(s): return unicodedata.normalize('NFKD', s).encode('ascii', 'ignore').decode().upper()
 
-REF = 339
+def ref_atual():
+    """código da tabela FIPE mais nova (muda todo mês). FIPE_REF fixa um mês; OFFLINE usa a de novembro/2026 (a do cache dos testes)."""
+    if os.environ.get('FIPE_REF'): return int(os.environ['FIPE_REF'])
+    if os.environ.get('OFFLINE'): return 339
+    try:
+        req = urllib.request.Request('https://veiculos.fipe.org.br/api/veiculos/ConsultarTabelaDeReferencia', data=b'',
+                                     headers={'User-Agent': 'Mozilla/5.0', 'Referer': 'https://veiculos.fipe.org.br/'})
+        t = json.load(urllib.request.urlopen(req, timeout=20))
+        return max(int(x['Codigo']) for x in t)
+    except Exception:
+        return 339
+REF = ref_atual()
 marcas = {norm(m['Label']): int(m['Value']) for m in post('ConsultarMarcas', {'codigoTabelaReferencia': REF, 'codigoTipoVeiculo': 1})}
 BR = {'CHEV': 'GM - CHEVROLET', 'CHEVROLET': 'GM - CHEVROLET', 'GM': 'GM - CHEVROLET', 'VW': 'VW - VOLKSWAGEN', 'FIAT': 'FIAT', 'FORD': 'FORD', 'RENAULT': 'RENAULT',
       'HYUNDAI': 'HYUNDAI', 'NISSAN': 'NISSAN', 'TOYOTA': 'TOYOTA', 'JEEP': 'JEEP', 'CITROEN': 'CITROEN', 'PEUGEOT': 'PEUGEOT', 'HONDA': 'HONDA',
@@ -83,7 +94,7 @@ def match(tit, year):
     sc, mc, lab, comb, ys = best
     z = [y['Value'] for y in ys if y['Value'].startswith('32000-')]
     res = dict(bc=bc, mc=mc, modelo=lab, score=round(sc, 2),
-               now=price(bc, mc, year, 339, comb))
+               now=price(bc, mc, year, REF, comb))
     return res
 
 if __name__ == '__main__':
