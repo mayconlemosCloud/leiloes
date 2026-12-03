@@ -170,3 +170,13 @@ def test_atualizar_fipe_refaz_valor_e_lances_com_tabela_nova(app, lotes8204, mon
     c = app.importar.atualizar_fipe(8204, log=lambda *x: None)
     depois = app.analise.ler(8204, a['lote'])
     assert c['mudou'] == 1 and depois['fipe'] == a['fipe'] + 1000 and depois['lance_maximo'] > antes and depois['origem'] == a['origem']
+
+
+def test_favoritos_marca_desmarca_e_aparece_na_tabela(app, lotes8204):
+    from app.http import rotas
+    n = app.analise.tabela(8204)[0]['lote']
+    assert rotas.favorito(app, {'leilao': '8204', 'lote': str(n), 'sim': '1'}, None)['favorito'] is True
+    t = rotas.analise_tabela(app, {'leilao': '8204'}, None)['lotes']
+    assert [l['lote'] for l in t if l['favorito']] == [n]
+    assert rotas.favorito(app, {'leilao': '8204', 'lote': str(n), 'sim': '0'}, None)['favorito'] is False
+    assert 'erro' in rotas.favorito(app, {'leilao': '8204', 'lote': '99999', 'sim': '1'}, None)

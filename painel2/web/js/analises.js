@@ -12,6 +12,7 @@ const passou = r => r.encerrado;
 
 // ---------- colunas: poucas por padrão, o resto em "mais colunas" ----------
 const COLS = [
+  { k: 'favorito', t: '★', cel: r => estrela(r) },
   { k: 'acao', t: '', cel: r => acao(r) },
   { k: 'lote', t: 'Lote', n: 1, cel: r => r.lote >= 1000 ? '<span class="mut" title="o leiloeiro ainda não numerou este lote">s/ nº</span>' : `<b>${r.lote}</b>` },
   { k: 'carro', t: 'Carro', cel: r => `<div class="carro"><b>${esc(r.carro || r.titulo)}</b><div class="sub">${esc(r.titulo)} · ${esc(r.ano_site || '')}</div></div>` },
@@ -30,6 +31,14 @@ const COLS = [
   { k: 'documento', t: 'Documento', extra: 1, cel: r => `<div class="txt">${esc(r.documento || '')}</div>` },
   { k: 'origem', t: 'Quem analisou', extra: 1, cel: r => `<span class="mut">${ORIGEM[r.origem] || r.origem}</span>` },
 ];
+
+const estrela = r => `<button class="estrela ${r.favorito ? 'on' : ''}" data-fav="${r.lote}" title="${r.favorito ? 'Tirar dos favoritos' : 'Pôr nos favoritos'}">${r.favorito ? '★' : '☆'}</button>`;
+async function marcarFavorito(n) {
+  const r = dados.find(x => x.lote === n); if (!r) return;
+  const res = await api(`/api/favorito?leilao=${lid}&lote=${n}&sim=${r.favorito ? 0 : 1}`);
+  if (res.erro) { toast('⚠ ' + esc(res.erro)); return; }
+  r.favorito = res.favorito; desenhar(); if (aberto === n) abrir(n);
+}
 
 function situacao(r) {
   const st = (r.status || '').toLowerCase();
@@ -91,17 +100,21 @@ async function carregar() {
 function desenhar() {
   const visiveis = COLS.filter(c => mais || !c.extra);
   const n = fn => dados.filter(fn).length;
-  const kpis = [['', 'Todos', dados.length], ['alerta', 'Para conferir', n(r => r.alertas.length && !passou(r))], ['falta', 'Sem análise completa', n(r => !completa(r))],
+  const kpis = [['', 'Todos', dados.length], ['fav', '★ Favoritos', n(r => r.favorito)], ['alerta', 'Para conferir', n(r => r.alertas.length && !passou(r))], ['falta', 'Sem análise completa', n(r => !completa(r))],
     ['auto', 'Por regras', n(r => r.origem === 'auto')], ['planilha', 'Planilha', n(r => r.origem === 'planilha')], ['ia', 'IA', n(r => r.origem === 'ia')],
     ['manual', 'Corrigidas', n(r => r.origem === 'manual')], ['abertos', 'Ainda abertos', n(r => !passou(r))]];
   $('#kpis').innerHTML = kpis.map(([k, t, v]) => `<button class="chip ${filtro === k ? 'on' : ''}" data-k="${k}">${t} <b>${v}</b></button>`).join('');
   const busca = $('#fBusca').value.trim().toLowerCase();
-  const pass = { alerta: r => r.alertas.length && !passou(r), falta: r => !completa(r), abertos: r => !passou(r) }[filtro] || (filtro ? r => r.origem === filtro : () => true);
+  const pass = { fav: r => r.favorito, alerta: r => r.alertas.length && !passou(r), falta: r => !completa(r), abertos: r => !passou(r) }[filtro] || (filtro ? r => r.origem === filtro : () => true);
   let ls = dados.filter(r => pass(r) && (!$('#fCarros').checked || r.veiculo === 'carro') && (!busca || ((r.carro || '') + ' ' + r.titulo).toLowerCase().includes(busca)));
   ls.sort((a, b) => { const x = a[ordem.c] ?? -1e12, y = b[ordem.c] ?? -1e12; return (x > y ? 1 : x < y ? -1 : a.lote - b.lote) * ordem.d; });
   $('#th').innerHTML = `<tr>${visiveis.map(c => `<th data-o="${c.k}" class="${c.n ? 'n' : ''}">${c.t}${ordem.c === c.k ? (ordem.d > 0 ? ' ↑' : ' ↓') : ''}</th>`).join('')}</tr>`;
-  $('#tb').innerHTML = ls.map(r => `<tr data-l="${r.lote}" class="${passou(r) ? 'passado' : ''}">${visiveis.map(c => `<td class="${c.n ? 'n' : ''}">${c.cel(r)}</td>`).join('')}</tr>`).join('')
-    || `<tr><td colspan="${visiveis.length}" class="mut" style="padding:20px">Nenhum lote com esse filtro.</td></tr>`;
+  const linha = (r, fav) => `<tr data-l="${r.lote}" class="${passou(r) ? 'passado' : ''}${fav ? ' linha-fav' : ''}">${visiveis.map(c => `<td class="${c.n ? 'n' : ''}">${c.cel(r)}</td>`).join('')}</tr>`;
+  // favoritos agrupados no topo (continuam também na lista normal, abaixo)
+  const favs = filtro === 'fav' ? [] : ls.filter(r => r.favorito);
+  const grupo = (t, q) => `<tr class="grupo"><td colspan="${visiveis.length}">${t} <span class="mut2">${q}</span></td></tr>`;
+  $('#tb').innerHTML = (favs.length ? grupo('★ Favoritos', favs.length + ' lote(s)') + favs.map(r => linha(r, true)).join('') + grupo('Todos os lotes', ls.length) : '')
+    + (ls.map(r => linha(r)).join('') || `<tr><td colspan="${visiveis.length}" class="mut" style="padding:20px">Nenhum lote com esse filtro.</td></tr>`);
   $('#maisCol').textContent = mais ? 'Menos colunas' : 'Mais colunas';
 }
 
@@ -126,7 +139,7 @@ function abrir(n) {
   $('#gaveta').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center">
       <span class="xpeq mut">Análise: ${ORIGEM[r.origem] || r.origem}${r.autor ? ' · ' + esc(r.autor) : ''}${r.atualizado ? ' · ' + new Date(r.atualizado * 1000).toLocaleString('pt-BR') : ''}</span>
       <button class="btn btn-fant btn-p" id="fechar">Fechar ✕</button></div>
-    <h2 style="margin-top:6px">${r.lote >= 1000 ? 'Lote sem número ainda' : 'Lote ' + r.lote} · ${esc(r.carro || r.titulo)}</h2>
+    <h2 style="margin-top:6px">${estrela(r)} ${r.lote >= 1000 ? 'Lote sem número ainda' : 'Lote ' + r.lote} · ${esc(r.carro || r.titulo)}</h2>
     <div class="peq mut">No site: ${esc(r.titulo)} · ${esc(r.ano_site || '')} · ${esc((r.status || '').toLowerCase())} ·
       <a href="${esc(r.link)}" target="_blank" rel="noopener">ficha no site ↗</a></div>
     ${parecerHtml(r)}
@@ -223,6 +236,7 @@ async function analisar(n) {
 
 // ---------- eventos ----------
 document.addEventListener('click', e => {
+  const fv = e.target.closest('[data-fav]'); if (fv) { e.stopPropagation(); marcarFavorito(+fv.dataset.fav); return; }
   const b = e.target.closest('[data-ia]'); if (b) { e.stopPropagation(); analisar(+b.dataset.ia); return; }
   if (e.target.closest('#tentarFalhas')) { api('/api/ia/falhas?leilao=' + lid).then(f => { toast(`Tentando de novo ${f.total} lote(s), um por vez.`); carregar(); }); return; }
   const tr = e.target.closest('#tb tr[data-l]'); if (tr) { abrir(+tr.dataset.l); return; }

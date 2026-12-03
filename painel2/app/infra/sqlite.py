@@ -27,6 +27,8 @@ CREATE TABLE IF NOT EXISTS planilhas (               -- planilha de análise car
 CREATE TABLE IF NOT EXISTS mercado (               -- preço nos anúncios (OLX), lido pela ponte do Chrome
   leilao INTEGER, lote INTEGER, tipo TEXT, mediana REAL, n INTEGER, exemplo TEXT, link TEXT, busca TEXT, quando REAL,
   PRIMARY KEY (leilao, lote, tipo));
+CREATE TABLE IF NOT EXISTS favoritos (             -- lotes que o usuário marcou com estrela
+  leilao INTEGER, lote INTEGER, quando REAL, PRIMARY KEY (leilao, lote));
 CREATE TABLE IF NOT EXISTS falas (
   id INTEGER PRIMARY KEY, video TEXT, ts REAL, txt TEXT, lote INTEGER, valor REAL, UNIQUE (video, ts));
 """ + _ANALISE
@@ -115,7 +117,7 @@ class Lotes:
         c = self.b.con()
         if c.execute('SELECT 1 FROM lotes WHERE leilao=? AND lote=?', (leilao, para)).fetchone(): return False
         c.execute('BEGIN')
-        for tabela in ('lotes', 'analise_lote', 'lances', 'mercado'):
+        for tabela in ('lotes', 'analise_lote', 'lances', 'mercado', 'favoritos'):
             c.execute(f'UPDATE {tabela} SET lote=? WHERE leilao=? AND lote=?', (para, leilao, de))
         c.execute('COMMIT')
         return True
@@ -247,6 +249,18 @@ class Mercado:
         self.b.con().execute('UPDATE mercado SET lote=? WHERE leilao=? AND lote=?', (para, leilao, de))
 
 
+class Favoritos:
+    def __init__(self, b: Banco): self.b = b
+
+    def do_leilao(self, leilao):
+        return {r['lote'] for r in self.b.todos('SELECT lote FROM favoritos WHERE leilao=?', (leilao,))}
+
+    def marcar(self, leilao, lote, sim=True):
+        if sim: self.b.con().execute('INSERT OR IGNORE INTO favoritos VALUES (?,?,?)', (leilao, lote, time.time()))
+        else: self.b.con().execute('DELETE FROM favoritos WHERE leilao=? AND lote=?', (leilao, lote))
+        return sim
+
+
 class Repositorios:
     """todos os repositórios sobre o mesmo arquivo."""
     def __init__(self, arquivo):
@@ -254,3 +268,4 @@ class Repositorios:
         self.leiloes, self.lotes, self.analises = Leiloes(self.banco), Lotes(self.banco), Analises(self.banco)
         self.leituras, self.falas, self.planilhas = Leituras(self.banco), Falas(self.banco), Planilhas(self.banco)
         self.mercado = Mercado(self.banco)
+        self.favoritos = Favoritos(self.banco)

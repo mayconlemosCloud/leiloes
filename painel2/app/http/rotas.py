@@ -124,12 +124,21 @@ def analise_tabela(app, q, corpo):
     lotes = app.analise.tabela(lid)
     merc = app.mercado.do_leilao(lid)
     ped = app.mercado.situacao(lid)
+    fav = app.repos.favoritos.do_leilao(lid)
     for l in lotes:
+        l['favorito'] = l['lote'] in fav
         l['link'] = site.link_lote(cod, l['lote'], l.get('ref')); l['mercado'] = dict(merc.get(l['lote'], {}))
         if l['lote'] in ped: l['mercado']['ia'] = ped[l['lote']]
         if l.get('origem') != 'sem': l['parecer'] = parecer(l)
     return dict(leilao=lid, lotes=lotes, andamento=andamento, fila=fila, ia=dict(app.analisar.config),
                 importando=app.importar.andamento.get(lid), leiloeiro=site.titulo)
+
+def favorito(app, q, corpo):
+    """marca/desmarca um lote como favorito: ?leilao=&lote=&sim=1|0 (sem 'sim': só lê)."""
+    lid, n = _int(q, 'leilao'), _int(q, 'lote')
+    if not app.repos.lotes.lote(lid, n): return dict(erro='lote não existe neste leilão')
+    if q.get('sim') in ('0', '1'): app.repos.favoritos.marcar(lid, n, q['sim'] == '1')
+    return dict(leilao=lid, lote=n, favorito=n in app.repos.favoritos.do_leilao(lid))
 
 def analise_campos(app, q, corpo):
     return dict(campos={k: dict(coluna=v[0], tipo=v[1], explicacao=v[2]) for k, v in regra.CAMPOS.items()},
@@ -230,7 +239,7 @@ GET = {
     '/api/video/abrir': video_abrir,
     '/api/painel': painel, '/api/cena': cena, '/api/fala': fala,
     '/api/analise': analise_ler, '/api/analise/tabela': analise_tabela, '/api/analise/campos': analise_campos,
-    '/api/lote_info': lote_info, '/api/fipe/opcoes': fipe_opcoes, '/api/fipe/detalhe': fipe_detalhe,
+    '/api/lote_info': lote_info, '/api/fipe/opcoes': fipe_opcoes, '/api/fipe/detalhe': fipe_detalhe, '/api/favorito': favorito,
     '/api/ia/config': ia_config, '/api/ia': ia_pedir, '/api/ia/todos': ia_todos, '/api/ia/falhas': ia_falhas,
     '/api/planilha_modelo': planilha_modelo, '/api/mercado/ia': mercado_ia,
 }

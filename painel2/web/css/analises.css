@@ -43,3 +43,8 @@ td.txt { max-width: 240px; color: var(--txt-2); font-size: var(--t-xs); }
 .parecer li.r-alto::before { content: '●'; color: var(--passou); font-size: .8em; top: 2px; }
 .parecer li small { display: block; color: var(--txt-2); }
 .parecer h5 { margin: 10px 0 4px; font-size: var(--t-s); text-transform: uppercase; letter-spacing: .04em; color: var(--txt-2); }
+/* favoritos */
+.estrela { background: none; border: 0; cursor: pointer; font-size: 1.2em; line-height: 1; color: var(--txt-2); padding: 2px 4px; }
+.estrela.on { color: var(--apertado); }
+tr.grupo td { background: var(--linha); font-weight: 600; padding: 6px 10px; font-size: var(--t-s); }
+tr.linha-fav td { background: color-mix(in srgb, var(--apertado) 8%, transparent); }
