@@ -129,6 +129,7 @@ function abrir(n) {
     <h2 style="margin-top:6px">${r.lote >= 1000 ? 'Lote sem número ainda' : 'Lote ' + r.lote} · ${esc(r.carro || r.titulo)}</h2>
     <div class="peq mut">No site: ${esc(r.titulo)} · ${esc(r.ano_site || '')} · ${esc((r.status || '').toLowerCase())} ·
       <a href="${esc(r.link)}" target="_blank" rel="noopener">ficha no site ↗</a></div>
+    ${parecerHtml(r)}
     ${r.alertas.length ? `<h4 class="titulo-secao">Para conferir</h4><ul class="atencao">${r.alertas.map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}
     <div class="card-acoes" style="margin-top:14px"><button class="btn btn-pri btn-p" id="deNovo" ${st && st.estado === 'gerando' ? 'disabled' : ''}>${completa(r) ? 'Analisar de novo' : 'Analisar agora'}</button>
       <span class="xpeq mut2" style="align-self:center">lê a ficha e a FIPE e grava etapa por etapa${$('#usarIA').checked ? ' (com IA)' : ' (só regras, grátis)'}</span></div>
@@ -182,6 +183,15 @@ function abrir(n) {
     if (ap.dataset.certeza !== '1') { ap.dataset.certeza = '1'; ap.textContent = 'Clique de novo para apagar'; return; }
     await api(`/api/analise?leilao=${lid}&lote=${n}`, { method: 'DELETE' }); toast(`Análise do lote ${n} apagada (o lote continua no leilão).`); carregar();
   };
+}
+// parecer detalhado (regra pura do servidor): veredito + defeitos, documento, mercado, conta e visita
+function parecerHtml(r) {
+  const p = r.parecer; if (!p) return '';
+  const RISCO = { baixo: 'risco baixo', medio: 'risco médio', alto: 'risco alto' };
+  const item = i => `<li class="${i.risco ? 'r-' + i.risco : ''}" title="${i.risco ? RISCO[i.risco] : ''}">${esc(i.txt)}${i.extra ? `<small>${esc(i.extra)}</small>` : ''}</li>`;
+  return `<div class="veredito ${esc(p.veredito.tom)}"><b>${esc(p.veredito.titulo)}${r.nota != null ? ` · nota ${r.nota}` : ''}</b><span class="peq">${esc(p.veredito.texto)}</span></div>
+    <div class="parecer">${p.secoes.map(s => `<h5>${esc(s.titulo)}</h5><ul>${s.itens.map(item).join('')}</ul>`).join('')}
+      <p class="xpeq mut2" style="margin-top:6px">● verde = risco baixo · amarelo = médio · vermelho = alto. ${esc(p.aviso)}</p></div>`;
 }
 // resultado oficial da FIPE (código e mês da tabela) com links para conferir no site
 async function mostrarFipe(n) {

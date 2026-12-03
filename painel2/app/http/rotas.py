@@ -5,6 +5,7 @@ ou uma Resposta (arquivo/binário).
 import json, time
 from ..dominio import analise as regra
 from ..dominio.analise import Invalido
+from ..dominio.parecer import parecer
 from ..dominio.veiculo import tipo_veiculo
 
 
@@ -126,6 +127,7 @@ def analise_tabela(app, q, corpo):
     for l in lotes:
         l['link'] = site.link_lote(cod, l['lote'], l.get('ref')); l['mercado'] = dict(merc.get(l['lote'], {}))
         if l['lote'] in ped: l['mercado']['ia'] = ped[l['lote']]
+        if l.get('origem') != 'sem': l['parecer'] = parecer(l)
     return dict(leilao=lid, lotes=lotes, andamento=andamento, fila=fila, ia=dict(app.analisar.config),
                 importando=app.importar.andamento.get(lid), leiloeiro=site.titulo)
 

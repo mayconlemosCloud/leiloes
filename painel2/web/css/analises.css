@@ -31,3 +31,15 @@ td.txt { max-width: 240px; color: var(--txt-2); font-size: var(--t-xs); }
 .progresso { display: inline-flex; align-items: center; gap: 8px; }
 .progresso .barra { display: inline-block; width: 120px; height: 6px; border-radius: 3px; background: var(--linha); overflow: hidden; }
 .progresso .barra i { display: block; height: 100%; background: var(--dest); transition: width .4s; }
+/* parecer detalhado (ficha do lote) */
+.veredito { border-left: 4px solid var(--apertado); padding: 8px 12px; margin-top: 12px; background: var(--linha); border-radius: 6px; }
+.veredito.bom { border-color: var(--otimo); } .veredito.ruim { border-color: var(--passou); }
+.veredito b { display: block; font-size: 1.05em; margin-bottom: 2px; }
+.parecer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: var(--t-s); }
+.parecer li { padding-left: 16px; position: relative; }
+.parecer li::before { content: '•'; position: absolute; left: 3px; color: var(--txt-2); }
+.parecer li.r-baixo::before { content: '●'; color: var(--otimo); font-size: .8em; top: 2px; }
+.parecer li.r-medio::before { content: '●'; color: var(--apertado); font-size: .8em; top: 2px; }
+.parecer li.r-alto::before { content: '●'; color: var(--passou); font-size: .8em; top: 2px; }
+.parecer li small { display: block; color: var(--txt-2); }
+.parecer h5 { margin: 10px 0 4px; font-size: var(--t-s); text-transform: uppercase; letter-spacing: .04em; color: var(--txt-2); }

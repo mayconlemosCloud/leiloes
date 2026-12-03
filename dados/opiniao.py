@@ -57,15 +57,16 @@ LEVE_TXT = [(r'PARA.?BRISA', 'para-brisa danificado'), (r'SEM CHAVE', 'sem chave
             (r'CADASTRAMENTO', 'nº do motor precisa ser cadastrado'),
             (r'AR CONDICIONADO', 'ar-condicionado com defeito'), (r'IPVA, DPVAT', 'IPVA/licenciamento 2026 por sua conta'),
             (r'ALTERAÇÃO NO DOCUMENTO', 'tem alteração no documento (CSV)')]
-MEC_TXT = [(r'ARREFECIMENTO', 'sistema de arrefecimento danificado'), (r'CORREIA', 'correia dentada danificada (não dê partida antes de trocar)'),
+MEC_TXT = [(r'C[AÂ]MBIO:?[^A-Z]*(AUTOM[AÁ]TICO[^A-Z]*)?DANIFICAD', 'câmbio danificado (R$ 2 a 15 mil)'), (r'ARREFECIMENTO', 'sistema de arrefecimento danificado'), (r'CORREIA', 'correia dentada danificada (não dê partida antes de trocar)'),
            (r'ARRANQUE', 'motor de arranque danificado'), (r'ELÉTRICA', 'parte elétrica com luzes de falha no painel'),
            (r'HIDRAULICO', 'direção hidráulica danificada'), (r'ESCAPAMENTO', 'escapamento danificado'), (r'AIR BAG', 'airbags avariados (repor é caro)'),
            (r'ALAVANCA', 'alavanca do câmbio danificada'), (r'BLINDADO, SEM', 'blindado SEM certificado de blindagem'), (r'MOTOR NÃO ORIGINAL', 'motor não é o original'),
            (r'GRANIZO', 'lataria marcada por granizo'), (r'INJEÇÃO', 'injeção eletrônica danificada (R$ 1 a 4 mil)'),
            (r'FERRUGEM|ENFERRUJADO', 'ferrugem no chassi (pode exigir remarcação e reparo)')]
-GRAVE_TXT = [(r'BIELA', 'motor batendo biela'), (r'QUEIMANDO', 'motor queimando óleo'), (r'CABECOTE', 'cabeçote danificado'), (r'AGUA NO CARTER', 'água no cárter'),
+GRAVE_TXT = [(r'MOTOR E C[AÂ]MBIO DANIFICAD', 'motor e câmbio danificados'), (r'BIELA', 'motor batendo biela'), (r'QUEIMANDO', 'motor queimando óleo'), (r'CABECOTE', 'cabeçote danificado'), (r'AGUA NO CARTER', 'água no cárter'),
              (r'DESMONTADO|PEÇAS DO MOTOR|FALTANDO PECAS', 'motor desmontado/faltando peças'), (r'ALAGAMENTO', 'sinais de alagamento'),
-             (r'MISTURANDO', 'óleo misturando com água'), (r'MOTOR DANIFICADO', 'motor danificado'),
+             (r'MISTURANDO', 'óleo misturando com água'), (r'MOTOR:?\s*DANIFICADO|MOTOR DANFICADO', 'motor danificado'),
+             (r'INC[ÊE]NDIO', 'veículo de incêndio'), (r'ENCHENTE', 'pegou enchente'), (r'DEPENADO|MOTOR FALTANDO|SEM MOTOR', 'motor faltando peças'),
              (r'VALVULAS', 'motor batendo válvulas')]
 
 def achar(obs, lst):
@@ -107,7 +108,7 @@ def avaliar(r, src, nome):
         partes.append('Tem DANO ESTRUTURAL declarado (longarina/painel/soleira): fica no histórico e derruba a revenda' + (('; também ' + ', '.join(d)) if d else ''))
     elif cat == 'Grave (motor)':
         d = achar(obs, GRAVE_TXT); nota -= 5
-        partes.append('PROBLEMA GRAVE: ' + ', '.join(d) + '. Conserto de motor costuma custar de R$ 5 mil a R$ 15 mil')
+        partes.append('PROBLEMA GRAVE: ' + (', '.join(d) or 'defeito de motor') + '. Conserto de motor costuma custar de R$ 5 mil a R$ 15 mil')
         if re.search(ESTR_RX, u): partes.append('e ainda tem dano estrutural')
     # VIP: procedência
     if 'SINISTRO RECUPERADO' in u:
