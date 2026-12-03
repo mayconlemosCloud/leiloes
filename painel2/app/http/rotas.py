@@ -230,6 +230,28 @@ def parecer_ia_favoritos(app, q, corpo):
     try: return app.parecer_ia.pedir_lista(lid, app.repos.favoritos.do_leilao(lid), refazer=q.get('refazer') == '1')
     except ValueError as e: raise Erro(str(e))
 
+def fotos_listar(app, q, corpo):
+    lid, n = _int(q, 'leilao'), _int(q, 'lote')
+    return dict(fotos=app.fotos.listar(lid, n))
+
+def fotos_enviar(app, q, corpo):
+    """uma foto do lote (corpo = bytes da imagem), colada/arrastada na ficha. Só JPG/PNG/WEBP até 8 MB."""
+    lid, n = _int(q, 'leilao'), _int(q, 'lote')
+    if not app.repos.lotes.lote(lid, n): raise Erro('lote não existe neste leilão')
+    try: nome = app.fotos.salvar(lid, n, corpo)
+    except ValueError as e: raise Erro(str(e))
+    return dict(nome=nome, fotos=app.fotos.listar(lid, n))
+
+def foto_ver(app, q, corpo):
+    p = app.fotos.caminho(_int(q, 'leilao'), _int(q, 'lote'), q.get('nome'))
+    if not p: return Resposta(b'', 'text/plain', status=404)
+    tipo = {'jpg': 'image/jpeg', 'png': 'image/png', 'webp': 'image/webp'}[p.rsplit('.', 1)[1]]
+    with open(p, 'rb') as f: return Resposta(f.read(), tipo)
+
+def foto_apagar(app, q, corpo):
+    lid, n = _int(q, 'leilao'), _int(q, 'lote')
+    return dict(apagada=app.fotos.apagar(lid, n, q.get('nome')), fotos=app.fotos.listar(lid, n))
+
 def ponte_olx(app, q, corpo):
     """anúncios que a página de busca da OLX mostrou (ponte no Chrome) -> preço de mercado do lote."""
     d = _json(corpo)
@@ -256,7 +278,7 @@ GET = {
     '/api/painel': painel, '/api/cena': cena, '/api/fala': fala,
     '/api/analise': analise_ler, '/api/analise/tabela': analise_tabela, '/api/analise/campos': analise_campos,
     '/api/lote_info': lote_info, '/api/fipe/opcoes': fipe_opcoes, '/api/fipe/detalhe': fipe_detalhe, '/api/favorito': favorito,
-    '/api/parecer_ia': parecer_ia_ler,
+    '/api/parecer_ia': parecer_ia_ler, '/api/fotos': fotos_listar, '/api/foto': foto_ver,
     '/api/ia/config': ia_config, '/api/ia': ia_pedir, '/api/ia/todos': ia_todos, '/api/ia/falhas': ia_falhas,
     '/api/planilha_modelo': planilha_modelo, '/api/mercado/ia': mercado_ia,
 }
@@ -271,6 +293,8 @@ ESCRITA = {
     ('POST', '/api/ponte/olx'): ponte_olx,
     ('POST', '/api/parecer_ia'): parecer_ia_pedir,
     ('POST', '/api/parecer_ia/favoritos'): parecer_ia_favoritos,
+    ('POST', '/api/fotos'): fotos_enviar,
+    ('DELETE', '/api/foto'): foto_apagar,
 }
 ERROS_DE_ENTRADA = (Erro, Invalido)
 

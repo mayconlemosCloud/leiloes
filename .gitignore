@@ -9,3 +9,4 @@ painel2/gravacoes/
 __pycache__/
 .pytest_cache/
 *.pyc
+painel2/fotos/

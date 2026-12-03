@@ -255,33 +255,72 @@ function iaHtml(n) {
   if (ped && ped.estado === 'na fila') return `<div class="ia-andando">🕒 ${esc(ped.msg)}<br><span class="xpeq mut2">Os favoritos são feitos um por vez; este entra quando chegar a vez.</span></div>`;
   if (ped && ped.estado === 'pensando') return `<div class="ia-andando">⏳ ${esc(ped.msg)}<br><span class="xpeq mut2">Pode fechar a ficha e continuar usando o painel: o resultado fica salvo aqui.</span></div>`;
   const erro = ped && ped.estado === 'erro' ? `<p class="res-erro">⚠ Não deu certo: ${esc(ped.msg)}</p>` : '';
+  const fotos = fotosHtml(n);
   const botao = rot => `<button class="btn btn-pri btn-p" id="iaPedir">${rot}</button>
     <span class="xpeq mut2" style="align-self:center">usa o seu Claude e pesquisa na internet · 2 a 5 min · tem custo</span>`;
-  if (!s) return `${erro}<p class="peq mut">A IA lê tudo deste lote (ficha, conta, FIPE, OLX) e pesquisa na internet os problemas conhecidos do modelo, o preço das peças e a revenda. Não muda o lance.</p>
+  if (!s) return `${erro}${fotos}<p class="peq mut">A IA olha as fotos que você colou, lê tudo deste lote (ficha, conta, FIPE, OLX) e pesquisa na internet os problemas do modelo, o preço das peças e a revenda. Cada ponto diz de onde saiu. Não muda o lance.</p>
     <div class="card-acoes">${botao('Fazer análise profunda')}</div>`;
   const p = s.parecer, li = (xs, f) => (xs || []).length ? `<ul>${xs.map(f).join('')}</ul>` : '';
   const link = u => urlSegura(u) ? ` <a href="${urlSegura(u)}" target="_blank" rel="noopener">fonte ↗</a>` : '';
+  const base = x => x && x.base ? `<small><span class="base">${esc(x.base)}</span>${x.trecho ? ' “' + esc(x.trecho) + '”' : ''}${link(x.fonte)}</small>` : '';
+  const txt = x => typeof x === 'string' ? esc(x) : esc(x.texto || x.titulo || '');
   return `${erro}<div class="veredito ${TOM_IA[p.veredito] || 'atencao'}"><b>${esc(p.veredito || 'Parecer')}</b><span class="peq">${esc(p.resumo || '')}</span></div>
     <div class="parecer">
       ${p.ate_onde_ir ? `<h5>Até onde ir</h5><p class="peq">${esc(p.ate_onde_ir)}</p>` : ''}
-      ${(p.pontos_fortes || []).length ? `<h5>Pontos fortes</h5>${li(p.pontos_fortes, x => `<li class="r-baixo">${esc(x)}</li>`)}` : ''}
-      ${(p.riscos || []).length ? `<h5>Riscos</h5>${li(p.riscos, x => `<li class="r-medio">${esc(x.titulo)}${x.explicacao ? ': ' + esc(x.explicacao) : ''}${x.custo ? `<small>ideia de custo: ${esc(x.custo)}</small>` : ''}</li>`)}` : ''}
+      ${(p.fotos_vistas || []).length ? `<h5>O que a IA viu nas fotos</h5>${li(p.fotos_vistas, x => `<li><b>foto ${esc(x.foto)}:</b> ${esc(x.o_que_vi)}</li>`)}` : ''}
+      ${(p.nao_deu_para_ver || []).length ? `<h5>Não deu para ver</h5>${li(p.nao_deu_para_ver, x => `<li class="r-medio">${esc(x)}</li>`)}` : ''}
+      ${(p.pontos_fortes || []).length ? `<h5>Pontos fortes</h5>${li(p.pontos_fortes, x => `<li class="r-baixo">${txt(x)}${base(x)}</li>`)}` : ''}
+      ${(p.riscos || []).length ? `<h5>Riscos</h5>${li(p.riscos, x => `<li class="r-medio">${esc(x.titulo)}${x.explicacao ? ': ' + esc(x.explicacao) : ''}${x.custo ? `<small>ideia de custo: ${esc(x.custo)}</small>` : ''}${base(x)}</li>`)}` : ''}
       ${(p.problemas_do_modelo || []).length ? `<h5>Problemas conhecidos do modelo</h5>${li(p.problemas_do_modelo, x => `<li>${esc(x.titulo)}${x.explicacao ? ': ' + esc(x.explicacao) : ''}${link(x.fonte)}</li>`)}` : ''}
       ${p.custo_reparo_estimado ? `<h5>Conserto, somando tudo</h5><p class="peq">${esc(p.custo_reparo_estimado)} <span class="mut2">(não entra no lance)</span></p>` : ''}
       ${(p.na_visita || []).length ? `<h5>Na visita</h5>${li(p.na_visita, x => `<li>${esc(x)}</li>`)}` : ''}
       ${(p.fontes || []).length ? `<h5>Fontes</h5><p class="xpeq">${p.fontes.filter(urlSegura).slice(0, 8).map(u => `<a href="${urlSegura(u)}" target="_blank" rel="noopener">${esc(host(u))}</a>`).join(' · ')}</p>` : ''}
     </div>
-    <p class="xpeq mut2">Feita em ${new Date(s.quando * 1000).toLocaleString('pt-BR')} · ${esc(s.modelo || 'IA')}</p>
-    <div class="card-acoes">${botao('Refazer')}</div>`;
+    <p class="xpeq mut2">Feita em ${new Date(s.quando * 1000).toLocaleString('pt-BR')} · ${esc(s.modelo || 'IA')} · ${p._fotos ? p._fotos + ' foto(s) vista(s)' : 'sem fotos'}</p>
+    ${fotos}<div class="card-acoes">${botao('Refazer')}</div>`;
 }
 let iaVigia = null;
 async function lerIA(n) {
-  iaCache[n] = await api(`/api/parecer_ia?leilao=${lid}&lote=${n}`);
+  const [pa, fo] = await Promise.all([api(`/api/parecer_ia?leilao=${lid}&lote=${n}`), api(`/api/fotos?leilao=${lid}&lote=${n}`)]);
+  iaCache[n] = Object.assign(pa, { fotos: fo.fotos || [] });
   if (aberto === n && $('#iaBox')) { $('#iaBox').innerHTML = iaHtml(n); const d = $('details[data-sec="ia"] .dica'); if (d) d.innerHTML = iaDica(n); ligarIA(n, true); }
   const pensando = iaCache[n].pedido && ['pensando', 'na fila'].includes(iaCache[n].pedido.estado);
   clearTimeout(iaVigia); if (pensando) iaVigia = setTimeout(() => lerIA(n), 5000);
 }
+function fotosHtml(n) {
+  const fs = (iaCache[n] || {}).fotos || [];
+  return `<div class="fotos-lote">
+    ${fs.map((f, i) => `<figure><a href="/api/foto?leilao=${lid}&lote=${n}&nome=${encodeURIComponent(f)}" target="_blank" rel="noopener"><img src="/api/foto?leilao=${lid}&lote=${n}&nome=${encodeURIComponent(f)}" alt="foto ${i + 1}"></a>
+      <figcaption>foto ${i + 1} <button class="btn-x" data-apaga-foto="${esc(f)}" title="tirar esta foto">✕</button></figcaption></figure>`).join('')}
+    <label class="soltar" id="soltarFoto" tabindex="0" title="Cole (Ctrl+V) um print, arraste ou escolha as fotos do lote">
+      <input type="file" id="arqFoto" accept="image/jpeg,image/png,image/webp" multiple hidden>
+      <b>+ fotos</b><span>cole (Ctrl+V), arraste ou clique</span></label>
+  </div>
+  <p class="xpeq mut2">O site do Sodré só mostra as fotos para quem está logado: copie da página do lote e cole aqui para a IA olhar.</p>`;
+}
+async function enviarFotos(n, arquivos) {
+  const imgs = [...arquivos].filter(f => /^image\/(jpeg|png|webp)$/.test(f.type));
+  if (!imgs.length) { toast('Só fotos JPG, PNG ou WEBP.'); return; }
+  for (const f of imgs) {
+    const r = await api(`/api/fotos?leilao=${lid}&lote=${n}`, { method: 'POST', body: f });
+    if (r.erro) { toast('⚠ ' + esc(r.erro)); return; }
+  }
+  toast(`${imgs.length} foto(s) guardada(s) no lote ${n}. Peça (ou refaça) a análise profunda para a IA olhar.`);
+  delete iaCache[n]; lerIA(n);
+}
+document.addEventListener('paste', e => {
+  if (aberto == null || !$('#iaBox') || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) return;
+  const fs = [...(e.clipboardData || {}).files || []]; if (fs.length) { e.preventDefault(); enviarFotos(aberto, fs); }
+});
 function ligarIA(n, soBotao) {
+  const z = $('#soltarFoto'), a = $('#arqFoto');
+  if (a) a.onchange = () => enviarFotos(n, a.files);
+  if (z) { z.ondragover = e => { e.preventDefault(); z.classList.add('sobre'); }; z.ondragleave = () => z.classList.remove('sobre');
+    z.ondrop = e => { e.preventDefault(); z.classList.remove('sobre'); enviarFotos(n, e.dataTransfer.files); }; }
+  document.querySelectorAll('[data-apaga-foto]').forEach(x => x.onclick = async e => {
+    e.preventDefault(); e.stopPropagation();
+    await api(`/api/foto?leilao=${lid}&lote=${n}&nome=${encodeURIComponent(x.dataset.apagaFoto)}`, { method: 'DELETE' }); delete iaCache[n]; lerIA(n);
+  });
   const b = $('#iaPedir');
   if (b) b.onclick = async () => {
     b.disabled = true; b.textContent = 'pedindo…';

@@ -58,7 +58,10 @@ class App:
         self.abrir = AbrirVideo(video, r.leiloes, self.importar, self.ao_vivo, self.fila, self.leiloeiros)
         self.acompanhar = Acompanhar(self.leiloeiros, video, r.lotes, r.leituras, self.ao_vivo)
         self.mercado = PrecoMercado(self.analise, r.lotes, r.mercado, ia)
-        self.parecer_ia = ParecerIA(self.analise, r.lotes, self.leiloeiros, r.pareceres_ia, r.mercado, ia)
+        from .infra.fotos import Fotos
+        import os
+        self.fotos = Fotos(os.path.join(os.path.dirname(banco), 'fotos') if banco else config.FOTOS)
+        self.parecer_ia = ParecerIA(self.analise, r.lotes, self.leiloeiros, r.pareceres_ia, r.mercado, ia, self.fotos)
         self.ponte = ReceberPonte(self.leiloeiros, r.leiloes, r.lotes, r.leituras, self.importar, self.acompanhar)
 
     def planilha(self):

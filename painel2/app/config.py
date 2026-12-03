@@ -4,6 +4,7 @@ import os, sys
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))          # leiloes/painel2
 DADOS = os.path.normpath(os.path.join(RAIZ, '..', 'dados'))                # regras e cache FIPE da planilha
 FONTES = os.path.join(RAIZ, 'fontes')                                       # cópias offline (lista do site, planilha)
+FOTOS = os.environ.get('LEILAO_FOTOS', os.path.join(RAIZ, 'fotos'))         # fotos que o usuário colou na ficha do lote
 WEB = os.path.join(RAIZ, 'web')                                             # páginas, CSS e JS
 BANCO = os.environ.get('LEILAO_DB', os.path.join(RAIZ, 'leilao.db'))
 PORTA = int(os.environ.get('PORT', 8766))

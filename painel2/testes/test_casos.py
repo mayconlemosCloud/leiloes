@@ -186,7 +186,7 @@ def test_parecer_ia_so_no_pedido_e_fica_salvo(app, lotes8204):
     class IAFalsa:
         nome = 'falsa'
         recebeu = None
-        def parecer_profundo(self, dados):
+        def parecer_profundo(self, dados, fotos=()):
             IAFalsa.recebeu = dados
             return {'veredito': 'Com cuidado', 'resumo': 'ok', 'riscos': [{'titulo': 'motor', 'explicacao': 'x', 'custo': 'R$ 5 mil'}]}
     app.parecer_ia.ia = IAFalsa()
@@ -205,7 +205,7 @@ def test_parecer_ia_favoritos_um_por_vez_na_ordem(app, lotes8204):
     ordem, rodando = [], []
     class IAFalsa:
         nome = 'falsa'
-        def parecer_profundo(self, dados):
+        def parecer_profundo(self, dados, fotos=()):
             rodando.append(1); assert len(rodando) == 1          # nunca dois ao mesmo tempo
             ordem.append(int(dados.split(':', 1)[0].replace('Lote ', '')))
             time.sleep(0.05); rodando.pop()
@@ -220,3 +220,27 @@ def test_parecer_ia_favoritos_um_por_vez_na_ordem(app, lotes8204):
         if not f['rodando']: break
         time.sleep(0.05)
     assert ordem == [ns[0], ns[2]] and f['feitos'] == 2 and f['erros'] == 0
+
+
+def test_fotos_do_lote_vao_para_a_ia(app, lotes8204):
+    import base64
+    png = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==')
+    from app.http import rotas
+    n = app.analise.tabela(8204)[0]['lote']
+    with pytest.raises(rotas.Erro): rotas.fotos_enviar(app, {'leilao': '8204', 'lote': str(n)}, b'nao e imagem')
+    r = rotas.fotos_enviar(app, {'leilao': '8204', 'lote': str(n)}, png)
+    assert len(r['fotos']) == 1 and rotas.foto_ver(app, {'leilao': '8204', 'lote': str(n), 'nome': r['nome']}, b'').tipo == 'image/png'
+    assert rotas.foto_ver(app, {'leilao': '8204', 'lote': str(n), 'nome': '../leilao.db'}, b'').status == 404
+    vistas = []
+    class IAFalsa:
+        nome = 'falsa'
+        def parecer_profundo(self, dados, fotos=()):
+            vistas.extend(fotos); return {'veredito': 'Evitar', 'resumo': 'sem vidro', 'fotos_vistas': [{'foto': '1', 'o_que_vi': 'sem vidro'}]}
+    app.parecer_ia.ia = IAFalsa()
+    app.parecer_ia.pedir(8204, n)
+    for _ in range(50):
+        if app.parecer_ia.ler(8204, n)['pedido']['estado'] != 'pensando': break
+        time.sleep(0.1)
+    assert len(vistas) == 1 and vistas[0].endswith('.png')
+    assert app.parecer_ia.ler(8204, n)['salvo']['parecer']['_fotos'] == 1
+    assert rotas.foto_apagar(app, {'leilao': '8204', 'lote': str(n), 'nome': r['nome']}, b'')['fotos'] == []

@@ -77,3 +77,14 @@ details.sec > summary:hover { background: var(--sup-2); border-radius: 10px; }
 .sec-corpo .parecer h5:first-child { margin-top: 2px; }
 .sub-tit { margin: 12px 0 4px; font-size: var(--t-s); text-transform: uppercase; letter-spacing: .04em; color: var(--txt-2); }
 .ia-andando { padding: 10px; border: 1px dashed var(--linha-forte); border-radius: 8px; font-size: var(--t-s); }
+/* fotos do lote (coladas pelo usuário) e base de cada ponto da IA */
+.fotos-lote { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
+.fotos-lote figure { margin: 0; width: 92px; }
+.fotos-lote img { width: 92px; height: 68px; object-fit: cover; border-radius: 6px; border: 1px solid var(--linha); display: block; }
+.fotos-lote figcaption { font-size: 11px; color: var(--txt-2); display: flex; justify-content: space-between; align-items: center; }
+.btn-x { background: none; border: 0; color: var(--txt-3); cursor: pointer; font-size: 11px; padding: 0 2px; }
+.btn-x:hover { color: var(--passou); }
+.soltar { width: 92px; height: 68px; border: 1px dashed var(--linha-forte); border-radius: 6px; display: grid; place-content: center; text-align: center; cursor: pointer; gap: 2px; }
+.soltar span { font-size: 10px; color: var(--txt-3); line-height: 1.2; padding: 0 4px; }
+.soltar.sobre, .soltar:hover { border-color: var(--dest); background: var(--dest-sup); }
+.parecer .base { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; padding: 0 5px; border-radius: 4px; background: var(--sup-3); color: var(--txt-2); margin-right: 4px; }

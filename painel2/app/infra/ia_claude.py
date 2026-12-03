@@ -67,31 +67,43 @@ Não invente anúncios. Responda SÓ com JSON:
 (até 20 anúncios)."""
 
 
-PROMPT_PARECER = """Você é um especialista em compra de carros em leilão no Brasil e vai dar um PARECER PROFUNDO sobre UM lote.
-O comprador mora no RJ, quer o carro para uso próprio ou revenda, e decide sozinho: seja direto, honesto e prático.
+PROMPT_PARECER = """Você é um especialista em compra de carros em leilão no Brasil e vai dar um PARECER PROFUNDO sobre UM lote específico.
+O comprador mora no RJ e decide sozinho. Seja direto, honesto e CONCRETO sobre ESTE carro — nada de texto genérico que serviria para qualquer carro.
 Responda em português do Brasil, frases simples.
 
 REGRAS FIXAS (não mude): o limite de lance já foi calculado pelo sistema (abaixo). NÃO recalcule lance.
 Total pago = lance + 5% de comissão + taxa do lote — nunca some frete, transferência nem reparo ao total.
-Fale de custo de conserto só como IDEIA para ele decidir. Use só os dados deste lote; não invente defeito que não está escrito.
+Custo de conserto é só IDEIA para ele decidir.
 
-PESQUISE NA INTERNET (WebSearch/WebFetch), rapidamente:
-1. Problemas crônicos/conhecidos deste modelo, motor e câmbio no ano dele (ex.: recall, câmbio que quebra, motor que bebe óleo).
-2. Quanto custam no Brasil as peças/consertos dos defeitos declarados neste carro (motor, câmbio, chave, airbag etc.).
-3. Se o modelo revende bem e se o preço de usado está caindo.
+TODO PONTO PRECISA DIZER DE ONDE SAIU (campo "base"):
+- "ficha"  = está escrito na ficha do lote (copie o trecho em "trecho")
+- "foto N" = você VIU na foto N (diga o que viu)
+- "pesquisa" = achou na internet (ponha o link em "fonte"; sem link, não afirme)
+- "conta"  = números do sistema (FIPE, lances, taxa)
+Se não tem base, não escreva o ponto.
+
+FOTOS DO LOTE:
+{fotos}
+
+PESQUISE NA INTERNET (WebSearch/WebFetch), focado NESTE carro (modelo, versão, motor, câmbio e ano abaixo):
+1. Problemas crônicos/recalls deste modelo e ano — com link.
+2. Preço no Brasil das peças/consertos dos defeitos declarados E dos danos que você viu nas fotos (vidro, para-brisa, lataria, rodas, interior...).
+3. Se revende bem e se o preço de usado está caindo.
 
 DADOS DO LOTE:
 {dados}
 
 Responda SÓ com JSON:
 {{"veredito":"Vale disputar" ou "Com cuidado" ou "Evitar",
-"resumo":"2 a 4 frases: vale ou não, e o motivo principal",
+"resumo":"2 a 4 frases sobre ESTE carro: vale ou não, e o motivo principal (cite o que viu nas fotos, se houver)",
 "ate_onde_ir":"em qual faixa já calculada (ótimo, bom ou máximo) você pararia, e por quê",
-"pontos_fortes":["..."],
-"riscos":[{{"titulo":"...","explicacao":"...","custo":"R$ x a y ou null"}}],
-"problemas_do_modelo":[{{"titulo":"...","explicacao":"...","fonte":"url ou null"}}],
-"custo_reparo_estimado":"ideia da soma dos consertos (R$ x a y) ou 'não dá para estimar'",
-"na_visita":["o que olhar no pátio"],
+"fotos_vistas":[{{"foto":"1","o_que_vi":"descrição objetiva: o que está faltando, quebrado, amassado, sem vidro, interior, rodas, sinais de batida/alagamento/arrombamento"}}],
+"nao_deu_para_ver":["o que NÃO dá para saber sem ver o carro (ex.: se liga, motor, por baixo) — e, se não houver fotos, diga isso"],
+"pontos_fortes":[{{"texto":"...","base":"ficha|foto N|pesquisa|conta","trecho":"o que está escrito/visto","fonte":"url ou null"}}],
+"riscos":[{{"titulo":"...","explicacao":"...","custo":"R$ x a y ou null","base":"ficha|foto N|pesquisa|conta","trecho":"...","fonte":"url ou null"}}],
+"problemas_do_modelo":[{{"titulo":"...","explicacao":"... e se afeta ESTE ano/versão","fonte":"url"}}],
+"custo_reparo_estimado":"soma da ideia dos consertos (R$ x a y), dizendo o que entrou na soma",
+"na_visita":["o que olhar no pátio, específico para este carro"],
 "fontes":["urls consultadas"]}}"""
 
 
@@ -124,12 +136,23 @@ class ClaudeAnalista:
         self.ultima_obs = j.get('obs') or ''
         return j.get('anuncios') or []
 
-    def parecer_profundo(self, dados):
-        """parecer profundo de UM lote, com pesquisa na internet (só quando a pessoa clica; ~2 a 5 min e tem custo). -> dict."""
+    nome_profundo = 'Claude Sonnet + pesquisa na internet'
+
+    def parecer_profundo(self, dados, fotos=()):
+        """parecer profundo de UM lote, com pesquisa na internet e as fotos que o usuário colou (só quando a pessoa clica;
+        ~2 a 6 min e tem custo). fotos = caminhos de arquivos de imagem. -> dict."""
         exe = shutil.which('claude')
         if not exe: raise RuntimeError('o Claude Code não está instalado neste PC')
-        r = subprocess.run([exe, '-p', '--output-format', 'json', '--model', 'sonnet', '--max-turns', '25', '--allowedTools', 'WebSearch WebFetch'],
-                           input=PROMPT_PARECER.format(dados=dados), capture_output=True, text=True, encoding='utf-8', timeout=600,
+        fotos = list(fotos)
+        if fotos:
+            txt = ('Abra CADA foto abaixo com a ferramenta Read (são imagens) ANTES de escrever, e descreva em "fotos_vistas" o que vê em cada uma.\n'
+                   + '\n'.join(f'foto {i}: {p}' for i, p in enumerate(fotos, start=1)))
+        else:
+            txt = 'NÃO há fotos deste lote (o site não mostrou). Diga isso em "nao_deu_para_ver" e não fale do estado visual do carro.'
+        cmd = [exe, '-p', '--output-format', 'json', '--model', 'sonnet', '--max-turns', str(30 + 2 * len(fotos)),
+               '--allowedTools', 'WebSearch WebFetch' + (' Read' if fotos else '')]
+        for d in sorted({os.path.dirname(p) for p in fotos}): cmd += ['--add-dir', d]
+        r = subprocess.run(cmd, input=PROMPT_PARECER.format(dados=dados, fotos=txt), capture_output=True, text=True, encoding='utf-8', timeout=900,
                            cwd=os.environ.get('TEMP') or None)
         try: d = json.loads(r.stdout)
         except ValueError: raise RuntimeError(f'resposta inválida do claude: {(r.stdout or r.stderr)[:150]}')

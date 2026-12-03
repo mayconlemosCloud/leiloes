@@ -6,8 +6,9 @@ from ..dominio.parecer import parecer as parecer_regras
 
 
 class ParecerIA:
-    def __init__(self, servico, lotes, leiloeiros, repo, mercado, ia=None):
+    def __init__(self, servico, lotes, leiloeiros, repo, mercado, ia=None, fotos=None):
         self.servico, self.lotes, self.leiloeiros, self.repo, self.mercado, self.ia = servico, lotes, leiloeiros, repo, mercado, ia
+        self.fotos = fotos          # fotos que o usuário colou na ficha (infra.fotos.Fotos)
         self.pedidos = {}          # (leilão, lote) -> {'estado': 'na fila'|'pensando'|'pronto'|'erro', 'msg', 'quando'}
         self.fila = {}             # leilão -> andamento da análise profunda em lote (favoritos)
 
@@ -34,8 +35,10 @@ class ParecerIA:
 
     def _rodar(self, lid, n, st):
         try:
-            p = self.ia.parecer_profundo(self.dados(lid, n))
-            self.repo.salvar(lid, n, p, getattr(self.ia, 'nome', 'IA'))
+            fotos = self.fotos.caminhos(lid, n) if self.fotos else []
+            p = self.ia.parecer_profundo(self.dados(lid, n), fotos=fotos)
+            p['_fotos'] = len(fotos)
+            self.repo.salvar(lid, n, p, getattr(self.ia, 'nome_profundo', None) or getattr(self.ia, 'nome', 'IA'))
             st.update(estado='pronto', msg='parecer da IA pronto')
         except Exception as e:
             st.update(estado='erro', msg=str(e)[:200])
@@ -50,7 +53,7 @@ class ParecerIA:
         self._checar(lid, n)
         st = self.pedidos.get((lid, n))
         if st and st['estado'] in ('pensando', 'na fila'): return st
-        st = self.pedidos[(lid, n)] = {'estado': 'pensando', 'msg': 'a IA está pesquisando e escrevendo o parecer (2 a 5 min)…', 'quando': time.time()}
+        st = self.pedidos[(lid, n)] = {'estado': 'pensando', 'msg': 'a IA está olhando as fotos, pesquisando e escrevendo o parecer (2 a 6 min)…', 'quando': time.time()}
         threading.Thread(target=self._rodar, args=(lid, n, st), daemon=True).start()
         return st
 
@@ -70,7 +73,7 @@ class ParecerIA:
         def rodar():
             for n in lotes:
                 f['atual'] = n
-                st = self.pedidos[(lid, n)] = {'estado': 'pensando', 'msg': 'a IA está pesquisando e escrevendo o parecer (2 a 5 min)…', 'quando': time.time()}
+                st = self.pedidos[(lid, n)] = {'estado': 'pensando', 'msg': 'a IA está olhando as fotos, pesquisando e escrevendo o parecer (2 a 6 min)…', 'quando': time.time()}
                 self._rodar(lid, n, st)
                 f['feitos'] += 1
                 if st['estado'] == 'erro': f['erros'] += 1; f['msg'] = f'lote {n}: ' + st['msg']
