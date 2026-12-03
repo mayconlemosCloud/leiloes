@@ -67,6 +67,34 @@ Não invente anúncios. Responda SÓ com JSON:
 (até 20 anúncios)."""
 
 
+PROMPT_PARECER = """Você é um especialista em compra de carros em leilão no Brasil e vai dar um PARECER PROFUNDO sobre UM lote.
+O comprador mora no RJ, quer o carro para uso próprio ou revenda, e decide sozinho: seja direto, honesto e prático.
+Responda em português do Brasil, frases simples.
+
+REGRAS FIXAS (não mude): o limite de lance já foi calculado pelo sistema (abaixo). NÃO recalcule lance.
+Total pago = lance + 5% de comissão + taxa do lote — nunca some frete, transferência nem reparo ao total.
+Fale de custo de conserto só como IDEIA para ele decidir. Use só os dados deste lote; não invente defeito que não está escrito.
+
+PESQUISE NA INTERNET (WebSearch/WebFetch), rapidamente:
+1. Problemas crônicos/conhecidos deste modelo, motor e câmbio no ano dele (ex.: recall, câmbio que quebra, motor que bebe óleo).
+2. Quanto custam no Brasil as peças/consertos dos defeitos declarados neste carro (motor, câmbio, chave, airbag etc.).
+3. Se o modelo revende bem e se o preço de usado está caindo.
+
+DADOS DO LOTE:
+{dados}
+
+Responda SÓ com JSON:
+{{"veredito":"Vale disputar" ou "Com cuidado" ou "Evitar",
+"resumo":"2 a 4 frases: vale ou não, e o motivo principal",
+"ate_onde_ir":"em qual faixa já calculada (ótimo, bom ou máximo) você pararia, e por quê",
+"pontos_fortes":["..."],
+"riscos":[{{"titulo":"...","explicacao":"...","custo":"R$ x a y ou null"}}],
+"problemas_do_modelo":[{{"titulo":"...","explicacao":"...","fonte":"url ou null"}}],
+"custo_reparo_estimado":"ideia da soma dos consertos (R$ x a y) ou 'não dá para estimar'",
+"na_visita":["o que olhar no pátio"],
+"fontes":["urls consultadas"]}}"""
+
+
 class ClaudeAnalista:
     def __init__(self, modelo):
         self.nome = modelo
@@ -95,6 +123,25 @@ class ClaudeAnalista:
         j = json.loads(m.group(0))
         self.ultima_obs = j.get('obs') or ''
         return j.get('anuncios') or []
+
+    def parecer_profundo(self, dados):
+        """parecer profundo de UM lote, com pesquisa na internet (só quando a pessoa clica; ~2 a 5 min e tem custo). -> dict."""
+        exe = shutil.which('claude')
+        if not exe: raise RuntimeError('o Claude Code não está instalado neste PC')
+        r = subprocess.run([exe, '-p', '--output-format', 'json', '--model', 'sonnet', '--max-turns', '25', '--allowedTools', 'WebSearch WebFetch'],
+                           input=PROMPT_PARECER.format(dados=dados), capture_output=True, text=True, encoding='utf-8', timeout=600,
+                           cwd=os.environ.get('TEMP') or None)
+        try: d = json.loads(r.stdout)
+        except ValueError: raise RuntimeError(f'resposta inválida do claude: {(r.stdout or r.stderr)[:150]}')
+        if d.get('is_error'):
+            msg = str(d.get('result') or d.get('terminal_reason') or 'a IA não conseguiu terminar')
+            if 'authenticate' in msg.lower() or 'oauth' in msg.lower(): msg = 'login do Claude Code vencido: rode "claude" num terminal e faça /login'
+            raise RuntimeError(msg[:200])
+        m = re.search(r'\{.*\}', d.get('result') or '', re.S)
+        if not m: raise RuntimeError('a IA não devolveu o parecer')
+        j = json.loads(m.group(0))
+        if not j.get('resumo'): raise RuntimeError('a IA devolveu um parecer vazio')
+        return j
 
     def _sdk(self, p):
         import anthropic

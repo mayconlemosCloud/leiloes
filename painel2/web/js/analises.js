@@ -1,5 +1,5 @@
 // Página ANÁLISES: conferir / corrigir / pedir a análise de cada lote do leilão (nada roda sozinho: só quando você clica).
-import { $, R, K, api, esc, pct, toast, guardado, linkOlx, blocoMercado, pedirPrecoIA } from './util.js';
+import { $, R, K, api, esc, pct, toast, guardado, linkOlx, blocoMercado, pedirPrecoIA, urlSegura } from './util.js';
 
 const q = new URLSearchParams(location.search);
 let lid = q.get('leilao') || (guardado.ler('sessao') || {}).leilao || '';
@@ -91,7 +91,13 @@ async function carregar() {
       ${f.erros ? ` · <span class="res-aviso">${f.erros} com falta</span>` : ''}</span>` : '';
   const nFaltou = dados.filter(r => r.origem === 'auto' && (!r.gravidade || !r.fipe)).length;
   const tentar = (!f || !f.rodando) && nFaltou ? `<button class="btn btn-p" id="tentarFalhas">Tentar de novo os ${nFaltou} que faltaram</button>` : '';
-  $('#status').innerHTML = [imp, barra, tentar].filter(Boolean).join(' · ');
+  const pf = t.profunda;
+  const prof = pf && pf.total ? `<span class="progresso" title="${pf.erros ? esc(pf.msg) : ''}">
+      <span class="barra"><i style="width:${Math.round(pf.feitos / pf.total * 100)}%"></i></span>
+      ${pf.rodando ? `IA profunda: <b>${pf.feitos}</b> de <b>${pf.total}</b> favoritos${pf.atual ? ` · agora: lote ${pf.atual}` : ''}` : `IA profunda pronta: <b>${pf.total}</b> favoritos`}
+      ${pf.erros ? ` · <span class="res-aviso">${pf.erros} com erro</span>` : ''}</span>` : '';
+  if (pf && pf.rodando && aberto != null && iaCache[aberto]) lerIA(aberto);
+  $('#status').innerHTML = [imp, barra, prof, tentar].filter(Boolean).join(' · ');
   $('#usarIA').checked = !!(t.ia && t.ia.ligada);
   desenhar();
   if (aberto != null && !$('#gaveta').contains(document.activeElement)) abrir(aberto);
@@ -131,47 +137,86 @@ function campoHtml(k, v) {
   return `<label class="campo"><span title="${esc(ajuda)}">${esc(titulo)}</span>${input}</label>`;
 }
 const lin = (a, b) => `<div class="lin"><span>${a}</span><span class="num">${b}</span></div>`;
+const paga = (v, r) => v ? R(v * 1.05 + (r.taxa ?? 2350)) : '—';
+
+// seções que abrem e fecham; a ficha lembra quais você deixou abertas
+const SEC_PADRAO = { ia: true, defeitos: true, mercado: false, conta: false, visita: false, corrigir: false };
+const secAberta = k => { const s = guardado.ler('ficha:secoes', null) || {}; return k in s ? s[k] : SEC_PADRAO[k]; };
+const secao = (k, titulo, dica, corpo) => `<details class="sec" data-sec="${k}" ${secAberta(k) ? 'open' : ''}>
+    <summary><span>${titulo}</span><span class="dica">${dica || ''}</span></summary><div class="sec-corpo">${corpo}</div></details>`;
+
+const RISCO = { baixo: 'risco baixo', medio: 'risco médio', alto: 'risco alto' };
+const itemP = i => `<li class="${i.risco ? 'r-' + i.risco : ''}" title="${i.risco ? RISCO[i.risco] : ''}">${esc(i.txt)}${i.extra ? `<small>${esc(i.extra)}</small>` : ''}</li>`;
+const secP = (r, titulo) => ((r.parecer || {}).secoes || []).find(s => s.titulo === titulo) || { itens: [] };
+const listaP = (r, ...titulos) => titulos.map(t => secP(r, t).itens).flat();
+
+function resumoHtml(r) {
+  const p = r.parecer, st = andamento[r.lote];
+  const ver = p ? p.veredito : { tom: 'atencao', titulo: r.origem === 'sem' ? 'Sem análise ainda' : 'Análise incompleta', texto: 'Clique em "Analisar" para ler a ficha e a FIPE.' };
+  const riscos = listaP(r, 'Defeitos declarados', 'Documento e procedência').filter(i => i.risco);
+  const n = k => riscos.filter(i => i.risco === k).length;
+  const chips = [n('alto') && `<span class="pil r-alto">${n('alto')} risco alto</span>`, n('medio') && `<span class="pil r-medio">${n('medio')} médio</span>`,
+    n('baixo') && `<span class="pil r-baixo">${n('baixo')} baixo</span>`, r.alertas.length && `<span class="pil conf">⚠ ${r.alertas.length} para conferir</span>`].filter(Boolean).join('');
+  return `<div class="resumo">
+    <div class="veredito ${esc(ver.tom)}"><b>${esc(ver.titulo)}${r.nota != null ? ` · nota ${r.nota}` : ''}</b><span class="peq">${esc(ver.texto)}</span></div>
+    <div class="faixas">
+      <div><small>Ótimo até</small><b>${R(r.lance_bom)}</b><span>paga ${paga(r.lance_bom, r)}</span></div>
+      <div><small>Bom até</small><b>${R(r.lance_medio)}</b><span>paga ${paga(r.lance_medio, r)}</span></div>
+      <div class="max"><small>Máximo</small><b>${R(r.lance_maximo)}</b><span>paga ${paga(r.lance_maximo, r)}</span></div>
+    </div>
+    ${chips ? `<div class="pils">${chips}</div>` : ''}
+    <div class="resumo-acoes"><button class="btn btn-p" id="deNovo" ${st && st.estado === 'gerando' ? 'disabled' : ''}>${completa(r) ? 'Analisar de novo' : 'Analisar agora'}</button>
+      <span class="xpeq mut2">regras da planilha, grátis${$('#usarIA').checked ? ' (+ IA ligada)' : ''}</span></div>
+    ${st ? passosHtml(st, true) : ''}
+  </div>`;
+}
 
 function abrir(n) {
   const r = dados.find(x => x.lote === n); if (!r) return;
-  aberto = n; $('#gaveta').classList.add('aberta');
-  const st = andamento[n];
-  $('#gaveta').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center">
+  const g = $('#gaveta'), rolagem = aberto === n ? g.scrollTop : 0;
+  aberto = n; g.classList.add('aberta');
+  const defs = listaP(r, 'Defeitos declarados'), docs = listaP(r, 'Documento e procedência'), visita = listaP(r, 'Na visita, olhe');
+  const altos = defs.concat(docs).filter(i => i.risco === 'alto').length;
+  const merc = (r.mercado || {}).comum;
+  g.innerHTML = `<div class="ficha-topo">
       <span class="xpeq mut">Análise: ${ORIGEM[r.origem] || r.origem}${r.autor ? ' · ' + esc(r.autor) : ''}${r.atualizado ? ' · ' + new Date(r.atualizado * 1000).toLocaleString('pt-BR') : ''}</span>
       <button class="btn btn-fant btn-p" id="fechar">Fechar ✕</button></div>
-    <h2 style="margin-top:6px">${estrela(r)} ${r.lote >= 1000 ? 'Lote sem número ainda' : 'Lote ' + r.lote} · ${esc(r.carro || r.titulo)}</h2>
-    <div class="peq mut">No site: ${esc(r.titulo)} · ${esc(r.ano_site || '')} · ${esc((r.status || '').toLowerCase())} ·
-      <a href="${esc(r.link)}" target="_blank" rel="noopener">ficha no site ↗</a></div>
-    ${parecerHtml(r)}
-    ${r.alertas.length ? `<h4 class="titulo-secao">Para conferir</h4><ul class="atencao">${r.alertas.map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}
-    <div class="card-acoes" style="margin-top:14px"><button class="btn btn-pri btn-p" id="deNovo" ${st && st.estado === 'gerando' ? 'disabled' : ''}>${completa(r) ? 'Analisar de novo' : 'Analisar agora'}</button>
-      <span class="xpeq mut2" style="align-self:center">lê a ficha e a FIPE e grava etapa por etapa${$('#usarIA').checked ? ' (com IA)' : ' (só regras, grátis)'}</span></div>
-    ${st ? `<h4 class="titulo-secao">Passo a passo</h4>${passosHtml(st, true)}` : ''}
-    <h4 class="titulo-secao">FIPE</h4>
-    <div class="peq">${r.fipe ? `${R(r.fipe)} · ${esc(r.modelo_fipe || '')}` : '<span class="mut">sem FIPE: sem ela não há lance calculado</span>'}
-      <button class="btn btn-p" id="verFipe" style="margin-left:6px">${r.fipe ? 'Trocar versão' : 'Escolher a versão'}</button>
-</div>
-    <div id="fipeDet" class="xpeq mut" style="margin-top:4px"></div>
-    <div id="fipeOps" class="peq mut"></div>
-    <h4 class="titulo-secao">Mercado (OLX no RJ)</h4>
-    ${blocoMercado(r.mercado, lid, r.lote, r.titulo, r.carro, r.ano_site)}
-    <h4 class="titulo-secao">Conta (regra da planilha)</h4>
-    <div class="calc">
-      <div class="cartao-2 valor"><small>Desconto</small><b>${r.desconto_aplicado != null ? pct(r.desconto_aplicado) : '—'}</b></div>
-      <div class="cartao-2 valor"><small>Valor de leilão</small><b>${R(r.valor_leilao)}</b></div>
-      <div class="cartao-2 valor"><small>Máximo</small><b>${R(r.lance_maximo)}</b></div>
-      <div class="cartao-2 valor"><small>Ótimo até (70%)</small><b>${R(r.lance_bom)}</b></div>
-      <div class="cartao-2 valor"><small>Bom até (85%)</small><b>${R(r.lance_medio)}</b></div>
-      <div class="cartao-2 valor"><small>OLX − desconto</small><b>${R(r.olx_menos_desconto)}</b></div>
-    </div>
-    <p class="xpeq mut2">Desconto = perfil + chineses (${pct(r.ajuste_chines || 0)}) · máximo = (valor de leilão − taxa) ÷ 1,05 · sem frete, transferência ou reparo.</p>
-    ${r.lance_maximo ? `${lin('Se ganhar no máximo, paga', R(r.lance_maximo * 1.05 + (r.taxa ?? 2350)))}` : ''}
-    <h4 class="titulo-secao">Corrigir campos</h4>
-    <form id="form">${Object.keys(campos).map(k => campoHtml(k, r[k])).join('')}</form>
-    <div class="card-acoes" style="margin-top:14px"><button class="btn btn-pri" id="salvar">Salvar correção</button>
-      ${r.origem !== 'sem' ? '<button class="btn btn-fant" id="apagar">Apagar análise</button>' : ''}</div>`;
+    <h2 class="ficha-titulo">${estrela(r)} <span>${r.lote >= 1000 ? 'Lote s/ nº' : 'Lote ' + r.lote} · ${esc(r.carro || r.titulo)}</span></h2>
+    <div class="peq mut">${esc(r.titulo)} · ${esc(r.ano_site || '')} · ${esc((r.status || '').toLowerCase())} · <a href="${esc(r.link)}" target="_blank" rel="noopener">ficha no site ↗</a></div>
+    ${resumoHtml(r)}
+    ${secao('ia', 'Análise profunda da IA', iaDica(n), `<div id="iaBox">${iaHtml(n)}</div>`)}
+    ${secao('defeitos', 'Defeitos e documento', altos ? `${altos} risco alto` : defs.length + docs.length ? 'sem risco alto' : '',
+      (defs.length ? `<div class="parecer"><h5>Defeitos declarados</h5><ul>${defs.map(itemP).join('')}</ul></div>` : '<p class="peq mut">Analise o lote para ler os defeitos da ficha.</p>')
+      + (docs.length ? `<div class="parecer"><h5>Documento e procedência</h5><ul>${docs.map(itemP).join('')}</ul></div>` : '')
+      + (r.alertas.length ? `<div class="parecer"><h5>Para conferir</h5><ul class="atencao">${r.alertas.map(a => `<li>${esc(a)}</li>`).join('')}</ul></div>` : '')
+      + (r.parecer ? `<p class="xpeq mut2">● verde = risco baixo · amarelo = médio · vermelho = alto. ${esc(r.parecer.aviso)}</p>` : ''))}
+    ${secao('mercado', 'FIPE e mercado', [r.fipe && 'FIPE ' + K(r.fipe), merc && merc.mediana && 'OLX ' + K(merc.mediana)].filter(Boolean).join(' · '),
+      `<div class="peq">${r.fipe ? `<b>${R(r.fipe)}</b> · ${esc(r.modelo_fipe || '')}` : '<span class="mut">sem FIPE: sem ela não há lance calculado</span>'}
+        <button class="btn btn-p" id="verFipe" style="margin-left:6px">${r.fipe ? 'Trocar versão' : 'Escolher a versão'}</button></div>
+      <div id="fipeDet" class="xpeq mut" style="margin-top:4px"></div><div id="fipeOps" class="peq mut"></div>
+      <h5 class="sub-tit">Preço de mercado (OLX no RJ)</h5>${blocoMercado(r.mercado, lid, r.lote, r.titulo, r.carro, r.ano_site)}
+      ${secP(r, 'Carro e mercado').itens.length ? `<div class="parecer"><h5>Carro e mercado</h5><ul>${secP(r, 'Carro e mercado').itens.map(itemP).join('')}</ul></div>` : ''}`)}
+    ${secao('conta', 'Conta detalhada', r.lance_maximo ? 'paga até ' + paga(r.lance_maximo, r) : '',
+      `<div class="calc">
+        <div class="cartao-2 valor"><small>Desconto</small><b>${r.desconto_aplicado != null ? pct(r.desconto_aplicado) : '—'}</b></div>
+        <div class="cartao-2 valor"><small>Valor de leilão</small><b>${R(r.valor_leilao)}</b></div>
+        <div class="cartao-2 valor"><small>OLX − desconto</small><b>${R(r.olx_menos_desconto)}</b></div>
+        <div class="cartao-2 valor"><small>Taxa do lote</small><b>${R(r.taxa ?? 2350)}</b></div>
+      </div>
+      ${secP(r, 'A conta').itens.length ? `<div class="parecer"><ul>${secP(r, 'A conta').itens.map(itemP).join('')}</ul></div>` : ''}
+      <p class="xpeq mut2">Desconto = perfil + chineses (${pct(r.ajuste_chines || 0)}) · máximo = (valor de leilão − taxa) ÷ 1,05 · total = lance + 5% + taxa, sem frete, transferência ou reparo.</p>`)}
+    ${visita.length ? secao('visita', 'Na visita, olhe', visita.length + ' itens', `<div class="parecer"><ul>${visita.map(itemP).join('')}</ul></div>`) : ''}
+    ${secao('corrigir', 'Corrigir campos', 'à mão',
+      `<form id="form">${Object.keys(campos).map(k => campoHtml(k, r[k])).join('')}</form>
+      <div class="card-acoes" style="margin-top:14px"><button class="btn btn-pri" id="salvar">Salvar correção</button>
+        ${r.origem !== 'sem' ? '<button class="btn btn-fant" id="apagar">Apagar análise</button>' : ''}</div>`)}`;
+  g.scrollTop = rolagem;
+  g.querySelectorAll('details.sec').forEach(d => d.ontoggle = () => {
+    const s = guardado.ler('ficha:secoes', null) || {}; s[d.dataset.sec] = d.open; guardado.gravar('ficha:secoes', s);
+  });
   $('#fechar').onclick = fechar;
   $('#deNovo').onclick = () => analisar(n);
+  ligarIA(n);
   $('#salvar').onclick = async () => {
     const corpo = {}; new FormData($('#form')).forEach((v, k) => corpo[k] = v === '' ? null : v);
     const res = await api(`/api/analise?leilao=${lid}&lote=${n}&origem=manual&autor=voc%C3%AA`, { method: 'POST', body: JSON.stringify(corpo) });
@@ -182,7 +227,7 @@ function abrir(n) {
   $('#verFipe').onclick = async () => {
     $('#fipeOps').textContent = 'Buscando as versões na tabela FIPE…';
     const o = await api(`/api/fipe/opcoes?leilao=${lid}&lote=${n}`);
-    if (o.erro || !o.opcoes || !o.opcoes.length) { $('#fipeOps').textContent = 'Não achei versões parecidas. Digite a FIPE no campo “FIPE (R$)” abaixo e salve.'; return; }
+    if (o.erro || !o.opcoes || !o.opcoes.length) { $('#fipeOps').textContent = 'Não achei versões parecidas. Digite a FIPE em "Corrigir campos" e salve.'; return; }
     $('#fipeOps').innerHTML = '<div style="margin-top:6px">Clique na versão certa (✓ = confere com o título do lote):</div>' + o.opcoes.map((x, i) =>
       `<div class="fipe-op"><button class="btn btn-p" data-op="${i}">usar</button><span>${x.confere ? '✓' : '⚠'} ${esc(x.modelo)} · <b>${R(x.valor)}</b></span></div>`).join('');
     $('#fipeOps').querySelectorAll('[data-op]').forEach(b => b.onclick = async () => {
@@ -197,14 +242,54 @@ function abrir(n) {
     await api(`/api/analise?leilao=${lid}&lote=${n}`, { method: 'DELETE' }); toast(`Análise do lote ${n} apagada (o lote continua no leilão).`); carregar();
   };
 }
-// parecer detalhado (regra pura do servidor): veredito + defeitos, documento, mercado, conta e visita
-function parecerHtml(r) {
-  const p = r.parecer; if (!p) return '';
-  const RISCO = { baixo: 'risco baixo', medio: 'risco médio', alto: 'risco alto' };
-  const item = i => `<li class="${i.risco ? 'r-' + i.risco : ''}" title="${i.risco ? RISCO[i.risco] : ''}">${esc(i.txt)}${i.extra ? `<small>${esc(i.extra)}</small>` : ''}</li>`;
-  return `<div class="veredito ${esc(p.veredito.tom)}"><b>${esc(p.veredito.titulo)}${r.nota != null ? ` · nota ${r.nota}` : ''}</b><span class="peq">${esc(p.veredito.texto)}</span></div>
-    <div class="parecer">${p.secoes.map(s => `<h5>${esc(s.titulo)}</h5><ul>${s.itens.map(item).join('')}</ul>`).join('')}
-      <p class="xpeq mut2" style="margin-top:6px">● verde = risco baixo · amarelo = médio · vermelho = alto. ${esc(p.aviso)}</p></div>`;
+
+// ---------- análise profunda da IA: SÓ quando você clica (tem custo); fica salva no lote ----------
+const iaCache = {};          // lote -> {salvo, pedido}
+const iaDica = n => { const c = iaCache[n]; return !c ? '' : c.pedido && c.pedido.estado === 'na fila' ? '🕒 na fila' : c.pedido && c.pedido.estado === 'pensando' ? '⏳ pesquisando' : c.salvo ? esc(c.salvo.parecer.veredito || 'pronta') : 'não feita'; };
+const TOM_IA = { 'Vale disputar': 'bom', 'Com cuidado': 'atencao', 'Evitar': 'ruim' };
+const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return 'link'; } };
+function iaHtml(n) {
+  const c = iaCache[n];
+  if (!c) return '<p class="peq mut">carregando…</p>';
+  const ped = c.pedido, s = c.salvo;
+  if (ped && ped.estado === 'na fila') return `<div class="ia-andando">🕒 ${esc(ped.msg)}<br><span class="xpeq mut2">Os favoritos são feitos um por vez; este entra quando chegar a vez.</span></div>`;
+  if (ped && ped.estado === 'pensando') return `<div class="ia-andando">⏳ ${esc(ped.msg)}<br><span class="xpeq mut2">Pode fechar a ficha e continuar usando o painel: o resultado fica salvo aqui.</span></div>`;
+  const erro = ped && ped.estado === 'erro' ? `<p class="res-erro">⚠ Não deu certo: ${esc(ped.msg)}</p>` : '';
+  const botao = rot => `<button class="btn btn-pri btn-p" id="iaPedir">${rot}</button>
+    <span class="xpeq mut2" style="align-self:center">usa o seu Claude e pesquisa na internet · 2 a 5 min · tem custo</span>`;
+  if (!s) return `${erro}<p class="peq mut">A IA lê tudo deste lote (ficha, conta, FIPE, OLX) e pesquisa na internet os problemas conhecidos do modelo, o preço das peças e a revenda. Não muda o lance.</p>
+    <div class="card-acoes">${botao('Fazer análise profunda')}</div>`;
+  const p = s.parecer, li = (xs, f) => (xs || []).length ? `<ul>${xs.map(f).join('')}</ul>` : '';
+  const link = u => urlSegura(u) ? ` <a href="${urlSegura(u)}" target="_blank" rel="noopener">fonte ↗</a>` : '';
+  return `${erro}<div class="veredito ${TOM_IA[p.veredito] || 'atencao'}"><b>${esc(p.veredito || 'Parecer')}</b><span class="peq">${esc(p.resumo || '')}</span></div>
+    <div class="parecer">
+      ${p.ate_onde_ir ? `<h5>Até onde ir</h5><p class="peq">${esc(p.ate_onde_ir)}</p>` : ''}
+      ${(p.pontos_fortes || []).length ? `<h5>Pontos fortes</h5>${li(p.pontos_fortes, x => `<li class="r-baixo">${esc(x)}</li>`)}` : ''}
+      ${(p.riscos || []).length ? `<h5>Riscos</h5>${li(p.riscos, x => `<li class="r-medio">${esc(x.titulo)}${x.explicacao ? ': ' + esc(x.explicacao) : ''}${x.custo ? `<small>ideia de custo: ${esc(x.custo)}</small>` : ''}</li>`)}` : ''}
+      ${(p.problemas_do_modelo || []).length ? `<h5>Problemas conhecidos do modelo</h5>${li(p.problemas_do_modelo, x => `<li>${esc(x.titulo)}${x.explicacao ? ': ' + esc(x.explicacao) : ''}${link(x.fonte)}</li>`)}` : ''}
+      ${p.custo_reparo_estimado ? `<h5>Conserto, somando tudo</h5><p class="peq">${esc(p.custo_reparo_estimado)} <span class="mut2">(não entra no lance)</span></p>` : ''}
+      ${(p.na_visita || []).length ? `<h5>Na visita</h5>${li(p.na_visita, x => `<li>${esc(x)}</li>`)}` : ''}
+      ${(p.fontes || []).length ? `<h5>Fontes</h5><p class="xpeq">${p.fontes.filter(urlSegura).slice(0, 8).map(u => `<a href="${urlSegura(u)}" target="_blank" rel="noopener">${esc(host(u))}</a>`).join(' · ')}</p>` : ''}
+    </div>
+    <p class="xpeq mut2">Feita em ${new Date(s.quando * 1000).toLocaleString('pt-BR')} · ${esc(s.modelo || 'IA')}</p>
+    <div class="card-acoes">${botao('Refazer')}</div>`;
+}
+let iaVigia = null;
+async function lerIA(n) {
+  iaCache[n] = await api(`/api/parecer_ia?leilao=${lid}&lote=${n}`);
+  if (aberto === n && $('#iaBox')) { $('#iaBox').innerHTML = iaHtml(n); const d = $('details[data-sec="ia"] .dica'); if (d) d.innerHTML = iaDica(n); ligarIA(n, true); }
+  const pensando = iaCache[n].pedido && ['pensando', 'na fila'].includes(iaCache[n].pedido.estado);
+  clearTimeout(iaVigia); if (pensando) iaVigia = setTimeout(() => lerIA(n), 5000);
+}
+function ligarIA(n, soBotao) {
+  const b = $('#iaPedir');
+  if (b) b.onclick = async () => {
+    b.disabled = true; b.textContent = 'pedindo…';
+    const r = await api(`/api/parecer_ia?leilao=${lid}&lote=${n}`, { method: 'POST' });
+    if (r.erro) { toast('⚠ ' + esc(r.erro)); b.disabled = false; b.textContent = 'Fazer análise profunda'; return; }
+    toast(`A IA está fazendo a análise profunda do lote ${n} (2 a 5 min).`); lerIA(n);
+  };
+  if (!soBotao && !iaCache[n]) lerIA(n);
 }
 // resultado oficial da FIPE (código e mês da tabela) com links para conferir no site
 async function mostrarFipe(n) {
@@ -246,6 +331,18 @@ document.addEventListener('click', e => {
 $('#fCarros').onchange = desenhar; $('#fBusca').oninput = desenhar;
 $('#maisCol').onclick = () => { mais = !mais; guardado.gravar('analises:mais', mais); desenhar(); };
 $('#leilao').onchange = () => { lid = $('#leilao').value; history.replaceState(null, '', '?leilao=' + lid); fechar(); carregar(); };
+$('#iaFavs').onclick = async () => {
+  const b = $('#iaFavs');
+  if (!lid) { toast('Escolha o leilão primeiro.'); return; }
+  const favs = dados.filter(r => r.favorito).length;
+  if (!favs) { toast('Marque lotes com ☆ primeiro.'); return; }
+  if (b.dataset.certeza !== '1') { b.dataset.certeza = '1'; b.textContent = `Clique de novo: IA em ${favs} favoritos (tem custo)`; setTimeout(() => { b.dataset.certeza = ''; b.textContent = '★ Análise profunda dos favoritos'; }, 6000); return; }
+  b.dataset.certeza = ''; b.textContent = '★ Análise profunda dos favoritos';
+  const f = await api('/api/parecer_ia/favoritos?leilao=' + lid, { method: 'POST' });
+  if (f.erro) { toast('⚠ ' + esc(f.erro)); return; }
+  toast(f.total ? `A IA vai fazer ${f.total} favorito(s), um por vez, na ordem dos lotes (2 a 5 min cada).${f.pulados ? ` ${f.pulados} já tinham e foram pulados.` : ''}` : `Todos os ${f.pulados} favoritos já têm análise profunda.`);
+  Object.keys(iaCache).forEach(k => delete iaCache[k]); carregar();
+};
 $('#iaTodos').onclick = async () => {
   if (!lid) { toast('Escolha o leilão primeiro.'); return; }
   const f = await api('/api/ia/todos?leilao=' + lid);

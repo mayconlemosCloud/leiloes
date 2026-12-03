@@ -131,7 +131,8 @@ def analise_tabela(app, q, corpo):
         if l['lote'] in ped: l['mercado']['ia'] = ped[l['lote']]
         if l.get('origem') != 'sem': l['parecer'] = parecer(l)
     return dict(leilao=lid, lotes=lotes, andamento=andamento, fila=fila, ia=dict(app.analisar.config),
-                importando=app.importar.andamento.get(lid), leiloeiro=site.titulo)
+                importando=app.importar.andamento.get(lid), leiloeiro=site.titulo,
+                profunda=app.parecer_ia.situacao(lid))
 
 def favorito(app, q, corpo):
     """marca/desmarca um lote como favorito: ?leilao=&lote=&sim=1|0 (sem 'sim': só lê)."""
@@ -214,6 +215,21 @@ def mercado_ia(app, q, corpo):
     try: return app.mercado.pedir_ia(_int(q, 'leilao'), _int(q, 'lote'))
     except ValueError as e: raise Erro(str(e))
 
+def parecer_ia_ler(app, q, corpo):
+    """parecer profundo da IA salvo (e se está rodando agora). Só leitura."""
+    return app.parecer_ia.ler(_int(q, 'leilao'), _int(q, 'lote'))
+
+def parecer_ia_pedir(app, q, corpo):
+    """botão "Análise profunda com IA" da ficha: SÓ quando a pessoa clica (tem custo)."""
+    try: return app.parecer_ia.pedir(_int(q, 'leilao'), _int(q, 'lote'))
+    except ValueError as e: raise Erro(str(e))
+
+def parecer_ia_favoritos(app, q, corpo):
+    """botão "Análise profunda dos favoritos": um lote por vez, na ordem; pula os que já têm parecer (refazer=1 refaz)."""
+    lid = _int(q, 'leilao')
+    try: return app.parecer_ia.pedir_lista(lid, app.repos.favoritos.do_leilao(lid), refazer=q.get('refazer') == '1')
+    except ValueError as e: raise Erro(str(e))
+
 def ponte_olx(app, q, corpo):
     """anúncios que a página de busca da OLX mostrou (ponte no Chrome) -> preço de mercado do lote."""
     d = _json(corpo)
@@ -240,6 +256,7 @@ GET = {
     '/api/painel': painel, '/api/cena': cena, '/api/fala': fala,
     '/api/analise': analise_ler, '/api/analise/tabela': analise_tabela, '/api/analise/campos': analise_campos,
     '/api/lote_info': lote_info, '/api/fipe/opcoes': fipe_opcoes, '/api/fipe/detalhe': fipe_detalhe, '/api/favorito': favorito,
+    '/api/parecer_ia': parecer_ia_ler,
     '/api/ia/config': ia_config, '/api/ia': ia_pedir, '/api/ia/todos': ia_todos, '/api/ia/falhas': ia_falhas,
     '/api/planilha_modelo': planilha_modelo, '/api/mercado/ia': mercado_ia,
 }
@@ -252,6 +269,8 @@ ESCRITA = {
     ('POST', '/api/planilha'): planilha_carregar,
     ('POST', '/api/ponte/sodre'): ponte_sodre,
     ('POST', '/api/ponte/olx'): ponte_olx,
+    ('POST', '/api/parecer_ia'): parecer_ia_pedir,
+    ('POST', '/api/parecer_ia/favoritos'): parecer_ia_favoritos,
 }
 ERROS_DE_ENTRADA = (Erro, Invalido)
 

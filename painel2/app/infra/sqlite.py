@@ -1,6 +1,6 @@
 """Banco SQLite do painel (fonte única: leilao.db, modo WAL — leitura e escrita ao mesmo tempo sem travar).
 Repositórios pequenos, um por assunto, todos sobre a mesma conexão por thread."""
-import sqlite3, threading, time
+import json, sqlite3, threading, time
 from ..dominio import analise as regra
 from ..dominio.veiculo import tipo_veiculo
 
@@ -29,6 +29,8 @@ CREATE TABLE IF NOT EXISTS mercado (               -- preço nos anúncios (OLX)
   PRIMARY KEY (leilao, lote, tipo));
 CREATE TABLE IF NOT EXISTS favoritos (             -- lotes que o usuário marcou com estrela
   leilao INTEGER, lote INTEGER, quando REAL, PRIMARY KEY (leilao, lote));
+CREATE TABLE IF NOT EXISTS parecer_ia (             -- parecer profundo da IA (só quando o usuário pede, na ficha)
+  leilao INTEGER, lote INTEGER, json TEXT, modelo TEXT, quando REAL, PRIMARY KEY (leilao, lote));
 CREATE TABLE IF NOT EXISTS falas (
   id INTEGER PRIMARY KEY, video TEXT, ts REAL, txt TEXT, lote INTEGER, valor REAL, UNIQUE (video, ts));
 """ + _ANALISE
@@ -117,7 +119,7 @@ class Lotes:
         c = self.b.con()
         if c.execute('SELECT 1 FROM lotes WHERE leilao=? AND lote=?', (leilao, para)).fetchone(): return False
         c.execute('BEGIN')
-        for tabela in ('lotes', 'analise_lote', 'lances', 'mercado', 'favoritos'):
+        for tabela in ('lotes', 'analise_lote', 'lances', 'mercado', 'favoritos', 'parecer_ia'):
             c.execute(f'UPDATE {tabela} SET lote=? WHERE leilao=? AND lote=?', (para, leilao, de))
         c.execute('COMMIT')
         return True
@@ -261,6 +263,21 @@ class Favoritos:
         return sim
 
 
+class PareceresIA:
+    def __init__(self, b: Banco): self.b = b
+
+    def salvar(self, leilao, lote, parecer, modelo):
+        self.b.con().execute('INSERT OR REPLACE INTO parecer_ia VALUES (?,?,?,?,?)',
+                             (leilao, lote, json.dumps(parecer, ensure_ascii=False), modelo, time.time()))
+
+    def ler(self, leilao, lote):
+        r = self.b.todos('SELECT * FROM parecer_ia WHERE leilao=? AND lote=?', (leilao, lote))
+        return dict(parecer=json.loads(r[0]['json']), modelo=r[0]['modelo'], quando=r[0]['quando']) if r else None
+
+    def do_leilao(self, leilao):
+        return {r['lote'] for r in self.b.todos('SELECT lote FROM parecer_ia WHERE leilao=?', (leilao,))}
+
+
 class Repositorios:
     """todos os repositórios sobre o mesmo arquivo."""
     def __init__(self, arquivo):
@@ -269,3 +286,4 @@ class Repositorios:
         self.leituras, self.falas, self.planilhas = Leituras(self.banco), Falas(self.banco), Planilhas(self.banco)
         self.mercado = Mercado(self.banco)
         self.favoritos = Favoritos(self.banco)
+        self.pareceres_ia = PareceresIA(self.banco)

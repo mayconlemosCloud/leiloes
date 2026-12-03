@@ -180,3 +180,43 @@ def test_favoritos_marca_desmarca_e_aparece_na_tabela(app, lotes8204):
     assert [l['lote'] for l in t if l['favorito']] == [n]
     assert rotas.favorito(app, {'leilao': '8204', 'lote': str(n), 'sim': '0'}, None)['favorito'] is False
     assert 'erro' in rotas.favorito(app, {'leilao': '8204', 'lote': '99999', 'sim': '1'}, None)
+
+
+def test_parecer_ia_so_no_pedido_e_fica_salvo(app, lotes8204):
+    class IAFalsa:
+        nome = 'falsa'
+        recebeu = None
+        def parecer_profundo(self, dados):
+            IAFalsa.recebeu = dados
+            return {'veredito': 'Com cuidado', 'resumo': 'ok', 'riscos': [{'titulo': 'motor', 'explicacao': 'x', 'custo': 'R$ 5 mil'}]}
+    app.parecer_ia.ia = IAFalsa()
+    n = app.analise.tabela(8204)[0]['lote']
+    assert app.parecer_ia.ler(8204, n)['salvo'] is None                   # nada roda sozinho
+    app.parecer_ia.pedir(8204, n)
+    for _ in range(50):
+        if app.parecer_ia.ler(8204, n)['pedido']['estado'] != 'pensando': break
+        time.sleep(0.1)
+    s = app.parecer_ia.ler(8204, n)['salvo']
+    assert s and s['parecer']['veredito'] == 'Com cuidado' and s['modelo'] == 'falsa'
+    assert f'Lote {n}:' in IAFalsa.recebeu and 'lance_maximo' in IAFalsa.recebeu
+
+
+def test_parecer_ia_favoritos_um_por_vez_na_ordem(app, lotes8204):
+    ordem, rodando = [], []
+    class IAFalsa:
+        nome = 'falsa'
+        def parecer_profundo(self, dados):
+            rodando.append(1); assert len(rodando) == 1          # nunca dois ao mesmo tempo
+            ordem.append(int(dados.split(':', 1)[0].replace('Lote ', '')))
+            time.sleep(0.05); rodando.pop()
+            return {'veredito': 'Vale disputar', 'resumo': 'ok'}
+    app.parecer_ia.ia = IAFalsa()
+    ns = [r['lote'] for r in app.analise.tabela(8204)][:3]
+    for n in reversed(ns): app.repos.favoritos.marcar(8204, n)
+    app.parecer_ia.repo.salvar(8204, ns[1], {'resumo': 'já tinha'}, 'x')      # já feito: é pulado
+    f = app.parecer_ia.pedir_lista(8204, app.repos.favoritos.do_leilao(8204))
+    assert f['total'] == 2 and f['pulados'] == 1
+    for _ in range(100):
+        if not f['rodando']: break
+        time.sleep(0.05)
+    assert ordem == [ns[0], ns[2]] and f['feitos'] == 2 and f['erros'] == 0

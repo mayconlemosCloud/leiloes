@@ -12,6 +12,7 @@ from .casos.leiloeiros import Leiloeiros
 from .casos.ler_tela import AoVivo, FilaLeitura, LerTela
 from .casos.ponte import ReceberPonte
 from .casos.preco_mercado import PrecoMercado
+from .casos.parecer_ia import ParecerIA
 
 
 class App:
@@ -57,6 +58,7 @@ class App:
         self.abrir = AbrirVideo(video, r.leiloes, self.importar, self.ao_vivo, self.fila, self.leiloeiros)
         self.acompanhar = Acompanhar(self.leiloeiros, video, r.lotes, r.leituras, self.ao_vivo)
         self.mercado = PrecoMercado(self.analise, r.lotes, r.mercado, ia)
+        self.parecer_ia = ParecerIA(self.analise, r.lotes, self.leiloeiros, r.pareceres_ia, r.mercado, ia)
         self.ponte = ReceberPonte(self.leiloeiros, r.leiloes, r.lotes, r.leituras, self.importar, self.acompanhar)
 
     def planilha(self):
