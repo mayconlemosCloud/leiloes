@@ -68,7 +68,8 @@ class ImportarLeilao:
             self.servico.gravar_importacao(lid, n, 'sem', veic, None, None, ('moto' if veic == 'moto' else 'caminhão') + ' — fora da análise de carros')
             cont[veic] += 1; return
         try:
-            dados, conf, av = self.fipe.estimar(l['titulo'], l['ano'], l['status'], taxa=taxa)
+            dica = ' '.join(str(x) for x in (l.get('combustivel') and f"Combustível: {l['combustivel']}", (l.get('ficha') or {}).get('obs')) if x)
+            dados, conf, av = self.fipe.estimar(l['titulo'], l['ano'], l['status'], taxa=taxa, dica=dica)
         except Exception as e:
             dados, conf, av = None, None, f'FIPE indisponível agora ({str(e)[:80]})'
         if dados:

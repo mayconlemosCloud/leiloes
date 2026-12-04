@@ -2,7 +2,8 @@
 Regra pura (sem banco, sem rede). Os LANCES nunca são digitados: saem da regra
   desconto total  = desconto do perfil + ajuste dos chineses   (ou o "desconto_total" escrito à mão)
   valor de leilão = FIPE × (1 − desconto total)                (sem FIPE: mediana da OLX)
-  lance máximo    = (valor de leilão − taxa − outros custos) / 1,05
+  lance máximo    = (valor de leilão − taxa − outros custos) / (1,05 + logística)
+  logística       = % do lance que algumas seguradoras cobram junto no boleto (ex.: Yelum 2,5/3/5%); vazio = 0
   lance bom = 70% do máximo · lance médio = 85% · apertado até 100% · acima = passou
   Frete, transferência e reparo NUNCA entram.
 """
@@ -19,6 +20,11 @@ PERFIL_PADRAO = 'Desconto – Carro limpo'
 PERFIS = list(PREMISSAS['perfis'])
 COMISSAO = PREMISSAS['comissao']
 TAXA_PADRAO = PREMISSAS['taxa_padrao']
+
+def log_pct(v):
+    """logística escrita em % (2,5 -> 0,025). Vazio = 0."""
+    try: return max(0.0, float(v)) / 100 if v not in (None, '') else 0.0
+    except (TypeError, ValueError): return 0.0
 
 # coluna do banco -> (título na planilha, tipo, explicação para a IA)
 CAMPOS = {
@@ -42,6 +48,7 @@ CAMPOS = {
     'patio':             ('Pátio', 'texto', 'cidade/UF do pátio'),
     'taxa':              ('Taxa do lote (R$)', 'numero', 'valor ESCRITO NA FICHA do lote (despesas operacionais + logística)'),
     'outros_custos':     ('Outros custos adm. (R$)', 'numero', 'normalmente 0'),
+    'logistica':         ('Logística (% do lance)', 'numero', '% do lance cobrado junto no boleto (ex.: 2,5, 3 ou 5); vazio = 0'),
     'perfil_desconto':   ('Perfil de desconto', 'texto', 'um de: ' + ' | '.join(PREMISSAS['perfis'])),
     'exposicao_chineses':('Exposição aos chineses', 'texto', 'Alta, Média ou Baixa'),
     'ja_caindo':         ('Já está caindo?', 'texto', 'Sim se FIPE caiu 5%+ em 6 meses, 0 km caiu 4%+ ou usado vale 88%+ do 0 km'),
@@ -71,7 +78,7 @@ def calcular(d):
     base = d.get('fipe') or (d.get('olx_mediana') if (d.get('olx_n') or 0) >= 1 else None)
     if base:
         d['valor_leilao'] = round(base * (1 - d['desconto_aplicado']), 2)
-        mx = max(0.0, (d['valor_leilao'] - taxa - outros) / (1 + p['comissao']))
+        mx = max(0.0, (d['valor_leilao'] - taxa - outros) / (1 + p['comissao']))     # logística NÃO entra no lance: só no total a pagar
         d.update(lance_maximo=round(mx), lance_bom=round(mx * p['fase_bom']), lance_medio=round(mx * p['fase_medio']))
     else:
         d.update(valor_leilao=None, lance_maximo=None, lance_bom=None, lance_medio=None)
@@ -85,9 +92,9 @@ def faixa_fipe(fipe, status='', taxa=TAXA_PADRAO, desconto=None):
     mx = max(0, (fipe * (1 - desc) - taxa) / (1 + COMISSAO))
     return dict(fipe=fipe, taxa=taxa, desconto=desc, bom=round(mx * 0.70), medio=round(mx * 0.85), maximo=round(mx), sinistro=sinistro)
 
-def total_se_ganhar(lance, taxa=None):
-    """o que se paga ao ganhar: lance + comissão 5% + taxa do lote (NUNCA frete/transferência/reparo)."""
-    return lance * (1 + COMISSAO) + (TAXA_PADRAO if taxa is None else taxa)
+def total_se_ganhar(lance, taxa=None, logistica=None):
+    """o que se paga ao ganhar: lance + comissão 5% + logística (% do lance, se houver) + taxa do lote (NUNCA frete/transferência/reparo)."""
+    return lance * (1 + COMISSAO + log_pct(logistica)) + (TAXA_PADRAO if taxa is None else taxa)
 
 def numero(v):
     """texto -> número, do jeito que pessoas e IAs escrevem: '85.000 km' -> 85000 · 'R$ 2.350,00' -> 2350 · '20%' -> 20 ·
@@ -158,6 +165,7 @@ def faixa(r):
     f = dict(nome=r['carro'], tipo=r['tipo'], km=r['km'], nota=r['nota'], opiniao=r['opiniao'], fipe=r['fipe'], modelo_fipe=r['modelo_fipe'],
              olx=r['olx_mediana'], olx_n=r['olx_n'], olx_ex=r['olx_exemplo'], olx_link=r['olx_link'], revenda=r['revenda'],
              defeitos=r['defeitos'], documento=r['documento'], patio=r['patio'], taxa=r['taxa'] or TAXA_PADRAO, taxa_lida=r['taxa'] is not None,
+             logistica=log_pct(r.get('logistica')) or None,
              desconto=r['desconto_aplicado'], perfil=r['perfil_desconto'], chines=r['chineses_texto'], exposicao=r['exposicao_chineses'],
              caindo=r['ja_caindo'], gravidade=r['gravidade'], bom=r['lance_bom'], medio=r['lance_medio'], maximo=r['lance_maximo'],
              estimada=r['origem'] == 'fipe', origem=r['origem'])

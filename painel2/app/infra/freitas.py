@@ -84,6 +84,13 @@ def ler_ficha(texto):
     out['documento'] = regras_ficha.documento(obs)
     return out
 
+MAX_FOTOS = 20
+RX_FOTO = re.compile(r"""https://cdn3\.freitasleiloeiro\.com\.br/[^"'<> )]+/LT\d+_\d+\.jpe?g""", re.I)
+
+def links_fotos(h):
+    """fotos numeradas do lote (LT041_01.JPG...), sem repetir, na ordem."""
+    return sorted(set(RX_FOTO.findall(h or '')))[:MAX_FOTOS]
+
 def _texto_pagina(h, limite=6000):
     h = re.sub(r'<(script|style).*?</\1>', ' ', h, flags=re.S | re.I)
     t = html.unescape(re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', h)))
@@ -146,6 +153,16 @@ class Freitas:
 
     def ficha(self, lid, n, ref=None):
         return ler_ficha(self.ficha_texto(lid, n))
+
+    def fotos_do_lote(self, lid, n):
+        """fotos do lote (abertas, sem login: a página as carrega à parte). -> [bytes]. Se o site recusar uma, para ali."""
+        links = links_fotos(pegar(f'{BASE}ListarFotosLote?leilaoId={lid}&loteNumero={n}', True, esperar=120))
+        out = []
+        for url in links:
+            try: out.append(urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'}), timeout=30).read())
+            except Exception: break
+            time.sleep(0.3)
+        return out
 
     def consultas_ultimo_minuto(self):
         with _trava:

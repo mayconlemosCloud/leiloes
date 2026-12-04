@@ -12,6 +12,7 @@ O passo a passo fica em `status[(leilao, lote)]['passos']` para a página mostra
 """
 import threading, time
 from ..dominio import ficha as regras_ficha
+from ..dominio import versao
 from ..dominio.veiculo import ano_modelo, modelo_confere, tipo_veiculo
 from ..portas import AnalistaIA, RepoLeiloes, RepoLotes, TabelaFipe
 from .leiloeiros import Leiloeiros
@@ -55,6 +56,9 @@ class AnalisarLote:
         veic = tipo_veiculo(l['titulo'])
         try:
             f = self.fipe.buscar(l['titulo'], l['ano'], veic)
+            if veic == 'carro':
+                e = self.fipe.escolher(l['titulo'], l['ano'])
+                if e: f = dict(modelo=e['modelo'], valor=e['valor'], aviso=versao.aviso(e), faixa_versoes=e['faixa'])
             fipe = dict(f, confere_titulo=veic != 'carro' or modelo_confere(l['titulo'], f['modelo'])) if f else None
         except Exception as e:
             fipe = {'erro': str(e)[:120]}
@@ -89,18 +93,27 @@ class AnalisarLote:
             gravar({'ano': ano, 'leilao_data': nome_leilao, 'tipo': tipo, 'desconto_total': None})
             return f'{titulo} · {ano} · {situacao.lower()}'
 
+        def dica_versao():
+            """o que a página diz e ajuda a achar a versão (combustível, câmbio, 4x4)."""
+            d = [f"Combustível: {l['combustivel']}"] if l.get('combustivel') else []
+            try:
+                site, cod = self.leiloeiros.de(lid)
+                d.append(site.ficha_texto(cod, n, l.get('ref')) or '')
+            except Exception: pass
+            return ' '.join(d)
+
         fipe = {}
         def e2():
-            f = self.fipe.buscar(titulo, ano, veic)
-            if f: fipe.update(f)
             aviso = None
-            if veic == 'carro' and (not fipe or not modelo_confere(titulo, fipe['modelo'])):
-                # a 1ª versão achada não confere com o título: procura entre as versões parecidas uma que confira
-                primeira = fipe.get('modelo')
-                ops = [o for o in self.fipe.opcoes(titulo, ano) if o['confere']]
-                if ops:
-                    fipe.update(modelo=ops[0]['modelo'], valor=ops[0]['valor'])
-                    aviso = f'versão FIPE escolhida entre {len(ops)} parecida(s){" (a 1ª achada era " + primeira + ")" if primeira else ""}: confira'
+            if veic == 'carro':
+                # versão do título (siglas + dicas da página); se o título não diz, a MAIS BARATA das possíveis, com aviso
+                e = self.fipe.escolher(titulo, ano, dica_versao())
+                if e:
+                    fipe.update(modelo=e['modelo'], valor=e['valor'])
+                    aviso = versao.aviso(e)
+            if not fipe:
+                f = self.fipe.buscar(titulo, ano, veic)
+                if f: fipe.update(f)
             if not fipe: raise RuntimeError('não achei este veículo na tabela FIPE — escolha a versão ou digite a FIPE')
             if veic == 'carro' and not modelo_confere(titulo, fipe['modelo']):
                 gravar({'fipe': None, 'modelo_fipe': None}, aviso=f'FIPE achou "{fipe["modelo"]}", que não confere com o título: escolha a versão certa')

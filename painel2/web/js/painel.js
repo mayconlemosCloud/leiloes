@@ -1,7 +1,7 @@
 // O PAINEL — segue o vídeo escolhido no assistente. O VÍDEO MANDA: lote / lance / fase do card vêm de /api/cena
 // (leitura da tela naquele ponto, por aba). Se a leitura falhar: "lendo a tela do vídeo…" com o último lote lido — nunca outro lote.
 import { $, R, K, api, esc, hhmmss, pintar, esquecer, toast, urlSegura, maiuscula, linkOlx, blocoMercado, pedirPrecoIA } from './util.js';
-import { COMISSAO, decidir, fechado, limiteDe, lanceDoPct, nomeCurto, riscos, taxaDe, totalSeGanhar } from './decisao.js';
+import { COMISSAO, contaTxt, decidir, fechado, limiteDe, lanceDoPct, logDe, nomeCurto, riscos, taxaDe, totalSeGanhar } from './decisao.js';
 import { prefsDo, sessao, som, fala } from './prefs.js';
 import { Player } from './video.js';
 import { avisar, bip, enquantoFora } from './avisos.js';
@@ -80,7 +80,7 @@ function desenhar() {
   saude();
   avisar(pg, lotes, prefs, S.ao_vivo);
   tituloAba(pg);
-  if ($('#gaveta').classList.contains('aberta')) pintar('#gaveta', gaveta(lotes.find(l => l.lote === (gavetaLote ?? (pg && pg.lote)))));
+  // a gaveta agora é a ficha de Análises (iframe): ela mesma se atualiza; não repinta aqui
 }
 
 function saude() {
@@ -135,7 +135,7 @@ function card(pg, lendo) {
     ${fim ? '' : regua(pg, lim.v, d.k)}
     ${f.maximo && !fim ? `<div class="faixa-txt"><span>ótimo até <b>${K(f.bom)}</b></span><span>bom até <b>${K(f.medio)}</b></span><span>máximo <b>${K(f.maximo)}</b></span>${f.desconto ? `<span>desconto ${Math.round(f.desconto * 100)}%</span>` : ''}</div>` : ''}
     <div class="contas">
-      <div class="cartao-2 valor destaque"><small>Se ganhar agora, paga</small><b>${R(totalSeGanhar(pg.valor, pg))}</b><span>lance + 5% (${R(pg.valor * COMISSAO)}) + taxa ${R(taxaDe(pg))}</span></div>
+      <div class="cartao-2 valor destaque"><small>Se ganhar agora, paga</small><b>${R(totalSeGanhar(pg.valor, pg))}</b><span>${contaTxt(pg)}</span></div>
       <div class="cartao-2 valor"><small>No limite, paga no máximo</small><b>${lim.v ? R(totalSeGanhar(lim.v, pg)) : '—'}</b><span title="${esc(lim.origem)}">${lim.v ? `limite ${R(lim.v)} · ${esc(lim.origem)}` : 'sem limite calculado'}</span></div>
       <div class="cartao-2 valor"><small>Tabela FIPE</small><b>${R(f.fipe)}</b><span title="${esc(f.modelo_fipe)}">${pg.mercado && pg.mercado.comum && pg.mercado.comum.mediana ? 'OLX ' + K(pg.mercado.comum.mediana) + (pg.mercado.leilao && pg.mercado.leilao.mediana ? ' · de leilão ' + K(pg.mercado.leilao.mediana) : '') : esc(f.modelo_fipe || (f.fipe ? '' : 'sem FIPE'))}</span></div>
     </div>
@@ -212,8 +212,8 @@ function gaveta(l) {
     ${lin('Limite usado', lim.v ? R(lim.v) + ' · ' + esc(lim.origem) : '—')}
     ${lin('No limite, paga no máximo', lim.v ? R(totalSeGanhar(lim.v, l)) : '—')}
     ${lin('Ótimo até · bom até', f.bom ? R(f.bom) + ' · ' + R(f.medio) : '—')}
-    ${lin('Taxa do lote', R(taxaDe(l)))}${lin('Desconto por ser de leilão', f.desconto ? Math.round(f.desconto * 100) + '%' : '—')}
-    <p class="xpeq mut2">Total = lance + comissão de 5% + taxa do lote. Não entram frete, transferência nem reparo.</p>
+    ${lin('Taxa do lote', R(taxaDe(l)))}${lin('Logística', logDe(l) ? `${+(logDe(l) * 100).toFixed(1)}% do lance · ${R((l.valor || 0) * logDe(l))} neste lance` : `não informada · <a href="/analises.html?leilao=${S.leilao}&lote=${l.lote}" target="_blank" rel="noopener">colocar o %</a>`)}${lin('Desconto por ser de leilão', f.desconto ? Math.round(f.desconto * 100) + '%' : '—')}
+    <p class="xpeq mut2">Total = lance + comissão de 5% + logística (se houver) + taxa do lote. Não entram frete, transferência nem reparo.</p>
     <h4 class="titulo-secao">Preço de referência</h4>
     ${lin('FIPE', R(f.fipe))}${f.modelo_fipe ? lin('Versão FIPE', esc(f.modelo_fipe)) : ''}
     <h4 class="titulo-secao">Mercado (OLX no RJ)</h4>
@@ -231,13 +231,20 @@ function gaveta(l) {
       ${podeAnalisar(l) ? `<button class="btn btn-p" data-acao="analisar" data-lote="${l.lote}">Analisar este lote</button>` : ''}
     </div>`;
 }
-function abrirGaveta(n) { gavetaLote = n; $('#gaveta').classList.add('aberta'); esquecer(); desenhar(); }
-function fecharGaveta() { $('#gaveta').classList.remove('aberta'); gavetaLote = null; }
+function abrirGaveta(n) {
+  // a MESMA ficha da página Análises (tudo: conta, versão FIPE, corrigir campos, análise profunda, fotos…)
+  gavetaLote = n; const g = $('#gaveta');
+  g.classList.add('aberta', 'gaveta-ficha');
+  g.innerHTML = `<iframe class="ficha-frame" title="Ficha do lote ${n}" src="/analises.html?leilao=${encodeURIComponent(S.leilao)}&lote=${n}&embed=1"></iframe>`;
+  esquecer(); desenhar();
+}
+function fecharGaveta() { const g = $('#gaveta'); g.classList.remove('aberta', 'gaveta-ficha'); g.innerHTML = ''; gavetaLote = null; }
+window.addEventListener('message', e => { if (e.origin === location.origin && e.data === 'fechar-ficha') fecharGaveta(); });
 
 // ================= meu limite =================
 function limitePop(n, alvo) {
   const l = cenaAtual && cenaAtual.lotes.find(x => x.lote === n); if (!l) return;
-  const f = l.faixa || {}, taxa = taxaDe(l), atual = limiteDe(l, prefs).v || 0;
+  const f = l.faixa || {}, taxa = taxaDe(l), lg = logDe(l), atual = limiteDe(l, prefs).v || 0;
   const pctAtual = f.fipe && atual ? Math.round((1 - (atual * (1 + COMISSAO) + taxa) / f.fipe) * 100) : 20;
   const p = $('#limPop'), r = alvo.getBoundingClientRect();
   p.innerHTML = `<b>Meu limite · lote ${n}</b> <span class="mut peq">FIPE ${R(f.fipe)}</span>
@@ -252,8 +259,8 @@ function limitePop(n, alvo) {
   const modo = () => p.querySelector('input[name=limModo]:checked').value;
   const lance = () => modo() === 'pct' ? lanceDoPct(f, +$('#limPct').value) : +$('#limRs').value;
   const conta = () => {
-    const v = lance() || 0, com = v * COMISSAO, tot = v + com + taxa;
-    $('#limConta').innerHTML = `Lance máximo <b>${R(v)}</b><br>+ comissão 5%: ${R(com)}<br>+ taxa do lote: ${R(taxa)}<br>= <b>total que você paga: ${R(tot)}</b>${f.fipe ? ` <span class="mut">(${Math.round((1 - tot / f.fipe) * 100)}% abaixo da FIPE)</span>` : ''}`;
+    const v = lance() || 0, com = v * COMISSAO, lgv = v * lg, tot = v + com + lgv + taxa;
+    $('#limConta').innerHTML = `Lance máximo <b>${R(v)}</b><br>+ comissão 5%: ${R(com)}${lg ? `<br>+ logística ${+(lg * 100).toFixed(1)}%: ${R(lgv)}` : ''}<br>+ taxa do lote: ${R(taxa)}<br>= <b>total que você paga: ${R(tot)}</b>${f.fipe ? ` <span class="mut">(${Math.round((1 - tot / f.fipe) * 100)}% abaixo da FIPE)</span>` : ''}`;
     if (modo() === 'pct') $('#limRs').value = Math.round(v); else if (f.fipe) $('#limPct').value = Math.round((1 - tot / f.fipe) * 100);
   };
   p.querySelectorAll('input').forEach(i => i.oninput = conta);

@@ -3,7 +3,7 @@ Explica em palavras simples o que a análise já tem: cada defeito declarado (o 
 a monta, o documento, o mercado (FIPE x OLX), a conta e o que olhar na visita.
 Os custos de conserto/documento são só uma IDEIA para decidir — nunca entram no lance (regra fixa)."""
 import re
-from .analise import COMISSAO, TAXA_PADRAO
+from .analise import COMISSAO, TAXA_PADRAO, log_pct
 
 # (regex na ficha, o que é, risco: baixo|medio|alto, ideia de custo)
 DEFEITOS = [
@@ -118,11 +118,12 @@ def _mercado(r):
 def _conta(r):
     mx, taxa = r.get('lance_maximo'), r.get('taxa') if r.get('taxa') is not None else TAXA_PADRAO
     if not mx: return []
-    tot = lambda v: v * (1 + COMISSAO) + taxa
+    lg = log_pct(r.get('logistica'))
+    tot = lambda v: v * (1 + COMISSAO + lg) + taxa
     out = [f'desconto usado: {round((r.get("desconto_aplicado") or 0) * 100)}% ({(r.get("perfil_desconto") or "").replace("Desconto – ", "").lower()}'
            + (f' + {round(r["ajuste_chines"] * 100)}% chineses' if r.get('ajuste_chines') else '') + ')']
     for rot, v in (('ótimo', r.get('lance_bom')), ('bom', r.get('lance_medio')), ('máximo', mx)):
-        if v: out.append(f'lance {rot} {_r(v)} → você paga {_r(tot(v))} (lance + 5% + taxa {_r(taxa)})')
+        if v: out.append(f'lance {rot} {_r(v)} → você paga {_r(tot(v))} (lance + 5%' + (f' + logística {lg * 100:g}%' if lg else '') + f' + taxa {_r(taxa)})')
     l = ((r.get('mercado') or {}).get('leilao') or {}).get('mediana')
     if l:
         sobra = l - tot(mx)

@@ -135,7 +135,7 @@ class Sodre:
         r = leitura(p)
         s = p['status']
         with self._trava:
-            m = self._mem.setdefault(str(cod), {'lotes': {}, 'fichas': {}, 'ids': {}})
+            m = self._carregar(cod)          # parte da lista já salva: o telão só acrescenta (antes apagava os lotes coletados)
             m['ids'].update({x['nu']: x['lote_id'] for x in p['lotes']})
             m.update(leitura=r, quando=time.time())
             if video: m['video'] = video
@@ -225,8 +225,31 @@ class Sodre:
 
     def ficha_texto(self, cod, n, ref=None):
         f = self._carregar(cod)['fichas'].get(int(n))
-        if not f: raise RuntimeError('a ficha deste lote chega pela ponte quando ele aparece no telão da Sodré')
-        return f.get('texto') or ''
+        pg = self.paginas(cod).get(str(int(n)))
+        if not f and not pg: raise RuntimeError('a ficha deste lote chega pela ponte quando ele aparece no telão da Sodré')
+        txt = (f or {}).get('texto') or ''
+        if pg:
+            quando = time.strftime('%d/%m %H:%M', time.localtime(pg['quando']))
+            txt += f"\n\n[Página do lote no site da Sodré, lida em {quando}]\n{pg['texto']}"
+        return txt
+
+    # ---------- página do lote lida pela ponte (botão Refazer da análise profunda) ----------
+    def _arq_paginas(self, cod):
+        return os.path.join(self.pasta, f'sodre_paginas_{cod}.json') if self.pasta else None
+
+    def paginas(self, cod):
+        arq = self._arq_paginas(cod)
+        if not arq or not os.path.exists(arq): return {}
+        try: return json.load(open(arq, encoding='utf-8'))
+        except (OSError, ValueError): return {}
+
+    def salvar_pagina(self, cod, n, texto):
+        """guarda o texto da página do lote (separado da lista, que o telão regrava)."""
+        with self._trava:
+            d = self.paginas(cod)
+            d[str(int(n))] = {'texto': str(texto)[:20000], 'quando': time.time()}
+            arq = self._arq_paginas(cod)
+            if arq: json.dump(d, open(arq, 'w', encoding='utf-8'), ensure_ascii=False)
 
     def ficha(self, cod, n, ref=None):
         f = self._carregar(cod)['fichas'].get(int(n))

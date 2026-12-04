@@ -49,3 +49,22 @@ A OLX também não deixa o painel ler os anúncios direto. Com esta ponte, o pre
 
 O script só age em buscas abertas pelo painel (o endereço termina com `#painel=...`), lê o que já está na tela e não faz consultas extras.
 Na primeira vez o Tampermonkey pergunta se pode falar com `localhost`: **Sempre permitir**.
+
+---
+
+# Ponte da página do lote (Sodré) — fotos e dados atuais para a análise profunda
+
+Quando você clica em **Refazer** (ou **Fazer análise profunda**) num lote da Sodré, o painel abre a página desse lote
+numa aba nova do Chrome. Esta ponte lê o que a página já mostra (descrição, "Dados" com combustível/km, **fotos**),
+manda para o painel e fecha a aba. Só então a IA começa. Não dá lance e não clica em nada.
+Sem o `#painel=` no endereço (aberto pelo painel), o script não faz nada.
+
+## Instalar (uma vez)
+1. Ícone do Tampermonkey → **Criar um novo script…** → apague tudo.
+2. Abra `painel2/ponte/sodre-lote-ponte.user.js` no Bloco de Notas, copie tudo e cole no editor. **Ctrl+S**.
+3. Na primeira vez, o Tampermonkey pergunta se o script pode acessar `localhost` e o endereço das fotos: **Sempre permitir** (ou "Permitir sempre este domínio").
+4. Se o Chrome bloquear a aba nova (ícone de pop-up na barra de endereço do painel), clique e escolha **Sempre permitir pop-ups de localhost**.
+
+## Se não funcionar
+- Esteja **logado** na Sodré no Chrome (as fotos só aparecem logado).
+- Em até 2 minutos sem resposta da ponte, a IA roda mesmo assim com o que o painel já tem (e avisa).

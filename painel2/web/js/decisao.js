@@ -1,6 +1,6 @@
 // A DECISÃO DO LANCE (regras puras do lado da página; sem DOM).
 // Limite = (FIPE × (1 − desconto) − taxa) / 1,05 (vem pronto do servidor) · ótimo ≤ 70% · bom ≤ 85% · apertado ≤ 100%.
-// Total que paga se ganhar = lance + 5% + taxa. NUNCA frete, transferência ou reparo.
+// Total que paga se ganhar = lance + 5% + logística (% do lance, se a seguradora cobra) + taxa. NUNCA frete, transferência ou reparo.
 import { R } from './util.js';
 
 export const COMISSAO = 0.05, TAXA_PADRAO = 2350;
@@ -9,8 +9,10 @@ const GRAVE = /estrutura|longarina|sinistro|sucata|enchente|alagad|inc[êe]ndio|
 
 export const fechado = s => FECHADOS.some(x => (s || '').includes(x));
 export const taxaDe = l => (l.faixa || {}).taxa || TAXA_PADRAO;
-export const totalSeGanhar = (lance, l) => lance * (1 + COMISSAO) + taxaDe(l);
-export const lanceDoPct = (f, p) => f.fipe ? Math.max(0, (f.fipe * (1 - p / 100) - (f.taxa || TAXA_PADRAO)) / (1 + COMISSAO)) : null;
+export const logDe = l => (l.faixa || {}).logistica || 0;          // fração (0,05 = 5% do lance)
+export const totalSeGanhar = (lance, l) => lance * (1 + COMISSAO + logDe(l)) + taxaDe(l);
+export const lanceDoPct = (f, p) => f.fipe ? Math.max(0, (f.fipe * (1 - p / 100) - (f.taxa || TAXA_PADRAO)) / (1 + COMISSAO)) : null;   // logística fica fora do lance (só no total a pagar)
+export const contaTxt = l => `lance + 5%${logDe(l) ? ` + logística ${+(logDe(l) * 100).toFixed(1)}%` : ''} + taxa ${R(taxaDe(l))}`;
 export const nomeCurto = l => ((l.faixa && l.faixa.nome) || l.titulo || '').replace(/ automático| manual/gi, '').split(' ').slice(0, 4).join(' ');
 
 export function defeitoGrave(l) {

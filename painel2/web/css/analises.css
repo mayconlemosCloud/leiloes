@@ -88,3 +88,7 @@ details.sec > summary:hover { background: var(--sup-2); border-radius: 10px; }
 .soltar span { font-size: 10px; color: var(--txt-3); line-height: 1.2; padding: 0 4px; }
 .soltar.sobre, .soltar:hover { border-color: var(--dest); background: var(--dest-sup); }
 .parecer .base { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; padding: 0 5px; border-radius: 4px; background: var(--sup-3); color: var(--txt-2); margin-right: 4px; }
+
+/* ficha dentro do painel (Detalhes): só a gaveta, ocupando a página toda */
+body.embed .topo, body.embed .pagina { display: none; }
+body.embed .gaveta { position: static; width: 100%; max-width: none; transform: none; border-left: 0; height: auto; min-height: 100vh; }

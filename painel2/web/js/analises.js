@@ -5,12 +5,23 @@ const q = new URLSearchParams(location.search);
 let lid = q.get('leilao') || (guardado.ler('sessao') || {}).leilao || '';
 let dados = [], campos = {}, premissas = {}, andamento = {}, ordem = { c: 'lote', d: 1 }, aberto = q.get('lote') ? +q.get('lote') : null;
 let filtro = '', mais = guardado.ler('analises:mais', false);
+// ?embed=1: a página vira só a ficha do lote (o botão Detalhes do painel abre isto dentro dele: a mesma ficha, tudo igual)
+const EMBED = q.get('embed') === '1';
+if (EMBED) document.body.classList.add('embed');
 
 const ORIGEM = { ia: 'IA', planilha: 'planilha', manual: 'você', fipe: 'só estimativa FIPE', sem: 'sem análise', auto: 'por regras' };
 const completa = r => !['sem', 'fipe'].includes(r.origem);
 const passou = r => r.encerrado;
 
 // ---------- colunas: poucas por padrão, o resto em "mais colunas" ----------
+// quando o lote foi analisado/mudado por último (regras, correção ou análise profunda da IA)
+function quandoCel(r) {
+  if (!r.ultima) return '<span class="mut2">—</span>';
+  const d = new Date(r.ultima * 1000), hoje = new Date().toDateString() === d.toDateString();
+  const h = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const quem = r.ia_quando && r.ia_quando >= (r.atualizado || 0) ? 'IA profunda' : 'regras/correção';
+  return `<b>${hoje ? h : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' + h}</b><div class="sub">${quem}</div>`;
+}
 const COLS = [
   { k: 'favorito', t: '★', cel: r => estrela(r) },
   { k: 'acao', t: '', cel: r => acao(r) },
@@ -20,6 +31,7 @@ const COLS = [
   { k: 'fipe', t: 'FIPE', n: 1, cel: r => R(r.fipe) },
   { k: 'lance_maximo', t: 'Máximo', n: 1, cel: r => r.lance_maximo ? `<b>${R(r.lance_maximo)}</b><div class="faixa-mini">ótimo ${K(r.lance_bom)} · bom ${K(r.lance_medio)}</div>` : '<span class="mut2">—</span>' },
   { k: 'situacao', t: 'Situação', cel: r => situacao(r) },
+  { k: 'ultima', t: 'Analisado', n: 1, cel: r => quandoCel(r) },
   { k: 'alertas', t: 'Conferir', cel: r => r.alertas.length ? `<div class="alerta-cel"><b>⚠ ${r.alertas.length}</b>${esc(r.alertas[0])}${r.alertas.length > 1 ? ' …' : ''}</div>` : '<span class="mut2">ok</span>' },
   { k: 'modelo_fipe', t: 'Versão FIPE', extra: 1, cel: r => `<span class="txt">${esc(r.modelo_fipe || '')}${r.modelo_fipe ? (r.fipe_confere === false ? ' ⚠' : ' ✓') : ''}</span>` },
   { k: 'perfil_desconto', t: 'Perfil', extra: 1, cel: r => completa(r) ? esc((r.perfil_desconto || '').replace('Desconto – ', '')) : '' },
@@ -92,11 +104,19 @@ async function carregar() {
   const nFaltou = dados.filter(r => r.origem === 'auto' && (!r.gravidade || !r.fipe)).length;
   const tentar = (!f || !f.rodando) && nFaltou ? `<button class="btn btn-p" id="tentarFalhas">Tentar de novo os ${nFaltou} que faltaram</button>` : '';
   const pf = t.profunda;
-  const prof = pf && pf.total ? `<span class="progresso" title="${pf.erros ? esc(pf.msg) : ''}">
+  const filaTxt = pf && pf.total ? `<span class="progresso" title="${pf.erros ? esc(pf.msg) : ''}">
       <span class="barra"><i style="width:${Math.round(pf.feitos / pf.total * 100)}%"></i></span>
       ${pf.rodando ? `IA profunda: <b>${pf.feitos}</b> de <b>${pf.total}</b> favoritos${pf.atual ? ` · agora: lote ${pf.atual}` : ''}` : `IA profunda pronta: <b>${pf.total}</b> favoritos`}
       ${pf.erros ? ` · <span class="res-aviso">${pf.erros} com erro</span>` : ''}</span>` : '';
-  if (pf && pf.rodando && aberto != null && iaCache[aberto]) lerIA(aberto);
+  const av = (pf && pf.avulsos) || [];
+  const avTxt = av.length ? `<span class="progresso">⏳ IA profunda ${av.length > 1 ? 'nos lotes' : 'no lote'} <b>${av.join(', ')}</b> (lendo o site e analisando: 2 a 6 min cada)</span>` : '';
+  const prof = [filaTxt, avTxt].filter(Boolean).join(' · ');
+  // terminou algum que estava rodando: avisa
+  const antes = window.__iaRodando || [];
+  const agora = [...av, ...(pf && pf.rodando && pf.atual ? [pf.atual] : [])];
+  antes.filter(n => !agora.includes(n)).forEach(n => { toast(`✅ Análise profunda do lote ${n} pronta.`, 12000); delete iaCache[n]; if (aberto === n) lerIA(n); });
+  window.__iaRodando = agora;
+  if (pf && (pf.rodando || av.length) && aberto != null && iaCache[aberto]) lerIA(aberto);
   $('#status').innerHTML = [imp, barra, prof, tentar].filter(Boolean).join(' · ');
   $('#usarIA').checked = !!(t.ia && t.ia.ligada);
   desenhar();
@@ -137,7 +157,7 @@ function campoHtml(k, v) {
   return `<label class="campo"><span title="${esc(ajuda)}">${esc(titulo)}</span>${input}</label>`;
 }
 const lin = (a, b) => `<div class="lin"><span>${a}</span><span class="num">${b}</span></div>`;
-const paga = (v, r) => v ? R(v * 1.05 + (r.taxa ?? 2350)) : '—';
+const paga = (v, r) => v ? R(v * (1.05 + (r.logistica || 0) / 100) + (r.taxa ?? 2350)) : '—';
 
 // seções que abrem e fecham; a ficha lembra quais você deixou abertas
 const SEC_PADRAO = { ia: true, defeitos: true, mercado: false, conta: false, visita: false, corrigir: false };
@@ -202,9 +222,10 @@ function abrir(n) {
         <div class="cartao-2 valor"><small>Valor de leilão</small><b>${R(r.valor_leilao)}</b></div>
         <div class="cartao-2 valor"><small>OLX − desconto</small><b>${R(r.olx_menos_desconto)}</b></div>
         <div class="cartao-2 valor"><small>Taxa do lote</small><b>${R(r.taxa ?? 2350)}</b></div>
+        <div class="cartao-2 valor"><small>Logística</small><b>${r.logistica ? r.logistica + '% do lance' : '—'}</b></div>
       </div>
       ${secP(r, 'A conta').itens.length ? `<div class="parecer"><ul>${secP(r, 'A conta').itens.map(itemP).join('')}</ul></div>` : ''}
-      <p class="xpeq mut2">Desconto = perfil + chineses (${pct(r.ajuste_chines || 0)}) · máximo = (valor de leilão − taxa) ÷ 1,05 · total = lance + 5% + taxa, sem frete, transferência ou reparo.</p>`)}
+      <p class="xpeq mut2">Desconto = perfil + chineses (${pct(r.ajuste_chines || 0)}) · máximo = (valor de leilão − taxa) ÷ 1,05 · total a pagar = lance + 5% + taxa + logística (a logística é um valor a mais, não muda os lances), sem frete, transferência ou reparo.</p>`)}
     ${visita.length ? secao('visita', 'Na visita, olhe', visita.length + ' itens', `<div class="parecer"><ul>${visita.map(itemP).join('')}</ul></div>`) : ''}
     ${secao('corrigir', 'Corrigir campos', 'à mão',
       `<form id="form">${Object.keys(campos).map(k => campoHtml(k, r[k])).join('')}</form>
@@ -245,7 +266,7 @@ function abrir(n) {
 
 // ---------- análise profunda da IA: SÓ quando você clica (tem custo); fica salva no lote ----------
 const iaCache = {};          // lote -> {salvo, pedido}
-const iaDica = n => { const c = iaCache[n]; return !c ? '' : c.pedido && c.pedido.estado === 'na fila' ? '🕒 na fila' : c.pedido && c.pedido.estado === 'pensando' ? '⏳ pesquisando' : c.salvo ? esc(c.salvo.parecer.veredito || 'pronta') : 'não feita'; };
+const iaDica = n => { const c = iaCache[n]; return !c ? '' : c.pedido && c.pedido.estado === 'na fila' ? '🕒 na fila' : c.pedido && c.pedido.estado === 'buscando' ? '🌐 lendo o site' : c.pedido && c.pedido.estado === 'pensando' ? '⏳ pesquisando' : c.salvo ? esc(c.salvo.parecer.veredito || 'pronta') : 'não feita'; };
 const TOM_IA = { 'Vale disputar': 'bom', 'Com cuidado': 'atencao', 'Evitar': 'ruim' };
 const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return 'link'; } };
 function iaHtml(n) {
@@ -253,6 +274,7 @@ function iaHtml(n) {
   if (!c) return '<p class="peq mut">carregando…</p>';
   const ped = c.pedido, s = c.salvo;
   if (ped && ped.estado === 'na fila') return `<div class="ia-andando">🕒 ${esc(ped.msg)}<br><span class="xpeq mut2">Os favoritos são feitos um por vez; este entra quando chegar a vez.</span></div>`;
+  if (ped && ped.estado === 'buscando') return `<div class="ia-andando">🌐 ${esc(ped.msg)}<br><span class="xpeq mut2">Abri a página do lote numa aba nova do Chrome: a ponte manda a descrição e as fotos atuais e a IA começa sozinha. A aba fecha no fim.</span></div>`;
   if (ped && ped.estado === 'pensando') return `<div class="ia-andando">⏳ ${esc(ped.msg)}<br><span class="xpeq mut2">Pode fechar a ficha e continuar usando o painel: o resultado fica salvo aqui.</span></div>`;
   const erro = ped && ped.estado === 'erro' ? `<p class="res-erro">⚠ Não deu certo: ${esc(ped.msg)}</p>` : '';
   const fotos = fotosHtml(n);
@@ -284,7 +306,7 @@ async function lerIA(n) {
   const [pa, fo] = await Promise.all([api(`/api/parecer_ia?leilao=${lid}&lote=${n}`), api(`/api/fotos?leilao=${lid}&lote=${n}`)]);
   iaCache[n] = Object.assign(pa, { fotos: fo.fotos || [] });
   if (aberto === n && $('#iaBox')) { $('#iaBox').innerHTML = iaHtml(n); const d = $('details[data-sec="ia"] .dica'); if (d) d.innerHTML = iaDica(n); ligarIA(n, true); }
-  const pensando = iaCache[n].pedido && ['pensando', 'na fila'].includes(iaCache[n].pedido.estado);
+  const pensando = iaCache[n].pedido && ['pensando', 'na fila', 'buscando'].includes(iaCache[n].pedido.estado);
   clearTimeout(iaVigia); if (pensando) iaVigia = setTimeout(() => lerIA(n), 5000);
 }
 function fotosHtml(n) {
@@ -324,9 +346,13 @@ function ligarIA(n, soBotao) {
   const b = $('#iaPedir');
   if (b) b.onclick = async () => {
     b.disabled = true; b.textContent = 'pedindo…';
-    const r = await api(`/api/parecer_ia?leilao=${lid}&lote=${n}`, { method: 'POST' });
-    if (r.erro) { toast('⚠ ' + esc(r.erro)); b.disabled = false; b.textContent = 'Fazer análise profunda'; return; }
-    toast(`A IA está fazendo a análise profunda do lote ${n} (2 a 5 min).`); lerIA(n);
+    // a aba é aberta JÁ no clique (senão o Chrome bloqueia o pop-up); se o leiloeiro não precisar, fecha
+    const aba = window.open('about:blank', '_blank');
+    const r = await api(`/api/parecer_ia?leilao=${lid}&lote=${n}&site=1&porta=${location.port || 80}`, { method: 'POST' });
+    if (r.erro) { if (aba) aba.close(); toast('⚠ ' + esc(r.erro)); b.disabled = false; b.textContent = 'Fazer análise profunda'; return; }
+    if (r.abrir && aba) { aba.location.href = r.abrir; toast(`🌐 Abri a página do lote ${n} na Sodré: a ponte pega fotos e dados atuais e a IA começa sozinha.`, 12000); lerIA(n); carregar(); return; }
+    if (aba) aba.close();
+    toast(`⏳ Começou: a IA está fazendo a análise profunda do lote ${n} (2 a 6 min). Aparece no alto da página até terminar.`, 12000); lerIA(n); carregar();
   };
   if (!soBotao && !iaCache[n]) lerIA(n);
 }
@@ -351,7 +377,7 @@ async function mostrarFipe(n) {
     <a href="${busca}" target="_blank" rel="noopener">buscar o código no Google ↗</a>`;
   $('#copiarFipe').onclick = () => { try { navigator.clipboard.writeText(d.codigo); toast(`Código ${esc(d.codigo)} copiado`); } catch (e) {} };
 }
-function fechar() { $('#gaveta').classList.remove('aberta'); aberto = null; }
+function fechar() { if (EMBED) { parent.postMessage('fechar-ficha', location.origin); return; } $('#gaveta').classList.remove('aberta'); aberto = null; }
 
 async function analisar(n) {
   const s = await api(`/api/ia?leilao=${lid}&lote=${n}`); andamento[n] = s; desenhar(); if (aberto === n) abrir(n); setTimeout(carregar, 800);
@@ -364,7 +390,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-ia]'); if (b) { e.stopPropagation(); analisar(+b.dataset.ia); return; }
   if (e.target.closest('#tentarFalhas')) { api('/api/ia/falhas?leilao=' + lid).then(f => { toast(`Tentando de novo ${f.total} lote(s), um por vez.`); carregar(); }); return; }
   const tr = e.target.closest('#tb tr[data-l]'); if (tr) { abrir(+tr.dataset.l); return; }
-  const th = e.target.closest('th[data-o]'); if (th && th.dataset.o !== 'acao') { ordem = { c: th.dataset.o, d: ordem.c === th.dataset.o ? -ordem.d : 1 }; desenhar(); return; }
+  const th = e.target.closest('th[data-o]'); if (th && th.dataset.o !== 'acao') { ordem = { c: th.dataset.o, d: ordem.c === th.dataset.o ? -ordem.d : (th.dataset.o === 'ultima' ? -1 : 1) }; /* 'Analisado': 1º clique = mais recentes primeiro */ desenhar(); return; }
   const k = e.target.closest('#kpis [data-k]'); if (k) { filtro = k.dataset.k === filtro ? '' : k.dataset.k; desenhar(); }
 });
 $('#fCarros').onchange = desenhar; $('#fBusca').oninput = desenhar;
@@ -375,11 +401,26 @@ $('#iaFavs').onclick = async () => {
   if (!lid) { toast('Escolha o leilão primeiro.'); return; }
   const favs = dados.filter(r => r.favorito).length;
   if (!favs) { toast('Marque lotes com ☆ primeiro.'); return; }
-  if (b.dataset.certeza !== '1') { b.dataset.certeza = '1'; b.textContent = `Clique de novo: IA em ${favs} favoritos (tem custo)`; setTimeout(() => { b.dataset.certeza = ''; b.textContent = '★ Análise profunda dos favoritos'; }, 6000); return; }
-  b.dataset.certeza = ''; b.textContent = '★ Análise profunda dos favoritos';
-  const f = await api('/api/parecer_ia/favoritos?leilao=' + lid, { method: 'POST' });
-  if (f.erro) { toast('⚠ ' + esc(f.erro)); return; }
-  toast(f.total ? `A IA vai fazer ${f.total} favorito(s), um por vez, na ordem dos lotes (2 a 5 min cada).${f.pulados ? ` ${f.pulados} já tinham e foram pulados.` : ''}` : `Todos os ${f.pulados} favoritos já têm análise profunda.`);
+  const refazer = b.dataset.refazer === '1';      // 2º modo: os favoritos já tinham análise -> o botão vira "Refazer"
+  const normal = refazer ? b.dataset.textoRefazer : '★ Análise profunda dos favoritos';
+  if (b.dataset.certeza !== '1') {
+    b.dataset.certeza = '1';
+    b.textContent = refazer ? `Clique de novo: REFAZER ${favs} favoritos (tem custo)` : `Clique de novo: IA em ${favs} favoritos (tem custo)`;
+    setTimeout(() => { if (b.dataset.certeza === '1') { b.dataset.certeza = ''; b.textContent = normal; } }, 6000); return;
+  }
+  b.dataset.certeza = ''; b.disabled = true; b.textContent = 'Enviando…';
+  const f = await api('/api/parecer_ia/favoritos?leilao=' + lid + (refazer ? '&refazer=1' : ''), { method: 'POST' });
+  b.disabled = false; b.dataset.refazer = ''; b.textContent = '★ Análise profunda dos favoritos';
+  if (f.erro) { toast('⚠ ' + esc(f.erro), 15000); return; }
+  if (f.ja_rodando || (f.rodando && f.feitos > 0)) {
+    toast(`A análise profunda já está rodando: ${f.feitos} de ${f.total} feitos${f.atual ? ` (agora: lote ${f.atual})` : ''}. Não precisa clicar de novo.`, 15000);
+  } else if (f.total) {
+    toast(`✅ Começou: a IA vai fazer ${f.total} favorito(s), um por vez, na ordem dos lotes (2 a 6 min cada). O andamento aparece aqui em cima: "IA profunda: X de ${f.total}".${f.pulados ? ` ${f.pulados} já tinham análise e foram pulados.` : ''}`, 15000);
+  } else if (f.rodando === false && f.pulados) {
+    // nada rodou: todos já tinham análise. Antes isso passava quase despercebido; agora o botão oferece refazer.
+    b.dataset.refazer = '1'; b.dataset.textoRefazer = `↻ Refazer as ${f.pulados} análises profundas (tem custo)`; b.textContent = b.dataset.textoRefazer;
+    toast(`ℹ Nada começou: os ${f.pulados} favoritos já têm análise profunda salva. Se a FIPE, a ficha ou as fotos mudaram, use o botão "↻ Refazer" para a IA fazer de novo.`, 20000);
+  }
   Object.keys(iaCache).forEach(k => delete iaCache[k]); carregar();
 };
 $('#iaTodos').onclick = async () => {
@@ -393,6 +434,8 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') fechar(); })
 document.addEventListener('click', e => { const ia = e.target.closest('[data-preco-ia]'); if (ia) { pedirPrecoIA(ia, carregar); return; } if (e.target.closest('.btn-olx')) { let n = 0; const v = setInterval(() => { carregar(); if (++n >= 12) clearInterval(v); }, 5000); } });
 // enquanto alguma análise roda, atualiza a cada 2 s (sem atrapalhar quem está digitando na gaveta)
 setInterval(() => { if (Object.values(andamento).some(x => x && x.estado === 'gerando') && !$('#gaveta').contains(document.activeElement)) carregar(); }, 2000);
+// IA profunda rodando (fila ou Refazer de um lote): atualiza a barra do topo a cada 10 s
+setInterval(() => { if ((window.__iaRodando || []).length && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) carregar(); }, 10000);
 // o botão "Analisar" vira "na fila" na hora do clique, sem esperar o próximo carregamento
 setInterval(() => { if (!document.hidden && !$('#gaveta').contains(document.activeElement)) carregar(); }, 15000);
 carregar();

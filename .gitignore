@@ -10,3 +10,10 @@ __pycache__/
 .pytest_cache/
 *.pyc
 painel2/fotos/
+# cópias do banco, logs, fotos baixadas e config local
+*.db.bak-*
+*.log
+*.log.erro
+*.tmp
+painel2/fotos/
+.claude/

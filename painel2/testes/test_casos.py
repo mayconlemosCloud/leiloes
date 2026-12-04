@@ -244,3 +244,16 @@ def test_fotos_do_lote_vao_para_a_ia(app, lotes8204):
     assert len(vistas) == 1 and vistas[0].endswith('.png')
     assert app.parecer_ia.ler(8204, n)['salvo']['parecer']['_fotos'] == 1
     assert rotas.foto_apagar(app, {'leilao': '8204', 'lote': str(n), 'nome': r['nome']}, b'')['fotos'] == []
+
+
+def test_parecer_ia_baixa_as_fotos_do_site_uma_vez(app, lotes8204):
+    from app.infra.freitas import links_fotos
+    base = 'https://cdn3.freitasleiloeiro.com.br/LEILOES/8211/FOTOS/041/'
+    h = f'<img src="{base}LT041_02.JPG"><img src="{base}LT041_01.JPG"><img src="{base}LT041_01.JPG"><img src="{base}LTFOTO_KM.JPG">'
+    assert links_fotos(h) == [base + 'LT041_01.JPG', base + 'LT041_02.JPG']
+    n = sorted(lotes8204)[0]
+    site, _ = app.parecer_ia.leiloeiros.de(8204)
+    chamadas = []
+    site.fotos_do_lote = lambda lid, lote: chamadas.append(lote) or [b'\xff\xd8\xff123', b'<html>bloqueado']
+    assert app.parecer_ia.baixar_fotos(8204, n) == 1
+    assert app.parecer_ia.baixar_fotos(8204, n) == 0 and len(chamadas) == 1

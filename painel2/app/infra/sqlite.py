@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS falas (
 """ + _ANALISE
 
 
-MIGRACOES = [('leiloes', 'leiloeiro'), ('leiloes', 'codigo'), ('lotes', 'ref')]
+MIGRACOES = [('leiloes', 'leiloeiro', 'TEXT'), ('leiloes', 'codigo', 'TEXT'), ('lotes', 'ref', 'TEXT'), ('analise_lote', 'logistica', 'REAL')]
 ID_OUTROS = 900000        # leilões de outros leiloeiros (código em texto) ganham id a partir daqui
 
 
@@ -53,9 +53,9 @@ class Banco:
             c.row_factory = sqlite3.Row
             c.execute('PRAGMA journal_mode=WAL'); c.execute('PRAGMA synchronous=NORMAL')
             c.executescript(ESQUEMA)
-            for tabela, coluna in MIGRACOES:              # bancos criados antes de existir a coluna
+            for tabela, coluna, tipo in MIGRACOES:        # bancos criados antes de existir a coluna
                 if coluna not in [r[1] for r in c.execute(f'PRAGMA table_info({tabela})')]:
-                    c.execute(f'ALTER TABLE {tabela} ADD COLUMN {coluna} TEXT')
+                    c.execute(f'ALTER TABLE {tabela} ADD COLUMN {coluna} {tipo}')
             self._local.c = c
         return c
 
@@ -276,6 +276,10 @@ class PareceresIA:
 
     def do_leilao(self, leilao):
         return {r['lote'] for r in self.b.todos('SELECT lote FROM parecer_ia WHERE leilao=?', (leilao,))}
+
+    def quando_do_leilao(self, leilao):
+        """lote -> quando a análise profunda foi feita (para ordenar a tabela pela última análise)."""
+        return {r['lote']: r['quando'] for r in self.b.todos('SELECT lote, quando FROM parecer_ia WHERE leilao=?', (leilao,))}
 
 
 class Repositorios:

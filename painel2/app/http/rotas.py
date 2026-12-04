@@ -125,8 +125,11 @@ def analise_tabela(app, q, corpo):
     merc = app.mercado.do_leilao(lid)
     ped = app.mercado.situacao(lid)
     fav = app.repos.favoritos.do_leilao(lid)
+    ia_q = app.repos.pareceres_ia.quando_do_leilao(lid)
     for l in lotes:
         l['favorito'] = l['lote'] in fav
+        l['ia_quando'] = ia_q.get(l['lote'])                               # análise profunda
+        l['ultima'] = max(l.get('atualizado') or 0, l['ia_quando'] or 0) or None   # última análise/mudança (regras, correção ou IA)
         l['link'] = site.link_lote(cod, l['lote'], l.get('ref')); l['mercado'] = dict(merc.get(l['lote'], {}))
         if l['lote'] in ped: l['mercado']['ia'] = ped[l['lote']]
         if l.get('origem') != 'sem': l['parecer'] = parecer(l)
@@ -210,6 +213,27 @@ def ponte_sodre(app, q, corpo):
     except Exception as e: raise Erro(f'não entendi o que a ponte mandou: {str(e)[:120]}')
 
 
+def ponte_sodre_lote(app, q, corpo):
+    """ponte da PÁGINA DO LOTE (Chrome, logado): fase=ficha (JSON {texto}) -> foto (bytes, uma por vez) -> pronto (começa a IA).
+    Só funciona quando o painel pediu (botão Refazer): fora disso guarda os dados e não dispara nada."""
+    lid, n = _int(q, 'leilao'), _int(q, 'lote')
+    if not app.repos.lotes.lote(lid, n): raise Erro('lote não existe neste leilão')
+    fase = q.get('fase')
+    if fase == 'ficha':
+        site, cod = app.leiloeiros.de(lid)
+        if not hasattr(site, 'salvar_pagina'): raise Erro('este leiloeiro não usa a ponte da página do lote')
+        texto = (_json(corpo) or {}).get('texto') or ''
+        if texto: site.salvar_pagina(cod, n, texto)
+        tiradas = app.fotos.apagar_do_site(lid, n) if app.fotos else 0
+        return dict(ok=True, fotos_antigas_tiradas=tiradas)
+    if fase == 'foto':
+        try: return dict(nome=app.fotos.salvar(lid, n, corpo, do_site=True))
+        except ValueError as e: raise Erro(str(e))
+    if fase == 'pronto':
+        return app.parecer_ia.pagina_recebida(lid, n)
+    raise Erro('fase inválida (ficha, foto ou pronto)')
+
+
 def mercado_ia(app, q, corpo):
     """botão "Pedir preço à IA": a IA pesquisa anúncios do carro na internet, em segundo plano."""
     try: return app.mercado.pedir_ia(_int(q, 'leilao'), _int(q, 'lote'))
@@ -221,7 +245,10 @@ def parecer_ia_ler(app, q, corpo):
 
 def parecer_ia_pedir(app, q, corpo):
     """botão "Análise profunda com IA" da ficha: SÓ quando a pessoa clica (tem custo)."""
-    try: return app.parecer_ia.pedir(_int(q, 'leilao'), _int(q, 'lote'))
+    try:
+        if q.get('site') == '1':          # Refazer: antes pega a página atual do lote no site (Sodré: pela ponte do Chrome)
+            return app.parecer_ia.pedir_do_site(_int(q, 'leilao'), _int(q, 'lote'), porta=_int(q, 'porta') if q.get('porta') else 8767)
+        return app.parecer_ia.pedir(_int(q, 'leilao'), _int(q, 'lote'))
     except ValueError as e: raise Erro(str(e))
 
 def parecer_ia_favoritos(app, q, corpo):
@@ -291,6 +318,7 @@ ESCRITA = {
     ('POST', '/api/planilha'): planilha_carregar,
     ('POST', '/api/ponte/sodre'): ponte_sodre,
     ('POST', '/api/ponte/olx'): ponte_olx,
+    ('POST', '/api/ponte/sodre_lote'): ponte_sodre_lote,
     ('POST', '/api/parecer_ia'): parecer_ia_pedir,
     ('POST', '/api/parecer_ia/favoritos'): parecer_ia_favoritos,
     ('POST', '/api/fotos'): fotos_enviar,

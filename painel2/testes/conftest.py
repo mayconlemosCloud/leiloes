@@ -20,6 +20,7 @@ class FichaFalsa(Freitas):
     def __init__(self, texto=None, erro=None):
         super().__init__(os.path.join(D, 'fontes')); self.texto, self.erro = texto, erro
         self.consultas = 0
+    def fotos_do_lote(self, lid, n): return []
     def ficha_texto(self, lid, n):
         self.consultas += 1
         if self.erro: raise RuntimeError(self.erro)

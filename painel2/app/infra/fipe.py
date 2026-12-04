@@ -2,6 +2,7 @@
 Usa dados/bt_fipe.py (com cache em dados/fipe_oficial_cache.json; com OFFLINE=1 só o cache)."""
 import re
 from ..dominio import analise as regra
+from ..dominio import versao as regra_versao
 from ..dominio.veiculo import ano_modelo, cilindradas, modelo_confere, modelo_do_titulo
 
 TIPOS = {'carro': (1, 'carro'), 'moto': (2, 'moto'), 'caminhao': (3, 'caminhao')}
@@ -28,15 +29,22 @@ class FipeOficial:
         f = self._tipo(titulo, a, veiculo)
         return {'modelo': f['modelo'], 'valor': f['now']} if f else None
 
-    def estimar(self, titulo, ano, status='', taxa=None):
-        """estimativa só pela FIPE (importação). -> (dados|None, confere, aviso)."""
+    def estimar(self, titulo, ano, status='', taxa=None, dica=''):
+        """estimativa só pela FIPE (importação). -> (dados|None, confere, aviso).
+        A versão sai de escolher(): a do título, ou a MAIS BARATA das possíveis com aviso de versão incerta."""
         bt = _bt()
         a = ano_modelo(ano)
         if a is None: return None, None, 'ano do lote não lido'
-        r = bt.match(titulo, a)
-        if r and r.get('modelo') and not modelo_confere(titulo, r['modelo']):
-            limpo = re.sub(r'/(NOVO|NOVA|NEW) ', '/', titulo.upper())      # 'VW/NOVO FOX' -> 'VW/FOX' (a FIPE trazia 'Gol (novo)')
-            if limpo != titulo.upper(): r = bt.match(limpo, a) or r
+        e = None
+        try: e = self.escolher(titulo, ano, dica)
+        except Exception: e = None
+        if e:
+            r = {'modelo': e['modelo'], 'now': e['valor']}
+        else:
+            r = bt.match(titulo, a)
+            if r and r.get('modelo') and not modelo_confere(titulo, r['modelo']):
+                limpo = re.sub(r'/(NOVO|NOVA|NEW) ', '/', titulo.upper())      # 'VW/NOVO FOX' -> 'VW/FOX' (a FIPE trazia 'Gol (novo)')
+                if limpo != titulo.upper(): r = bt.match(limpo, a) or r
         _salvar_cache()
         if not r or not r.get('now'): return None, None, 'não achei este carro na tabela FIPE'
         if not modelo_confere(titulo, r['modelo']): return None, False, f'FIPE achou "{r["modelo"]}", que não confere com o título — sem estimativa'
@@ -44,7 +52,7 @@ class FipeOficial:
         sinistro = fx.pop('sinistro')
         fx.update(nome=r['modelo'].title(), modelo_fipe=r['modelo'],
                   defeito='estimativa: só FIPE, sem ver defeitos/documento' + (' · lote SINISTRO/SUCATA (desconto 35%)' if sinistro else ''))
-        return fx, True, None
+        return fx, True, regra_versao.aviso(e)
 
     def _tipo(self, titulo, ano_mod, veiculo):
         """motos e caminhões (tabela FIPE tipo 2 e 3). -> {'modelo','now'} ou None."""
@@ -109,6 +117,14 @@ class FipeOficial:
                     ano=r.get('AnoModelo'), combustivel=r.get('Combustivel'),
                     valor=float(r['Valor'].replace('R$', '').replace('.', '').replace(',', '.').strip()))
 
+    def escolher(self, titulo, ano, dica='', veiculo='carro'):
+        """a versão FIPE do lote: a do título (siglas e dicas da página) ou, se não der para saber, a MAIS BARATA das possíveis
+        (marcada como incerta, com a faixa). -> {'modelo','valor','incerta','faixa','n','motivo'} ou None."""
+        if veiculo != 'carro':
+            f = self.buscar(titulo, ano, veiculo)
+            return dict(f, incerta=False, faixa=None, n=1, motivo='') if f else None
+        return regra_versao.escolher(titulo, self.opcoes(titulo, ano, maximo=40), dica)
+
     def opcoes(self, titulo, ano, maximo=10, veiculo='carro'):
         """versões FIPE da marca/ano parecidas com o título, as que conferem primeiro. -> [{'modelo','valor','confere','nota'}]."""
         if veiculo != 'carro':
@@ -117,6 +133,7 @@ class FipeOficial:
         bt = _bt()
         a = ano_modelo(ano)
         if a is None: return []
+        titulo = re.sub(r'\bT CROSS\b', 'TCROSS', titulo.upper())        # 'VW/T CROSS HL' -> T-Cross (não qualquer modelo com T)
         bc, rest = bt.brand_of(titulo)
         if not bc: return []
         tk = bt.tokens(rest)
