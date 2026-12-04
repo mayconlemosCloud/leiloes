@@ -2,6 +2,7 @@
 // Regras de decisão puras (sem DOM), para poder testar no node.
 
 import { conferir, interpretar } from '../comum/leitura.js';
+import { interpretarItens } from '../comum/leitura_livre.js';
 import { avaliar } from '../comum/limite.js';
 
 export const INTERVALO_MS = 2000;
@@ -40,6 +41,11 @@ export function aplicarLeitura(estado, r) {
 
 export function lerTextos(textos, titulos) {
   return conferir(interpretar(textos), titulos);
+}
+
+// leitura sem molde (PaddleOCR): itens com texto e posição
+export function lerItens(itens, titulos) {
+  return conferir(interpretarItens(itens), titulos);
 }
 
 // card do lote atual: dados do catálogo + conta do limite com o lance que está valendo
