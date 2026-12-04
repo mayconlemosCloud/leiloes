@@ -50,7 +50,7 @@ async function abrir() {
   const teste = $('teste')?.checked;
   if (!teste) {
     guardar('link', $('link').value);
-    $('player').innerHTML = `<iframe src="${linkDoPlayer($('link').value)}" allow="autoplay; fullscreen; encrypted-media" allowfullscreen title="Live"></iframe>`;
+    $('player').innerHTML = `<iframe src="${linkDoPlayer($('link').value)}" allow="autoplay; fullscreen; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen title="Live"></iframe>`;
   } else {
     $('player').innerHTML = '<video src="/teste/video.mp4" muted loop playsinline controls></video>';
   }

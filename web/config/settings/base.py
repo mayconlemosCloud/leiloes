@@ -77,3 +77,6 @@ STATICFILES_DIRS = [BASE_DIR / 'frontend',        # o que roda no navegador da p
                     ('modelos', MODELOS_OCR)]
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# o YouTube exige o Referer (só a origem) para tocar o player embutido; sem ele dá "Erro 153"
+SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
