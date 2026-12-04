@@ -1,0 +1,87 @@
+{% load static %}<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teste do OCR no navegador</title>
+<style>
+  body { font: 14px system-ui, sans-serif; margin: 24px; color: #1d1d1f; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .resumo { font-size: 18px; margin: 16px 0; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border-bottom: 1px solid #ddd; padding: 6px 8px; text-align: left; vertical-align: top; }
+  td.ok { color: #0a7a2f; font-weight: 600; }
+  td.erro { color: #b3261e; font-weight: 600; }
+  pre { margin: 0; font-size: 11px; white-space: pre-wrap; color: #555; max-width: 520px; }
+  button { font-size: 15px; padding: 8px 16px; }
+</style>
+</head>
+<body>
+<h1>Teste do OCR no navegador — Freitas, leilão 8204</h1>
+<p>Lê quadros reais da live com o molde da Freitas e o Tesseract.js, tudo aqui no navegador. Nada vai para o servidor.</p>
+<button id="rodar">Rodar o teste</button>
+<div class="resumo" id="resumo"></div>
+<table>
+  <thead><tr><th>Quadro</th><th>Esperado</th><th>Lido</th><th>Tempo</th><th>Resultado</th><th>Texto do OCR</th></tr></thead>
+  <tbody id="linhas"></tbody>
+</table>
+
+{{ casos|json_script:"casos" }}
+{{ titulos|json_script:"titulos" }}
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script type="module">
+import { interpretar, conferir } from "{% static 'comum/leitura.js' %}";
+import { criarLeitor } from "{% static 'ao_vivo/ocr.js' %}";
+
+const casos = JSON.parse(document.getElementById('casos').textContent);
+const titulos = JSON.parse(document.getElementById('titulos').textContent);
+const $ = (id) => document.getElementById(id);
+const reais = (v) => v == null ? '—' : 'R$ ' + v.toLocaleString('pt-BR');
+
+function carregar(url) {
+  return new Promise((ok, falha) => { const i = new Image(); i.onload = () => ok(i); i.onerror = falha; i.src = url; });
+}
+
+async function rodar() {
+  $('rodar').disabled = true;
+  $('linhas').innerHTML = '';
+  $('resumo').textContent = 'Baixando o molde e o OCR...';
+  const molde = await (await fetch('/api/moldes/freitas/')).json();
+  const leitor = await criarLeitor(window.Tesseract);
+  const resultado = { casos: [], acertos: 0, campos: { lote: 0, valor: 0, fase: 0 }, ms: [] };
+  for (const c of casos) {
+    $('resumo').textContent = `Lendo ${c.quadro}...`;
+    const img = await carregar(`/teste/quadros/${c.quadro}.png`);
+    const t0 = performance.now();
+    const textos = await leitor.ler(img, molde);
+    const r = conferir(interpretar(textos), titulos);
+    const ms = Math.round(performance.now() - t0);
+    const valor = r.lance || r.inicial;
+    const certo = { lote: r.lote === c.lote, valor: valor === c.valor, fase: r.fase === c.fase };
+    const tudo = certo.lote && certo.valor && certo.fase;
+    for (const k in certo) if (certo[k]) resultado.campos[k]++;
+    if (tudo) resultado.acertos++;
+    resultado.ms.push(ms);
+    resultado.casos.push({ quadro: c.quadro, esperado: c, lido: { lote: r.lote, valor, fase: r.fase }, ms, textos });
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${c.quadro}</td>
+      <td>lote ${c.lote}<br>${reais(c.valor)}<br>${c.fase}</td>
+      <td>lote ${r.lote ?? '—'}${r.peloTitulo ? ' (pelo título)' : ''}<br>${reais(valor)}<br>${r.fase || '—'}</td>
+      <td>${ms} ms</td>
+      <td class="${tudo ? 'ok' : 'erro'}">${tudo ? 'acertou' : 'errou: ' + Object.keys(certo).filter(k => !certo[k]).join(', ')}</td>
+      <td><pre></pre></td>`;
+    tr.querySelector('pre').textContent = JSON.stringify(textos, null, 1);
+    $('linhas').appendChild(tr);
+  }
+  await leitor.encerrar();
+  const media = Math.round(resultado.ms.reduce((a, b) => a + b, 0) / resultado.ms.length);
+  $('resumo').textContent = `Acertou ${resultado.acertos} de ${casos.length} quadros por completo · lote ${resultado.campos.lote}/${casos.length} · valor ${resultado.campos.valor}/${casos.length} · fase ${resultado.campos.fase}/${casos.length} · média ${media} ms por quadro`;
+  window.resultadoOCR = { ...resultado, mediaMs: media };
+  document.body.dataset.pronto = '1';
+  $('rodar').disabled = false;
+}
+$('rodar').onclick = rodar;
+if (new URLSearchParams(location.search).has('auto')) rodar();
+</script>
+</body>
+</html>

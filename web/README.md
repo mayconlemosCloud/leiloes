@@ -25,4 +25,11 @@ Testes: `.venv\Scripts\python manage.py test apps`
 - `apps/fipe/` — cliente da API da FIPE + cache por mês no banco
 - `apps/leiloes/` — leiloeiro, leilão, lote; `selectors.catalogo()` entrega o que o navegador baixa
 
+- `apps/moldes/` — molde de tela por leiloeiro (regiões em fração); `GET /api/moldes/<leiloeiro>/`
+- `frontend/` — o que roda no navegador: `comum/leitura.js` (regras da tela) e `ao_vivo/ocr.js` (recorte + Tesseract.js).
+  Testes: `cd frontend; node --test`
+
+Teste do OCR com quadros reais da Freitas (só no PC): http://127.0.0.1:8800/teste/ocr/
+Resultado em 04/12/2026: 9 de 9 quadros certos (lote, valor e fase), ~0,6 s por quadro.
+
 Avisos do lote (sinistro, documento, estado) só aparecem para a pessoa: não mexem no limite.

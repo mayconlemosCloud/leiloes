@@ -9,7 +9,7 @@ from apps.leiloes.selectors import card, catalogo
 
 class CatalogoTest(TestCase):
     def setUp(self):
-        freitas = Leiloeiro.objects.create(slug='freitas', nome='Freitas')
+        freitas, _ = Leiloeiro.objects.get_or_create(slug='freitas', defaults={'nome': 'Freitas'})
         self.leilao = Leilao.objects.create(leiloeiro=freitas, codigo='8211', nome='Bancos 04/12')
         fipe = PrecoFipe.objects.create(tabela=340, codigo_marca=21, codigo_modelo=6000, ano_modelo=2018, codigo_combustivel=1,
                                         codigo_fipe='001462-1', marca='Fiat', modelo='TORO Freedom 2.4', combustivel='Gasolina',

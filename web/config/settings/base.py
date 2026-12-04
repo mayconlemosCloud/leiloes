@@ -19,6 +19,7 @@ INSTALLED_APPS = [
     'apps.limite',
     'apps.fipe',
     'apps.leiloes',
+    'apps.moldes',
 ]
 
 MIDDLEWARE = [
@@ -71,5 +72,6 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+STATICFILES_DIRS = [BASE_DIR / 'frontend']        # o que roda no navegador da pessoa
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
