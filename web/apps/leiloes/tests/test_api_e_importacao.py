@@ -17,10 +17,13 @@ def banco_do_painel(pasta):
       create table leiloes (id integer primary key, nome text, data text, video text, atualizado real, leiloeiro text, codigo text);
       create table lotes (leilao integer, lote integer, titulo text, ano text, status text, valor real, tem_lance integer,
                           lance_ts real, atualizado real, ref text);
+      create table lances (leilao integer, lote integer, ts real, valor real, fonte text);
+      insert into lances values (8204, 40, 2, 40000, 'site');
+      insert into lances values (8204, 40, 1, 39000, 'site');
       create table analise_lote (leilao integer, lote integer, fipe real, modelo_fipe text, taxa real, documento text, defeitos text, gravidade text);
       insert into leiloes values (8204, 'Freitas 30/11 — Bradesco', '2026-11-30', 'x', 0, null, null);
       insert into lotes values (8204, 40, 'VW/VIRTUS CL AD', '2018/2019', '', 0, 0, null, 0, null);
-      insert into lotes values (8204, 41, 'VW/GOL', '2015', '', 0, 0, null, 0, null);
+      insert into lotes values (8204, 41, 'VW/GOL', '2015', '', 15000, 0, null, 0, null);
       insert into analise_lote values (8204, 40, 73842, 'VIRTUS Comfort. 200 TSI', 2350, '40 dias úteis', 'SEM ESTEPE', null);
     ''')
     c.commit()
@@ -41,6 +44,9 @@ class ImportarDoPainelTest(TestCase):
         self.assertEqual(virtus.avisos, ['Documento: 40 dias úteis', 'SEM ESTEPE'])
         gol = Lote.objects.get(numero=41)
         self.assertEqual((gol.ano_modelo, gol.fipe_informada, gol.avisos), (2015, None, []))
+        # lance inicial: 1º do histórico; sem histórico e sem lance, o valor do lote
+        self.assertEqual((virtus.lance_inicial, gol.lance_inicial), (D('39000'), D('15000')))
+        self.assertIn('leilaoId=8204&loteNumero=40', virtus.link)
 
     def test_leilao_que_nao_existe(self):
         with tempfile.TemporaryDirectory() as d, self.assertRaises(ValueError):

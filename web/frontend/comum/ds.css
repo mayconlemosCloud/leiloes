@@ -1,0 +1,132 @@
+/* =========================================================================
+   Design system do painel — pequeno de propósito.
+   Regra de cor: tudo neutro (cinzas) + 1 destaque (azul) para ação/foco.
+   Cores fortes SÓ em: decisão do lance e régua ÓTIMO / BOM / APERTADO / PASSOU.
+   Cor nunca vem sozinha: sempre com a palavra (VALE, NÃO ENTRE...).
+   ========================================================================= */
+:root {
+  /* superfícies */
+  --bg: #0f1113; --sup: #16191c; --sup-2: #1c2024; --sup-3: #23282d;
+  --linha: #2a2f35; --linha-forte: #3a4148;
+  /* texto */
+  --txt: #e9ecef; --txt-2: #a3abb4; --txt-3: #6f7881;
+  /* 1 destaque */
+  --dest: #5b9dff; --dest-sup: rgba(91,157,255,.12);
+  /* status (só decisão e régua) */
+  --otimo: #2fa866; --bom: #8cc152; --apertado: #e0a526; --passou: #d9473f; --evite: #9b2c5c;
+  --aviso: #d9b45a;                     /* ícone de atenção, discreto */
+  /* tipografia */
+  --fonte: system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  --t-xs: 12px; --t-s: 13px; --t-m: 14px; --t-l: 16px; --t-xl: 20px; --t-2xl: 26px; --t-num: clamp(34px, 3.2vw, 48px);
+  /* espaços e raios */
+  --e1: 4px; --e2: 8px; --e3: 12px; --e4: 16px; --e5: 24px; --e6: 32px;
+  --r1: 6px; --r2: 10px; --r3: 14px;
+  --sombra: 0 12px 32px rgba(0,0,0,.45);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--txt); font: var(--t-m)/1.45 var(--fonte); }
+a { color: var(--dest); text-decoration: none; } a:hover { text-decoration: underline; }
+h1, h2, h3, h4 { margin: 0; font-weight: 650; }
+.num { font-variant-numeric: tabular-nums; }
+.mut { color: var(--txt-2); } .mut2 { color: var(--txt-3); }
+.peq { font-size: var(--t-s); } .xpeq { font-size: var(--t-xs); }
+.titulo-secao { font-size: var(--t-xs); color: var(--txt-3); text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+[hidden] { display: none !important; }
+
+/* ---------- botões ---------- */
+.btn { font: inherit; color: var(--txt); background: var(--sup-2); border: 1px solid var(--linha); border-radius: var(--r1);
+       padding: 6px 12px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; text-decoration: none; }
+.btn:hover { border-color: var(--linha-forte); background: var(--sup-3); text-decoration: none; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn-pri { background: var(--dest); border-color: var(--dest); color: #fff; font-weight: 600; }
+.btn-pri:hover { background: #74acff; border-color: #74acff; }
+.btn-fant { background: transparent; border-color: transparent; color: var(--txt-2); }
+.btn-fant:hover { background: var(--sup-2); color: var(--txt); }
+.btn-p { padding: 3px 9px; font-size: var(--t-s); }
+
+/* ---------- campos ---------- */
+.campo-txt, select, textarea { font: inherit; color: var(--txt); background: var(--sup); border: 1px solid var(--linha); border-radius: var(--r1); padding: 7px 10px; }
+.campo-txt:focus, select:focus, textarea:focus, .btn:focus-visible { outline: 2px solid var(--dest); outline-offset: 1px; }
+label.check { display: inline-flex; gap: 6px; align-items: center; color: var(--txt-2); cursor: pointer; }
+
+/* ---------- chip (sempre neutro) ---------- */
+.chip { display: inline-flex; align-items: center; gap: 4px; font-size: var(--t-xs); color: var(--txt-2); background: var(--sup-2);
+        border: 1px solid var(--linha); border-radius: 999px; padding: 1px 9px; white-space: nowrap; }
+.chip.on { color: var(--txt); border-color: var(--dest); background: var(--dest-sup); }
+button.chip { font: inherit; font-size: var(--t-xs); cursor: pointer; }
+
+/* ---------- cartão ---------- */
+.cartao { background: var(--sup); border: 1px solid var(--linha); border-radius: var(--r3); padding: var(--e4); }
+.cartao-2 { background: var(--sup-2); border: 1px solid var(--linha); border-radius: var(--r2); padding: var(--e2) var(--e3); }
+
+/* ---------- valor rotulado ---------- */
+.valor small { display: block; color: var(--txt-3); font-size: var(--t-xs); }
+.valor b { font-size: var(--t-l); font-variant-numeric: tabular-nums; font-weight: 650; }
+.valor span { display: block; color: var(--txt-3); font-size: var(--t-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- atenção (alertas de risco: discretos, ícone + texto) ---------- */
+.atencao { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: var(--t-s); color: var(--txt-2); }
+.atencao li::before { content: '⚠'; color: var(--aviso); margin-right: 6px; }
+
+/* ---------- decisão / status (as únicas cores fortes) ---------- */
+.k-vale { --k: var(--otimo); } .k-limite { --k: var(--apertado); } .k-nao { --k: var(--passou); } .k-evite { --k: var(--evite); }
+.k-sem, .k-fim { --k: var(--sup-3); }
+.decisao { background: var(--k); color: #0b0d0f; border-radius: var(--r2); padding: var(--e3) var(--e4); display: flex; flex-direction: column; justify-content: center; }
+.decisao.k-nao, .decisao.k-evite { color: #fff; } .decisao.k-sem, .decisao.k-fim { color: var(--txt); }
+.decisao .palavra { font-size: clamp(20px, 1.8vw, 28px); font-weight: 800; line-height: 1.1; letter-spacing: -.2px; }
+.decisao .motivo { font-size: var(--t-m); font-weight: 500; margin-top: 2px; opacity: .92; }
+.marca-status { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-s); }
+.marca-status::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--k); }
+
+/* ---------- régua ---------- */
+.regua { position: relative; height: 58px; margin: 0 6px; }
+.regua .trilho { position: absolute; left: 0; right: 0; top: 22px; height: 14px; border-radius: 5px; overflow: hidden; background: var(--sup-3); }
+.regua .z { position: absolute; top: 0; bottom: 0; }
+.regua .rot { position: absolute; top: 40px; font-size: 11px; font-weight: 700; letter-spacing: .04em; color: var(--txt-3); transform: translateX(-50%); white-space: nowrap; }
+.regua .ptr { position: absolute; top: 0; transform: translateX(-50%); text-align: center; z-index: 2; white-space: nowrap; }
+.regua .ptr span { display: block; font-size: var(--t-s); font-weight: 800; padding: 0 6px; border-radius: 4px; background: var(--txt); color: #0b0d0f; }
+.regua .ptr i { display: block; margin: 1px auto 0; width: 3px; height: 20px; background: var(--txt); box-shadow: 0 0 4px #000; }
+.regua .mk { position: absolute; top: 18px; height: 22px; border-left: 2px dashed var(--txt-2); }
+.regua .mk.meu { border-color: var(--dest); }
+
+/* ---------- tabela ---------- */
+.tabela-caixa { overflow: auto; border: 1px solid var(--linha); border-radius: var(--r2); }
+table.tabela { width: 100%; border-collapse: collapse; font-size: var(--t-s); }
+.tabela th, .tabela td { padding: 8px 10px; border-bottom: 1px solid var(--linha); text-align: left; vertical-align: top; }
+.tabela th { position: sticky; top: 0; z-index: 1; background: var(--sup); color: var(--txt-3); font-weight: 600; font-size: var(--t-xs);
+             text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; cursor: pointer; user-select: none; }
+.tabela th:hover { color: var(--txt); }
+.tabela td.n, .tabela th.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tabela tbody tr { cursor: pointer; } .tabela tbody tr:hover td { background: var(--sup-2); }
+.tabela tr.passado td { opacity: .45; } .tabela tr.passado:hover td { opacity: .8; }
+.tabela tr.agora td { background: var(--dest-sup); }
+
+/* ---------- gaveta (detalhes) ---------- */
+.gaveta { position: fixed; top: 0; right: 0; bottom: 0; width: min(520px, 96vw); z-index: 30; background: var(--sup); border-left: 1px solid var(--linha);
+          box-shadow: var(--sombra); transform: translateX(105%); transition: transform .18s; overflow: auto; padding: var(--e4) var(--e5) var(--e6); }
+.gaveta.aberta { transform: none; }
+.gaveta h4 { margin: var(--e5) 0 var(--e2); } .gaveta h4.titulo-secao { font-size: var(--t-xs); }
+.lin { display: flex; justify-content: space-between; gap: var(--e3); padding: 5px 0; border-bottom: 1px solid var(--linha); }
+.lin > span:first-child { color: var(--txt-2); }
+.lin > span:last-child { text-align: right; }
+
+/* ---------- avisos rápidos ---------- */
+.toasts { position: fixed; left: var(--e4); bottom: var(--e4); z-index: 50; display: flex; flex-direction: column-reverse; gap: var(--e2); max-width: 420px; }
+.toast { background: var(--sup-3); border: 1px solid var(--linha-forte); border-radius: var(--r2); padding: 9px 13px; box-shadow: var(--sombra); animation: entra .2s; }
+@keyframes entra { from { transform: translateY(6px); opacity: 0; } }
+
+/* ---------- pop-over ---------- */
+.pop { position: fixed; z-index: 40; background: var(--sup); border: 1px solid var(--linha-forte); border-radius: var(--r2); padding: var(--e4); box-shadow: var(--sombra); width: min(380px, 94vw); }
+
+/* ---------- topo das páginas ---------- */
+.topo { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: var(--e3); padding: 8px var(--e4); background: var(--bg);
+        border-bottom: 1px solid var(--linha); flex-wrap: wrap; }
+.topo .marca { font-weight: 700; letter-spacing: -.2px; }
+.topo .sep { width: 1px; height: 18px; background: var(--linha); }
+.topo .dir { margin-left: auto; display: flex; gap: var(--e2); align-items: center; }
+.ponto { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--txt-3); margin-right: 5px; vertical-align: middle; }
+.ponto.ok { background: var(--otimo); } .ponto.atencao-p { background: var(--apertado); } .ponto.ruim { background: var(--passou); }
+
+/* Detalhes do painel = ficha da página Análises dentro da gaveta */
+.gaveta.gaveta-ficha { width: min(760px, 98vw); padding: 0; overflow: hidden; }
+.gaveta .ficha-frame { width: 100%; height: 100%; border: 0; display: block; background: var(--sup); }

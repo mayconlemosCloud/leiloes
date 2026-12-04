@@ -61,3 +61,28 @@ export function montarCard(estado, lotes, margem) {
     totalPeloInicial: lance == null && estado.inicial != null ? avaliar(lote.fipe, lote.taxa, estado.inicial).totalPago : null,
   };
 }
+
+export const brl = (v) => v == null ? '—' : 'R$ ' + Math.round(v).toLocaleString('pt-BR');
+
+// A DECISÃO do card (a única cor forte, sempre com a palavra). Vale o lance; sem lance, o lance inicial.
+// Sinistro/documento NÃO entram aqui: são avisos, quem decide é a pessoa.
+const FECHADAS = /VENDIDO|SEM LICITANTE|RETIRADO|REPASSE/;
+export function decidir(c) {
+  const valor = c.lance ?? c.inicial;
+  if (FECHADAS.test(c.fase || '')) return { k: 'fim', t: `ENCERRADO · ${c.fase.toLowerCase()}`, s: valor != null ? `último valor ${brl(valor)}` : 'sem lance' };
+  if (!c.limitePessoal) return { k: 'sem', t: 'SEM LIMITE', s: c.fipe ? `FIPE ${brl(c.fipe)}` : 'sem FIPE deste carro' };
+  if (valor == null) return { k: 'sem', t: `LIMITE ${brl(c.limitePessoal)}`, s: 'aguardando o lance' };
+  const sobra = c.limitePessoal - valor, pct = valor / c.limitePessoal;
+  if (pct <= 0.70 + 1e-9) return { k: 'vale', t: `ÓTIMO · VALE ATÉ ${brl(c.limitePessoal)}`, s: `ainda dá para subir ${brl(sobra)}` };
+  if (pct <= 0.85 + 1e-9) return { k: 'bom', t: `BOM · VALE ATÉ ${brl(c.limitePessoal)}`, s: `ainda dá para subir ${brl(sobra)}` };
+  if (pct <= 1 + 1e-9) return { k: 'limite', t: 'APERTADO', s: `sobra só ${brl(sobra)} até ${brl(c.limitePessoal)}` };
+  return { k: 'nao', t: 'PASSOU · NÃO ENTRE', s: `passou ${brl(-sobra)} do limite de ${brl(c.limitePessoal)}` };
+}
+
+// próximos lotes cujo lance inicial cabe no limite (ou marcados com estrela)
+export function proximos(lotes, atual, favs = new Set(), margem = null, n = 5) {
+  return Object.values(lotes).filter((l) => l.numero > (atual || 0)).sort((a, b) => a.numero - b.numero)
+    .map((l) => ({ ...l, ...avaliar(l.fipe, l.taxa, l.lance_inicial, margem) }))
+    .filter((l) => favs.has(l.numero) || (l.limitePessoal && l.lance_inicial != null && l.lance_inicial <= l.limitePessoal))
+    .slice(0, n);
+}

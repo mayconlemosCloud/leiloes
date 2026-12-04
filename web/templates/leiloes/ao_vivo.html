@@ -4,220 +4,68 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Leilão ao vivo</title>
-<style>
-  :root { --verde: #0a7a2f; --amarelo: #b58100; --laranja: #c45200; --vermelho: #b3261e; --cinza: #666; }
-  * { box-sizing: border-box; }
-  body { font: 15px system-ui, sans-serif; margin: 0; color: #1d1d1f; background: #f5f5f7; }
-  header { padding: 12px 16px; background: #fff; border-bottom: 1px solid #ddd; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  main { padding: 16px; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) 360px; }
-  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
-  select, input, button { font: inherit; padding: 6px 10px; }
-  button.principal { background: #0060df; color: #fff; border: 0; border-radius: 6px; }
-  .player { width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 8px; overflow: hidden; color: #ccc;
-            display: flex; align-items: center; justify-content: center; }
-  .player iframe, .player video { width: 100%; height: 100%; border: 0; display: block; }
-  video.captura { position: fixed; left: -10000px; top: 0; width: 320px; height: 180px; }
-  .card { background: #fff; border-radius: 12px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
-  .lote { font-size: 13px; color: var(--cinza); }
-  .titulo { font-size: 20px; font-weight: 700; margin: 2px 0 12px; }
-  .faixa { font-size: 26px; font-weight: 800; padding: 10px; border-radius: 8px; text-align: center; color: #fff; background: var(--cinza); }
-  .faixa.otimo { background: var(--verde); } .faixa.bom { background: var(--amarelo); }
-  .faixa.apertado { background: var(--laranja); } .faixa.passou { background: var(--vermelho); }
-  dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 12px 0; }
-  dt { color: var(--cinza); } dd { margin: 0; font-weight: 600; text-align: right; }
-  .avisos { margin: 8px 0 0; padding-left: 18px; color: var(--vermelho); }
-  .status { font-size: 13px; color: var(--cinza); margin-top: 10px; }
-  .manual { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
-  .manual input { width: 110px; }
-</style>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="{% static 'comum/ds.css' %}">
+<link rel="stylesheet" href="{% static 'ao_vivo/ao_vivo.css' %}">
 </head>
 <body>
-<header>
-  <select id="leilao"><option value="">Escolha o leilão…</option></select>
-  <input id="link" type="url" placeholder="Link da live no YouTube" style="width:320px">
-  <button id="abrir">Abrir</button>
-  <button class="principal" id="compartilhar" disabled>Ler a live</button>
-  {% if tem_video_teste %}<button id="teste" disabled>Usar vídeo de teste</button>{% endif %}
-  <button id="parar" disabled>Parar</button>
-  <label>Minha margem <input id="margem" type="number" min="1" max="100" step="1" placeholder="100" style="width:70px">%</label>
+<header class="topo">
+  <span class="marca">Leilão</span>
+  <span class="sep"></span>
+  <span id="nomeLeilao" class="peq"></span>
+  <div class="dir">
+    <label class="peq mut" title="Só para você: baixa o limite para essa % dele">Minha margem
+      <input id="margem" class="campo-txt" type="number" min="1" max="99" step="1" placeholder="100" style="width:70px;padding:3px 6px">%</label>
+    <button class="btn btn-fant btn-p" id="trocar" hidden title="Abrir outro vídeo / outro leilão">Trocar vídeo</button>
+  </div>
 </header>
-<main>
+
+<!-- ============ ENTRADA: link da live + leilão ============ -->
+<div id="entrada" class="assistente">
+  <div class="cx">
+    <h1>Cole o link da live</h1>
+    <p class="mut">O vídeo do YouTube (ao vivo ou gravado). O painel lê a tela do vídeo aqui no seu navegador: nada da imagem sai do seu computador.</p>
+    <form id="form" class="linha-form">
+      <input id="link" class="campo-txt" type="url" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off" autofocus>
+    </form>
+    {% if tem_video_teste %}<p class="peq"><label class="check"><input type="checkbox" id="teste"> Usar o vídeo de teste (só no PC de desenvolvimento)</label></p>{% endif %}
+    <h2>De qual leilão é a live?</h2>
+    <div id="lista" class="escolhas"><p class="mut">Carregando…</p></div>
+    <div class="acoes-w"><button class="btn btn-pri" id="ok" disabled>Abrir o painel</button></div>
+  </div>
+</div>
+
+<!-- ============ PAINEL ============ -->
+<main id="painel" class="palco" hidden>
   <section>
-    <div id="player" class="player"><p>Cole o link da live do YouTube e clique em Abrir.</p></div>
-    <p class="status">O vídeo é o próprio player do YouTube. Para ler, o navegador captura só o quadro do player nesta aba; nada da imagem sai do seu computador.</p>
-    <!-- captura usada só pelo OCR: fica fora da vista -->
-    <video id="video" muted playsinline class="captura"></video>
+    <div id="card"></div>
+    <form id="m-form" class="card-acoes cartao-2" style="margin-top:var(--e3)">
+      <span class="peq mut">À mão:</span>
+      <input class="campo-txt" id="m-lote" type="number" placeholder="Lote">
+      <input class="campo-txt" id="m-lance" type="number" placeholder="Lance R$">
+      <button class="btn btn-p">Usar</button>
+      <button class="btn btn-p" type="button" id="m-auto" hidden>Voltar ao automático</button>
+    </form>
   </section>
-  <section class="card" id="card">
-    <div class="lote" id="c-lote">Nenhum lote ainda</div>
-    <div class="titulo" id="c-titulo">—</div>
-    <div class="faixa" id="c-faixa">—</div>
-    <dl>
-      <dt>Lance</dt><dd id="c-lance">—</dd>
-      <dt>Seu limite</dt><dd id="c-limite">—</dd>
-      <dt>Total se ganhar</dt><dd id="c-total">—</dd>
-      <dt>FIPE</dt><dd id="c-fipe">—</dd>
-      <dt>Taxa</dt><dd id="c-taxa">—</dd>
-      <dt>Fase</dt><dd id="c-fase">—</dd>
-    </dl>
-    <ul class="avisos" id="c-avisos"></ul>
-    <div class="manual">
-      <input id="m-lote" type="number" placeholder="Lote">
-      <input id="m-lance" type="number" placeholder="Lance R$">
-      <button id="m-usar">Usar</button>
-      <button id="m-auto">Automático</button>
+  <aside class="lado">
+    <div class="player-caixa">
+      <div id="player"></div>
+      <div class="barra-v peq">
+        <button class="btn btn-pri btn-p" id="ler" data-origem="aba">Ler a live</button>
+        <button class="btn btn-p" id="parar" disabled>Parar</button>
+        <span id="status" class="xpeq mut">Parado</span>
+      </div>
     </div>
-    <div class="status" id="status">Parado</div>
-  </section>
+    <p class="xpeq mut2" style="margin:0">Ao clicar em Ler a live, escolha <b>Esta guia</b>. O navegador recorta só o quadro do vídeo para ler.</p>
+    <!-- captura usada só pela leitura: fica fora da vista -->
+    <video id="video" muted playsinline class="captura"></video>
+    <div class="cartao">
+      <div class="titulo-secao">Próximos que valem</div>
+      <div id="prox"></div>
+    </div>
+  </aside>
 </main>
 
-<script type="module">
-import { criarLeitorPaddle } from "{% static 'ao_vivo/ocr_paddle.js' %}";
-import { linkDoPlayer } from "{% static 'comum/youtube.js' %}";
-import { INTERVALO_MS, aplicarLeitura, lerItens, montarCard, novoEstado } from "{% static 'ao_vivo/acompanhar.js' %}";
-
-const $ = (id) => document.getElementById(id);
-const reais = (v) => v == null ? '—' : 'R$ ' + v.toLocaleString('pt-BR', { maximumFractionDigits: 0 });
-const NOMES_FAIXA = { otimo: 'ÓTIMO', bom: 'BOM', apertado: 'APERTADO', passou: 'PASSOU — não dê lance' };
-
-let catalogo = null, lotes = {}, titulos = {}, leitor = null, carregando = null;
-let estado = novoEstado(), timer = null, ocupado = false, fluxo = null;
-
-$('margem').value = localStorage.getItem('margem') || '';
-$('margem').onchange = () => { localStorage.setItem('margem', $('margem').value); desenhar(); };
-const margem = () => { const v = parseFloat($('margem').value); return v > 0 && v < 100 ? v / 100 : null; };
-
-async function carregarLeiloes() {
-  const { leiloes } = await (await fetch('/api/leiloes/')).json();
-  for (const l of leiloes) {
-    const o = document.createElement('option');
-    o.value = `${l.leiloeiro}/${l.codigo}`;
-    o.textContent = l.nome;
-    $('leilao').appendChild(o);
-  }
-}
-
-$('leilao').onchange = async () => {
-  const v = $('leilao').value;
-  if (!v) return;
-  catalogo = await (await fetch(`/api/leiloes/${v}/`)).json();
-  lotes = Object.fromEntries(catalogo.lotes.map((l) => [l.numero, l]));
-  titulos = Object.fromEntries(catalogo.lotes.map((l) => [l.numero, l.titulo]));
-  estado = novoEstado();
-  $('compartilhar').disabled = false;
-  if ($('teste')) $('teste').disabled = false;
-  status(`${catalogo.lotes.length} lotes carregados. Abra a live e clique em Ler a live.`);
-  prepararLeitor();
-  desenhar();
-};
-
-function status(t) { $('status').textContent = t; }
-
-// a IA de leitura (~30 MB) baixa uma vez e fica no cache do navegador
-function prepararLeitor() {
-  carregando ||= criarLeitorPaddle().then((l) => (leitor = l));
-  return carregando;
-}
-
-// de onde o OCR lê: a captura recortada no player (live) ou o próprio <video> de teste
-let fonte = null;
-
-$('abrir').onclick = () => {
-  const url = linkDoPlayer($('link').value);
-  if (!url) { status('Link do YouTube inválido.'); return; }
-  parar();
-  $('player').innerHTML = `<iframe src="${url}" allow="autoplay; fullscreen; encrypted-media" allowfullscreen title="Live"></iframe>`;
-  localStorage.setItem('link', $('link').value);
-};
-$('link').value = localStorage.getItem('link') || '';
-
-async function comecar(origem) {
-  parar();
-  if (origem === 'aba') {
-    if (!$('player').querySelector('iframe')) throw new Error('abra a live primeiro');
-    // "esta aba" + recorte exato no player: o vídeo que a pessoa vê continua sendo o player do YouTube, liso
-    fluxo = await navigator.mediaDevices.getDisplayMedia({
-      video: { frameRate: { ideal: 2, max: 5 } }, audio: false, preferCurrentTab: true, selfBrowserSurface: 'include' });
-    const [faixa] = fluxo.getVideoTracks();
-    faixa.onended = parar;
-    if (!('CropTarget' in window) || !faixa.cropTo) {
-      parar();
-      throw new Error('este navegador não recorta a aba: use o Chrome ou o Edge do computador');
-    }
-    if (faixa.getSettings().displaySurface !== 'browser') { parar(); throw new Error('escolha "Esta guia" (a própria aba do painel)'); }
-    await faixa.cropTo(await CropTarget.fromElement($('player')));
-    fonte = $('video');
-    fonte.srcObject = fluxo;
-  } else {
-    $('player').innerHTML = '<video src="/teste/video.mp4" muted loop playsinline controls></video>';
-    fonte = $('player').querySelector('video');
-  }
-  await fonte.play();
-  if (!leitor) { status('Carregando a IA de leitura…'); await prepararLeitor(); }
-  $('parar').disabled = false;
-  status('Lendo…');
-  timer = setInterval(passo, INTERVALO_MS);
-  passo();
-}
-
-async function passo() {
-  if (ocupado || !leitor || !fonte || !fonte.videoWidth) return;
-  ocupado = true;
-  try {
-    const t0 = performance.now();
-    const r = lerItens(await leitor.itens(fonte), titulos);
-    estado = aplicarLeitura(estado, r);
-    status(`Lido às ${new Date().toLocaleTimeString('pt-BR')} em ${Math.round(performance.now() - t0)} ms (${leitor.motor === 'webgpu' ? 'placa de vídeo' : 'processador'})` +
-           (estado.falhas ? ` · ${estado.falhas} leitura(s) sem lote` : '') + (estado.manual ? ' · lote à mão' : ''));
-    window.ultimaLeitura = r;
-    desenhar();
-  } catch (e) {
-    status('Erro na leitura: ' + e.message);
-  } finally {
-    ocupado = false;
-  }
-}
-
-function parar() {
-  clearInterval(timer); timer = null;
-  if (fluxo) { fluxo.getTracks().forEach((t) => t.stop()); fluxo = null; }
-  $('video').srcObject = null;
-  fonte = null;
-  $('parar').disabled = true;
-  if (catalogo) status('Parado');
-}
-
-function desenhar() {
-  const c = montarCard(estado, lotes, margem());
-  window.cardAtual = c;
-  $('c-lote').textContent = c.lote == null ? 'Nenhum lote ainda' : `Lote ${c.lote}${c.manual ? ' (à mão)' : ''}`;
-  $('c-titulo').textContent = c.desconhecido ? 'Lote fora do catálogo' : (c.titulo ? `${c.titulo} ${c.ano || ''}` : '—');
-  const f = $('c-faixa');
-  f.className = 'faixa ' + (c.faixa || '');
-  f.textContent = c.faixa ? `${NOMES_FAIXA[c.faixa]} · ${Math.round(c.percentual)}%` : (c.limite == null && c.titulo ? 'Sem FIPE: sem limite' : 'Sem lance ainda');
-  $('c-lance').textContent = c.lance != null ? reais(c.lance) : (c.inicial != null ? `inicial ${reais(c.inicial)}` : '—');
-  $('c-limite').textContent = reais(c.limitePessoal);
-  $('c-total').textContent = reais(c.totalPago ?? c.totalPeloInicial);
-  $('c-fipe').textContent = c.fipe == null ? '—' : reais(c.fipe) + (c.fipe_incerta ? ' (versão incerta)' : '');
-  $('c-fipe').title = c.fipe_modelo || '';
-  $('c-taxa').textContent = reais(c.taxa);
-  $('c-fase').textContent = c.fase || '—';
-  $('c-avisos').replaceChildren(...(c.avisos || []).map((a) => Object.assign(document.createElement('li'), { textContent: a })));
-}
-
-$('compartilhar').onclick = () => comecar('aba').catch((e) => status('Não deu para ler: ' + e.message));
-if ($('teste')) $('teste').onclick = () => comecar('teste').catch((e) => status('Erro: ' + e.message));
-$('parar').onclick = parar;
-$('m-usar').onclick = () => {
-  const n = parseInt($('m-lote').value, 10), lance = parseFloat($('m-lance').value);
-  if (n) estado = { ...estado, lote: n, manual: true, candidato: null, lance: null, inicial: null, fase: null };
-  estado = { ...estado, lanceManual: lance > 0 ? lance : null };
-  desenhar();
-};
-$('m-auto').onclick = () => { estado = { ...estado, manual: false, lanceManual: null }; $('m-lote').value = $('m-lance').value = ''; desenhar(); };
-
-carregarLeiloes();
-window.aoVivo = { comecar, parar, escolher: async (v) => { $('leilao').value = v; await $('leilao').onchange(); } };
-</script>
+<script type="module" src="{% static 'ao_vivo/tela.js' %}"></script>
 </body>
 </html>

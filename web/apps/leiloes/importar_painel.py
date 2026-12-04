@@ -34,6 +34,9 @@ def avisos(documento, defeitos, gravidade):
     return out
 
 
+LINK_LOTE = {'freitas': 'https://www.freitasleiloeiro.com.br/Leiloes/LoteDetalhes?leilaoId={leilao}&loteNumero={lote}'}
+
+
 def importar(banco, leilao_id):
     con = sqlite3.connect(f'file:{banco}?mode=ro', uri=True)
     con.row_factory = sqlite3.Row
@@ -61,6 +64,9 @@ def _importar(con, leilao_id):
     for r in con.execute('select * from lotes where leilao = ? order by lote', (leilao_id,)):
         a = analises.get(r['lote'])
         fab, mod = _anos(r['ano'])
+        # o 1º valor do histórico é o lance inicial; sem histórico e sem lance, o valor do lote é o inicial
+        primeiro = con.execute('select valor from lances where leilao = ? and lote = ? order by ts limit 1', (leilao_id, r['lote'])).fetchone()
+        inicial = primeiro['valor'] if primeiro else (r['valor'] if not r['tem_lance'] else None)
         Lote.objects.update_or_create(leilao=leilao, numero=r['lote'], defaults={
             'titulo': r['titulo'] or '',
             'ano_fabricacao': fab, 'ano_modelo': mod,
@@ -68,6 +74,8 @@ def _importar(con, leilao_id):
             'fipe_informada': _dec(a['fipe']) if a else None,
             'fipe_informada_modelo': (a['modelo_fipe'] or '') if a else '',
             'avisos': avisos(a['documento'], a['defeitos'], a['gravidade']) if a else [],
+            'lance_inicial': _dec(inicial) if inicial else None,
+            'link': LINK_LOTE.get(leiloeiro.slug, '').format(leilao=leilao.codigo, lote=r['lote']),
         })
         total += 1
     return leilao, total

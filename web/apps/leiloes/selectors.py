@@ -32,6 +32,8 @@ def card(lote, lance=None, margem=None):
         'fipe_incerta': lote.fipe_incerta,
         'taxa': lote.taxa,
         'avisos': list(lote.avisos or []),
+        'lance_inicial': lote.lance_inicial,
+        'link': lote.link or '',
         **avaliar(fipe, lote.taxa, lance=lance, margem=margem),
     }
 
