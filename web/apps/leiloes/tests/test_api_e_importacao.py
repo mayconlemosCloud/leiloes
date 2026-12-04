@@ -70,7 +70,7 @@ class ApiTest(TestCase):
         self.assertEqual(self.client.get('/api/leiloes/freitas/1/').status_code, 404)
 
     def test_tela_ao_vivo_abre(self):
-        self.assertContains(self.client.get('/ao-vivo/'), 'Compartilhar aba da live')
+        self.assertContains(self.client.get('/ao-vivo/'), 'Ler a live')
 
     @override_settings(DEBUG=False)
     def test_video_de_teste_some_fora_do_pc(self):

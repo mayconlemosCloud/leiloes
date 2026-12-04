@@ -32,6 +32,8 @@
 <script type="module">
 import { interpretar, conferir } from "{% static 'comum/leitura.js' %}";
 import { criarLeitor } from "{% static 'ao_vivo/ocr.js' %}";
+import { criarLeitorPaddle } from "{% static 'ao_vivo/ocr_paddle.js' %}";
+import { interpretarItens } from "{% static 'comum/leitura_livre.js' %}";
 
 const casos = JSON.parse(document.getElementById('casos').textContent);
 const titulos = JSON.parse(document.getElementById('titulos').textContent);
@@ -45,16 +47,25 @@ function carregar(url) {
 async function rodar() {
   $('rodar').disabled = true;
   $('linhas').innerHTML = '';
-  $('resumo').textContent = 'Baixando o molde e o OCR...';
-  const molde = await (await fetch('/api/moldes/freitas/')).json();
-  const leitor = await criarLeitor(window.Tesseract);
+  $('resumo').textContent = 'Baixando o OCR...';
+  // ?motor=paddle: PaddleOCR na tela inteira, sem molde. Padrão: Tesseract com o molde da Freitas.
+  const paddle = new URLSearchParams(location.search).get('motor') === 'paddle';
+  let leitor;
+  if (paddle) {
+    const p = await criarLeitorPaddle();
+    leitor = { ler: async (img) => ({ itens: await p.itens(img) }), encerrar: p.encerrar };
+  } else {
+    const molde = await (await fetch('/api/moldes/freitas/')).json();
+    const t = await criarLeitor(window.Tesseract);
+    leitor = { ler: (img) => t.ler(img, molde), encerrar: t.encerrar };
+  }
   const resultado = { casos: [], acertos: 0, campos: { lote: 0, valor: 0, fase: 0 }, ms: [] };
   for (const c of casos) {
     $('resumo').textContent = `Lendo ${c.quadro}...`;
     const img = await carregar(`/teste/quadros/${c.quadro}.png`);
     const t0 = performance.now();
-    const textos = await leitor.ler(img, molde);
-    const r = conferir(interpretar(textos), titulos);
+    const textos = await leitor.ler(img);
+    const r = conferir(paddle ? interpretarItens(textos.itens) : interpretar(textos), titulos);
     const ms = Math.round(performance.now() - t0);
     const valor = r.lance || r.inicial;
     const certo = { lote: r.lote === c.lote, valor: valor === c.valor, fase: r.fase === c.fase };

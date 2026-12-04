@@ -13,7 +13,10 @@
   @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
   select, input, button { font: inherit; padding: 6px 10px; }
   button.principal { background: #0060df; color: #fff; border: 0; border-radius: 6px; }
-  video { width: 100%; background: #000; border-radius: 8px; }
+  .player { width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 8px; overflow: hidden; color: #ccc;
+            display: flex; align-items: center; justify-content: center; }
+  .player iframe, .player video { width: 100%; height: 100%; border: 0; display: block; }
+  video.captura { position: fixed; left: -10000px; top: 0; width: 320px; height: 180px; }
   .card { background: #fff; border-radius: 12px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
   .lote { font-size: 13px; color: var(--cinza); }
   .titulo { font-size: 20px; font-weight: 700; margin: 2px 0 12px; }
@@ -31,15 +34,19 @@
 <body>
 <header>
   <select id="leilao"><option value="">Escolha o leilão…</option></select>
-  <button class="principal" id="compartilhar" disabled>Compartilhar aba da live</button>
+  <input id="link" type="url" placeholder="Link da live no YouTube" style="width:320px">
+  <button id="abrir">Abrir</button>
+  <button class="principal" id="compartilhar" disabled>Ler a live</button>
   {% if tem_video_teste %}<button id="teste" disabled>Usar vídeo de teste</button>{% endif %}
   <button id="parar" disabled>Parar</button>
   <label>Minha margem <input id="margem" type="number" min="1" max="100" step="1" placeholder="100" style="width:70px">%</label>
 </header>
 <main>
   <section>
-    <video id="video" muted playsinline></video>
-    <p class="status">A live fica na aba dela; aqui aparece só a cópia que está sendo lida. Nada da imagem sai do seu navegador.</p>
+    <div id="player" class="player"><p>Cole o link da live do YouTube e clique em Abrir.</p></div>
+    <p class="status">O vídeo é o próprio player do YouTube. Para ler, o navegador captura só o quadro do player nesta aba; nada da imagem sai do seu computador.</p>
+    <!-- captura usada só pelo OCR: fica fora da vista -->
+    <video id="video" muted playsinline class="captura"></video>
   </section>
   <section class="card" id="card">
     <div class="lote" id="c-lote">Nenhum lote ainda</div>
@@ -67,6 +74,7 @@
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script type="module">
 import { criarLeitor } from "{% static 'ao_vivo/ocr.js' %}";
+import { linkDoPlayer } from "{% static 'comum/youtube.js' %}";
 import { INTERVALO_MS, aplicarLeitura, lerTextos, montarCard, novoEstado } from "{% static 'ao_vivo/acompanhar.js' %}";
 
 const $ = (id) => document.getElementById(id);
@@ -101,25 +109,46 @@ $('leilao').onchange = async () => {
   estado = novoEstado();
   $('compartilhar').disabled = !molde;
   if ($('teste')) $('teste').disabled = !molde;
-  status(molde ? `${catalogo.lotes.length} lotes carregados. Compartilhe a aba da live.` : 'Este leiloeiro ainda não tem molde de tela: use o lote à mão.');
+  status(molde ? `${catalogo.lotes.length} lotes carregados. Abra a live e clique em Ler a live.` : 'Este leiloeiro ainda não tem molde de tela: use o lote à mão.');
   desenhar();
 };
 
 function status(t) { $('status').textContent = t; }
 
+// de onde o OCR lê: a captura recortada no player (live) ou o próprio <video> de teste
+let fonte = null;
+
+$('abrir').onclick = () => {
+  const url = linkDoPlayer($('link').value);
+  if (!url) { status('Link do YouTube inválido.'); return; }
+  parar();
+  $('player').innerHTML = `<iframe src="${url}" allow="autoplay; fullscreen; encrypted-media" allowfullscreen title="Live"></iframe>`;
+  localStorage.setItem('link', $('link').value);
+};
+$('link').value = localStorage.getItem('link') || '';
+
 async function comecar(origem) {
   parar();
-  const video = $('video');
   if (origem === 'aba') {
-    fluxo = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 5 }, audio: false });
-    fluxo.getVideoTracks()[0].onended = parar;
-    video.srcObject = fluxo;
+    if (!$('player').querySelector('iframe')) throw new Error('abra a live primeiro');
+    // "esta aba" + recorte exato no player: o vídeo que a pessoa vê continua sendo o player do YouTube, liso
+    fluxo = await navigator.mediaDevices.getDisplayMedia({
+      video: { frameRate: { ideal: 2, max: 5 } }, audio: false, preferCurrentTab: true, selfBrowserSurface: 'include' });
+    const [faixa] = fluxo.getVideoTracks();
+    faixa.onended = parar;
+    if (!('CropTarget' in window) || !faixa.cropTo) {
+      parar();
+      throw new Error('este navegador não recorta a aba: use o Chrome ou o Edge do computador');
+    }
+    if (faixa.getSettings().displaySurface !== 'browser') { parar(); throw new Error('escolha "Esta guia" (a própria aba do painel)'); }
+    await faixa.cropTo(await CropTarget.fromElement($('player')));
+    fonte = $('video');
+    fonte.srcObject = fluxo;
   } else {
-    video.srcObject = null;
-    video.src = '/teste/video.mp4';
-    video.loop = true;
+    $('player').innerHTML = '<video src="/teste/video.mp4" muted loop playsinline controls></video>';
+    fonte = $('player').querySelector('video');
   }
-  await video.play();
+  await fonte.play();
   if (!leitor) { status('Carregando o OCR…'); leitor = await criarLeitor(window.Tesseract); }
   $('parar').disabled = false;
   status('Lendo…');
@@ -128,12 +157,11 @@ async function comecar(origem) {
 }
 
 async function passo() {
-  const video = $('video');
-  if (ocupado || !molde || !video.videoWidth) return;
+  if (ocupado || !molde || !fonte || !fonte.videoWidth) return;
   ocupado = true;
   try {
     const t0 = performance.now();
-    const r = lerTextos(await leitor.ler(video, molde), titulos);
+    const r = lerTextos(await leitor.ler(fonte, molde), titulos);
     estado = aplicarLeitura(estado, r);
     status(`Lido às ${new Date().toLocaleTimeString('pt-BR')} em ${Math.round(performance.now() - t0)} ms` +
            (estado.falhas ? ` · ${estado.falhas} leitura(s) sem lote` : '') + (estado.manual ? ' · lote à mão' : ''));
@@ -149,7 +177,8 @@ async function passo() {
 function parar() {
   clearInterval(timer); timer = null;
   if (fluxo) { fluxo.getTracks().forEach((t) => t.stop()); fluxo = null; }
-  const video = $('video'); video.pause();
+  $('video').srcObject = null;
+  fonte = null;
   $('parar').disabled = true;
   if (catalogo) status('Parado');
 }
@@ -172,7 +201,7 @@ function desenhar() {
   $('c-avisos').replaceChildren(...(c.avisos || []).map((a) => Object.assign(document.createElement('li'), { textContent: a })));
 }
 
-$('compartilhar').onclick = () => comecar('aba').catch((e) => status('Não deu para compartilhar: ' + e.message));
+$('compartilhar').onclick = () => comecar('aba').catch((e) => status('Não deu para ler: ' + e.message));
 if ($('teste')) $('teste').onclick = () => comecar('teste').catch((e) => status('Erro: ' + e.message));
 $('parar').onclick = parar;
 $('m-usar').onclick = () => {
