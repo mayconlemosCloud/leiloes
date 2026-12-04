@@ -41,6 +41,9 @@ class Lote(models.Model):
     avisos = models.JSONField(default=list, blank=True,
                               help_text='só para a pessoa ver (sinistro, sem documento, no estado...). NÃO mexe no limite')
     fipe = models.ForeignKey('fipe.PrecoFipe', on_delete=models.SET_NULL, null=True, blank=True, related_name='lotes')
+    fipe_informada = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True,
+                                         help_text='FIPE vinda de fora (painel antigo ou digitada). Vale só se não houver a consulta acima')
+    fipe_informada_modelo = models.CharField(max_length=150, blank=True)
     fipe_incerta = models.BooleanField(default=False, help_text='versão incerta: usou a FIPE mais barata entre as possíveis')
     link = models.URLField(blank=True)
 

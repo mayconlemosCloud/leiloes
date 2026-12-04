@@ -1,0 +1,190 @@
+{% load static %}<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leilão ao vivo</title>
+<style>
+  :root { --verde: #0a7a2f; --amarelo: #b58100; --laranja: #c45200; --vermelho: #b3261e; --cinza: #666; }
+  * { box-sizing: border-box; }
+  body { font: 15px system-ui, sans-serif; margin: 0; color: #1d1d1f; background: #f5f5f7; }
+  header { padding: 12px 16px; background: #fff; border-bottom: 1px solid #ddd; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  main { padding: 16px; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) 360px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  select, input, button { font: inherit; padding: 6px 10px; }
+  button.principal { background: #0060df; color: #fff; border: 0; border-radius: 6px; }
+  video { width: 100%; background: #000; border-radius: 8px; }
+  .card { background: #fff; border-radius: 12px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .lote { font-size: 13px; color: var(--cinza); }
+  .titulo { font-size: 20px; font-weight: 700; margin: 2px 0 12px; }
+  .faixa { font-size: 26px; font-weight: 800; padding: 10px; border-radius: 8px; text-align: center; color: #fff; background: var(--cinza); }
+  .faixa.otimo { background: var(--verde); } .faixa.bom { background: var(--amarelo); }
+  .faixa.apertado { background: var(--laranja); } .faixa.passou { background: var(--vermelho); }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 12px 0; }
+  dt { color: var(--cinza); } dd { margin: 0; font-weight: 600; text-align: right; }
+  .avisos { margin: 8px 0 0; padding-left: 18px; color: var(--vermelho); }
+  .status { font-size: 13px; color: var(--cinza); margin-top: 10px; }
+  .manual { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
+  .manual input { width: 110px; }
+</style>
+</head>
+<body>
+<header>
+  <select id="leilao"><option value="">Escolha o leilão…</option></select>
+  <button class="principal" id="compartilhar" disabled>Compartilhar aba da live</button>
+  {% if tem_video_teste %}<button id="teste" disabled>Usar vídeo de teste</button>{% endif %}
+  <button id="parar" disabled>Parar</button>
+  <label>Minha margem <input id="margem" type="number" min="1" max="100" step="1" placeholder="100" style="width:70px">%</label>
+</header>
+<main>
+  <section>
+    <video id="video" muted playsinline></video>
+    <p class="status">A live fica na aba dela; aqui aparece só a cópia que está sendo lida. Nada da imagem sai do seu navegador.</p>
+  </section>
+  <section class="card" id="card">
+    <div class="lote" id="c-lote">Nenhum lote ainda</div>
+    <div class="titulo" id="c-titulo">—</div>
+    <div class="faixa" id="c-faixa">—</div>
+    <dl>
+      <dt>Lance</dt><dd id="c-lance">—</dd>
+      <dt>Seu limite</dt><dd id="c-limite">—</dd>
+      <dt>Total se ganhar</dt><dd id="c-total">—</dd>
+      <dt>FIPE</dt><dd id="c-fipe">—</dd>
+      <dt>Taxa</dt><dd id="c-taxa">—</dd>
+      <dt>Fase</dt><dd id="c-fase">—</dd>
+    </dl>
+    <ul class="avisos" id="c-avisos"></ul>
+    <div class="manual">
+      <input id="m-lote" type="number" placeholder="Lote">
+      <input id="m-lance" type="number" placeholder="Lance R$">
+      <button id="m-usar">Usar</button>
+      <button id="m-auto">Automático</button>
+    </div>
+    <div class="status" id="status">Parado</div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script type="module">
+import { criarLeitor } from "{% static 'ao_vivo/ocr.js' %}";
+import { INTERVALO_MS, aplicarLeitura, lerTextos, montarCard, novoEstado } from "{% static 'ao_vivo/acompanhar.js' %}";
+
+const $ = (id) => document.getElementById(id);
+const reais = (v) => v == null ? '—' : 'R$ ' + v.toLocaleString('pt-BR', { maximumFractionDigits: 0 });
+const NOMES_FAIXA = { otimo: 'ÓTIMO', bom: 'BOM', apertado: 'APERTADO', passou: 'PASSOU — não dê lance' };
+
+let catalogo = null, lotes = {}, titulos = {}, molde = null, leitor = null;
+let estado = novoEstado(), timer = null, ocupado = false, fluxo = null;
+
+$('margem').value = localStorage.getItem('margem') || '';
+$('margem').onchange = () => { localStorage.setItem('margem', $('margem').value); desenhar(); };
+const margem = () => { const v = parseFloat($('margem').value); return v > 0 && v < 100 ? v / 100 : null; };
+
+async function carregarLeiloes() {
+  const { leiloes } = await (await fetch('/api/leiloes/')).json();
+  for (const l of leiloes) {
+    const o = document.createElement('option');
+    o.value = `${l.leiloeiro}/${l.codigo}`;
+    o.textContent = l.nome;
+    $('leilao').appendChild(o);
+  }
+}
+
+$('leilao').onchange = async () => {
+  const v = $('leilao').value;
+  if (!v) return;
+  catalogo = await (await fetch(`/api/leiloes/${v}/`)).json();
+  lotes = Object.fromEntries(catalogo.lotes.map((l) => [l.numero, l]));
+  titulos = Object.fromEntries(catalogo.lotes.map((l) => [l.numero, l.titulo]));
+  const r = await fetch(`/api/moldes/${catalogo.leilao.leiloeiro}/`);
+  molde = r.ok ? await r.json() : null;
+  estado = novoEstado();
+  $('compartilhar').disabled = !molde;
+  if ($('teste')) $('teste').disabled = !molde;
+  status(molde ? `${catalogo.lotes.length} lotes carregados. Compartilhe a aba da live.` : 'Este leiloeiro ainda não tem molde de tela: use o lote à mão.');
+  desenhar();
+};
+
+function status(t) { $('status').textContent = t; }
+
+async function comecar(origem) {
+  parar();
+  const video = $('video');
+  if (origem === 'aba') {
+    fluxo = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 5 }, audio: false });
+    fluxo.getVideoTracks()[0].onended = parar;
+    video.srcObject = fluxo;
+  } else {
+    video.srcObject = null;
+    video.src = '/teste/video.mp4';
+    video.loop = true;
+  }
+  await video.play();
+  if (!leitor) { status('Carregando o OCR…'); leitor = await criarLeitor(window.Tesseract); }
+  $('parar').disabled = false;
+  status('Lendo…');
+  timer = setInterval(passo, INTERVALO_MS);
+  passo();
+}
+
+async function passo() {
+  const video = $('video');
+  if (ocupado || !molde || !video.videoWidth) return;
+  ocupado = true;
+  try {
+    const t0 = performance.now();
+    const r = lerTextos(await leitor.ler(video, molde), titulos);
+    estado = aplicarLeitura(estado, r);
+    status(`Lido às ${new Date().toLocaleTimeString('pt-BR')} em ${Math.round(performance.now() - t0)} ms` +
+           (estado.falhas ? ` · ${estado.falhas} leitura(s) sem lote` : '') + (estado.manual ? ' · lote à mão' : ''));
+    window.ultimaLeitura = r;
+    desenhar();
+  } catch (e) {
+    status('Erro na leitura: ' + e.message);
+  } finally {
+    ocupado = false;
+  }
+}
+
+function parar() {
+  clearInterval(timer); timer = null;
+  if (fluxo) { fluxo.getTracks().forEach((t) => t.stop()); fluxo = null; }
+  const video = $('video'); video.pause();
+  $('parar').disabled = true;
+  if (catalogo) status('Parado');
+}
+
+function desenhar() {
+  const c = montarCard(estado, lotes, margem());
+  window.cardAtual = c;
+  $('c-lote').textContent = c.lote == null ? 'Nenhum lote ainda' : `Lote ${c.lote}${c.manual ? ' (à mão)' : ''}`;
+  $('c-titulo').textContent = c.desconhecido ? 'Lote fora do catálogo' : (c.titulo ? `${c.titulo} ${c.ano || ''}` : '—');
+  const f = $('c-faixa');
+  f.className = 'faixa ' + (c.faixa || '');
+  f.textContent = c.faixa ? `${NOMES_FAIXA[c.faixa]} · ${Math.round(c.percentual)}%` : (c.limite == null && c.titulo ? 'Sem FIPE: sem limite' : 'Sem lance ainda');
+  $('c-lance').textContent = c.lance != null ? reais(c.lance) : (c.inicial != null ? `inicial ${reais(c.inicial)}` : '—');
+  $('c-limite').textContent = reais(c.limitePessoal);
+  $('c-total').textContent = reais(c.totalPago ?? c.totalPeloInicial);
+  $('c-fipe').textContent = c.fipe == null ? '—' : reais(c.fipe) + (c.fipe_incerta ? ' (versão incerta)' : '');
+  $('c-fipe').title = c.fipe_modelo || '';
+  $('c-taxa').textContent = reais(c.taxa);
+  $('c-fase').textContent = c.fase || '—';
+  $('c-avisos').replaceChildren(...(c.avisos || []).map((a) => Object.assign(document.createElement('li'), { textContent: a })));
+}
+
+$('compartilhar').onclick = () => comecar('aba').catch((e) => status('Não deu para compartilhar: ' + e.message));
+if ($('teste')) $('teste').onclick = () => comecar('teste').catch((e) => status('Erro: ' + e.message));
+$('parar').onclick = parar;
+$('m-usar').onclick = () => {
+  const n = parseInt($('m-lote').value, 10), lance = parseFloat($('m-lance').value);
+  if (n) estado = { ...estado, lote: n, manual: true, candidato: null, lance: null, inicial: null, fase: null };
+  estado = { ...estado, lanceManual: lance > 0 ? lance : null };
+  desenhar();
+};
+$('m-auto').onclick = () => { estado = { ...estado, manual: false, lanceManual: null }; $('m-lote').value = $('m-lance').value = ''; desenhar(); };
+
+carregarLeiloes();
+window.aoVivo = { comecar, parar, escolher: async (v) => { $('leilao').value = v; await $('leilao').onchange(); } };
+</script>
+</body>
+</html>
