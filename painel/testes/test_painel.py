@@ -1,4 +1,4 @@
-"""Testes do painel 2. Rodar:  cd leiloes/painel2 && python -m pytest -q testes
+"""Testes do painel 2. Rodar:  cd leiloes/painel && python -m pytest -q testes
 Os quadros em testes/quadros são imagens reais da gravação SbFwu4NrExw (leilão 8204, 30/11/2026).
 Os casos de uso são montados com adaptadores falsos (sem internet): ver conftest.py.
 """

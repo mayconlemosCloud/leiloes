@@ -15,7 +15,7 @@ Ela **não** dá lance, **não** clica em nada e **não** faz consultas extras a
 ## 2. Colocar a ponte no Tampermonkey (uma vez)
 1. Clique no ícone do Tampermonkey → **Criar um novo script…**
 2. Apague tudo o que aparecer no editor.
-3. Abra o arquivo `painel2/ponte/sodre-ponte.user.js` (no Bloco de Notas), copie **tudo** (Ctrl+A, Ctrl+C) e cole no editor (Ctrl+V).
+3. Abra o arquivo `painel/ponte/sodre-ponte.user.js` (no Bloco de Notas), copie **tudo** (Ctrl+A, Ctrl+C) e cole no editor (Ctrl+V).
 4. Salve com **Ctrl+S**. Pronto: o script aparece como **Ponte Sodré -> Painel do leilão**, ligado.
 
 ## 3. Usar no dia do leilão
@@ -41,7 +41,7 @@ Enquanto estiver parado, o painel **não** mostra o lance como valendo — o car
 
 A OLX também não deixa o painel ler os anúncios direto. Com esta ponte, o preço aparece sozinho na ficha:
 
-1. No Tampermonkey: **Criar um novo script…**, apague tudo, cole o conteúdo de `painel2/ponte/olx-ponte.user.js` e salve (**Ctrl+S**).
+1. No Tampermonkey: **Criar um novo script…**, apague tudo, cole o conteúdo de `painel/ponte/olx-ponte.user.js` e salve (**Ctrl+S**).
 2. No painel (página **Análises**, clique no lote), use **Buscar preço na OLX** ou **Buscar os de leilão**.
 3. A busca abre no Chrome; em alguns segundos aparece no canto da OLX "Enviado ao painel…" e a ficha mostra:
    - **Anúncios comuns**: a mediana dos anúncios do mesmo modelo, motor e ano no RJ;
@@ -61,7 +61,7 @@ Sem o `#painel=` no endereço (aberto pelo painel), o script não faz nada.
 
 ## Instalar (uma vez)
 1. Ícone do Tampermonkey → **Criar um novo script…** → apague tudo.
-2. Abra `painel2/ponte/sodre-lote-ponte.user.js` no Bloco de Notas, copie tudo e cole no editor. **Ctrl+S**.
+2. Abra `painel/ponte/sodre-lote-ponte.user.js` no Bloco de Notas, copie tudo e cole no editor. **Ctrl+S**.
 3. Na primeira vez, o Tampermonkey pergunta se o script pode acessar `localhost` e o endereço das fotos: **Sempre permitir** (ou "Permitir sempre este domínio").
 4. Se o Chrome bloquear a aba nova (ícone de pop-up na barra de endereço do painel), clique e escolha **Sempre permitir pop-ups de localhost**.
 

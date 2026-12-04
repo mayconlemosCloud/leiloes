@@ -1,5 +1,5 @@
 """Fotos de um lote que o usuário colou/arrastou na ficha (o site do leiloeiro só mostra as fotos para quem está logado).
-Ficam em painel2/fotos/<leilão>/<lote>/ e a IA da análise profunda abre cada uma."""
+Ficam em painel/fotos/<leilão>/<lote>/ e a IA da análise profunda abre cada uma."""
 import os, re, time
 
 TIPOS = {b'\xff\xd8\xff': '.jpg', b'\x89PNG': '.png', b'RIFF': '.webp'}

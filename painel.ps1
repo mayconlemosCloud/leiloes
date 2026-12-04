@@ -4,9 +4,9 @@ param([ValidateSet('ligar', 'desligar', 'status')][string]$acao = 'status')
 
 $porta = 8767
 $aqui = Split-Path -Parent $MyInvocation.MyCommand.Path
-# usa a versão nova (refatorada) se existir; senão a pasta painel2
-$pasta = Join-Path $aqui '.claude\worktrees\painel2-refatoracao-40e810\painel2'
-if (-not (Test-Path (Join-Path $pasta 'server.py'))) { $pasta = Join-Path $aqui 'painel2' }
+# pasta do painel (na cópia de trabalho, se existir; senão a da raiz)
+$pasta = Join-Path $aqui '.claude\worktrees\painel2-refatoracao-40e810\painel'
+if (-not (Test-Path (Join-Path $pasta 'server.py'))) { $pasta = Join-Path $aqui 'painel' }
 $log = Join-Path $pasta 'painel.log'
 $url = "http://localhost:$porta"
 

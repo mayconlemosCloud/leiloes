@@ -2,18 +2,16 @@
 *.db
 *.db-wal
 *.db-shm
-# áudio gravado das lives
+*.db.bak-*
+# áudio gravado das lives e fotos baixadas dos lotes
 painel/gravacoes/
-painel2/gravacoes/
-# caches
+painel/fotos/
+# caches, logs e temporários
 __pycache__/
 .pytest_cache/
 *.pyc
-painel2/fotos/
-# cópias do banco, logs, fotos baixadas e config local
-*.db.bak-*
 *.log
 *.log.erro
 *.tmp
-painel2/fotos/
+# config local do Claude Code
 .claude/
