@@ -125,6 +125,21 @@ class FipeOficial:
             return dict(f, incerta=False, faixa=None, n=1, motivo='') if f else None
         return regra_versao.escolher(titulo, self.opcoes(titulo, ano, maximo=40), dica)
 
+    def nomes(self, titulo, veiculo='moto'):
+        """nomes oficiais dos modelos da marca parecidos com o título (motos/caminhões), para escolher a versão."""
+        bt = _bt()
+        cod = TIPOS[veiculo][0]
+        marcas = bt.post('ConsultarMarcas', {'codigoTabelaReferencia': bt.REF, 'codigoTipoVeiculo': cod})
+        if not isinstance(marcas, list): return []
+        mt = re.split(r'[/ ]', re.sub(r'^(I|IMP)/', '', titulo.upper()))[0].replace('M.BENZ', 'MERCEDES').replace('VW', 'VOLKSWAGEN')
+        m = next((x for x in marcas if bt.norm(x['Label']).startswith(mt[:5]) or mt[:5] in bt.norm(x['Label'])), None)
+        if not m: return []
+        mods = bt.post('ConsultarModelos', {'codigoTipoVeiculo': cod, 'codigoTabelaReferencia': bt.REF, 'codigoMarca': m['Value']})
+        tk = [x for x in re.split(r'[^A-Z0-9]+', modelo_do_titulo(titulo)) if x]
+        labs = [x['Label'].strip() for x in (mods.get('Modelos', []) if isinstance(mods, dict) else [])]
+        _salvar_cache()
+        return [l for l in labs if tk and tk[0][:3] in bt.norm(l)][:60]
+
     def opcoes(self, titulo, ano, maximo=10, veiculo='carro'):
         """versões FIPE da marca/ano parecidas com o título, as que conferem primeiro. -> [{'modelo','valor','confere','nota'}]."""
         if veiculo != 'carro':

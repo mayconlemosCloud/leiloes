@@ -247,14 +247,20 @@ def parecer_ia_pedir(app, q, corpo):
     """botão "Análise profunda com IA" da ficha: SÓ quando a pessoa clica (tem custo)."""
     try:
         if q.get('site') == '1':          # Refazer: antes pega a página atual do lote no site (Sodré: pela ponte do Chrome)
-            return app.parecer_ia.pedir_do_site(_int(q, 'leilao'), _int(q, 'lote'), porta=_int(q, 'porta') if q.get('porta') else 8767)
-        return app.parecer_ia.pedir(_int(q, 'leilao'), _int(q, 'lote'))
+            return app.parecer_ia.pedir_do_site(_int(q, 'leilao'), _int(q, 'lote'), porta=_int(q, 'porta') if q.get('porta') else 8767, olx=q.get('olx') == '1')
+        if q.get('pergunta'): return app.parecer_ia.pedir(_int(q, 'leilao'), _int(q, 'lote'), pergunta=q['pergunta'])
+        acao = app.parecer_ia.furar_fila if q.get('agora') == '1' else app.parecer_ia.pedir
+        return acao(_int(q, 'leilao'), _int(q, 'lote'), olx=q.get('olx') == '1')
     except ValueError as e: raise Erro(str(e))
+
+def parecer_ia_olx(app, q, corpo):
+    """lotes da análise completa esperando as buscas da OLX (a tela abre as abas). Só leitura."""
+    return dict(lotes=app.parecer_ia.aguardando_olx(_int(q, 'leilao')))
 
 def parecer_ia_favoritos(app, q, corpo):
     """botão "Análise profunda dos favoritos": um lote por vez, na ordem; pula os que já têm parecer (refazer=1 refaz)."""
     lid = _int(q, 'leilao')
-    try: return app.parecer_ia.pedir_lista(lid, app.repos.favoritos.do_leilao(lid), refazer=q.get('refazer') == '1')
+    try: return app.parecer_ia.pedir_lista(lid, app.repos.favoritos.do_leilao(lid), refazer=q.get('refazer') == '1', olx=q.get('olx') == '1')
     except ValueError as e: raise Erro(str(e))
 
 def fotos_listar(app, q, corpo):
@@ -305,7 +311,7 @@ GET = {
     '/api/painel': painel, '/api/cena': cena, '/api/fala': fala,
     '/api/analise': analise_ler, '/api/analise/tabela': analise_tabela, '/api/analise/campos': analise_campos,
     '/api/lote_info': lote_info, '/api/fipe/opcoes': fipe_opcoes, '/api/fipe/detalhe': fipe_detalhe, '/api/favorito': favorito,
-    '/api/parecer_ia': parecer_ia_ler, '/api/fotos': fotos_listar, '/api/foto': foto_ver,
+    '/api/parecer_ia': parecer_ia_ler, '/api/parecer_ia/olx': parecer_ia_olx, '/api/fotos': fotos_listar, '/api/foto': foto_ver,
     '/api/ia/config': ia_config, '/api/ia': ia_pedir, '/api/ia/todos': ia_todos, '/api/ia/falhas': ia_falhas,
     '/api/planilha_modelo': planilha_modelo, '/api/mercado/ia': mercado_ia,
 }

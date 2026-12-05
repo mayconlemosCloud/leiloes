@@ -1,5 +1,7 @@
 // Página ANÁLISES: conferir / corrigir / pedir a análise de cada lote do leilão (nada roda sozinho: só quando você clica).
 import { $, R, K, api, esc, pct, toast, guardado, linkOlx, blocoMercado, pedirPrecoIA, urlSegura } from './util.js';
+import { temDitado, gravando, ditar, pararDitado } from './ditado.js';
+const rascunho = {};          // lote -> texto da caixa "Conferir de novo" (a ficha redesenha sozinha; o texto não se perde)
 
 const q = new URLSearchParams(location.search);
 let lid = q.get('leilao') || (guardado.ler('sessao') || {}).leilao || '';
@@ -14,12 +16,12 @@ const completa = r => !['sem', 'fipe'].includes(r.origem);
 const passou = r => r.encerrado;
 
 // ---------- colunas: poucas por padrão, o resto em "mais colunas" ----------
-// quando o lote foi analisado/mudado por último (regras, correção ou análise profunda da IA)
+// quando o lote foi analisado/mudado por último (regras, correção ou análise completa da IA)
 function quandoCel(r) {
   if (!r.ultima) return '<span class="mut2">—</span>';
   const d = new Date(r.ultima * 1000), hoje = new Date().toDateString() === d.toDateString();
   const h = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-  const quem = r.ia_quando && r.ia_quando >= (r.atualizado || 0) ? 'IA profunda' : 'regras/correção';
+  const quem = r.ia_quando && r.ia_quando >= (r.atualizado || 0) ? 'IA completa' : 'regras/correção';
   return `<b>${hoje ? h : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' + h}</b><div class="sub">${quem}</div>`;
 }
 const COLS = [
@@ -106,15 +108,15 @@ async function carregar() {
   const pf = t.profunda;
   const filaTxt = pf && pf.total ? `<span class="progresso" title="${pf.erros ? esc(pf.msg) : ''}">
       <span class="barra"><i style="width:${Math.round(pf.feitos / pf.total * 100)}%"></i></span>
-      ${pf.rodando ? `IA profunda: <b>${pf.feitos}</b> de <b>${pf.total}</b> favoritos${pf.atual ? ` · agora: lote ${pf.atual}` : ''}` : `IA profunda pronta: <b>${pf.total}</b> favoritos`}
+      ${pf.rodando ? `IA completa: <b>${pf.feitos}</b> de <b>${pf.total}</b> favoritos${pf.atual ? ` · agora: lote ${pf.atual}` : ''}` : `IA completa pronta: <b>${pf.total}</b> favoritos`}
       ${pf.erros ? ` · <span class="res-aviso">${pf.erros} com erro</span>` : ''}</span>` : '';
   const av = (pf && pf.avulsos) || [];
-  const avTxt = av.length ? `<span class="progresso">⏳ IA profunda ${av.length > 1 ? 'nos lotes' : 'no lote'} <b>${av.join(', ')}</b> (lendo o site e analisando: 2 a 6 min cada)</span>` : '';
+  const avTxt = av.length ? `<span class="progresso">⏳ IA completa ${av.length > 1 ? 'nos lotes' : 'no lote'} <b>${av.join(', ')}</b> (lendo o site e analisando: 2 a 6 min cada)</span>` : '';
   const prof = [filaTxt, avTxt].filter(Boolean).join(' · ');
   // terminou algum que estava rodando: avisa
   const antes = window.__iaRodando || [];
   const agora = [...av, ...(pf && pf.rodando && pf.atual ? [pf.atual] : [])];
-  antes.filter(n => !agora.includes(n)).forEach(n => { toast(`✅ Análise profunda do lote ${n} pronta.`, 12000); delete iaCache[n]; if (aberto === n) lerIA(n); });
+  antes.filter(n => !agora.includes(n)).forEach(n => { toast(`✅ Análise completa do lote ${n} pronta.`, 12000); delete iaCache[n]; if (aberto === n) lerIA(n); });
   window.__iaRodando = agora;
   if (pf && (pf.rodando || av.length) && aberto != null && iaCache[aberto]) lerIA(aberto);
   $('#status').innerHTML = [imp, barra, prof, tentar].filter(Boolean).join(' · ');
@@ -185,6 +187,7 @@ function resumoHtml(r) {
       <div class="max"><small>Máximo</small><b>${R(r.lance_maximo)}</b><span>paga ${paga(r.lance_maximo, r)}</span></div>
     </div>
     ${chips ? `<div class="pils">${chips}</div>` : ''}
+    <div class="resumo-acoes"><button class="btn btn-pri" id="completaTopo" title="IA: ficha, fotos, FIPE, conta e OLX no RJ (comum e de leilão). Substitui a análise. Tem custo.">★ Análise completa</button> <button class="btn" id="furarFila" hidden title="Tira este lote da fila e analisa já; os outros continuam. Tem custo.">▶ Análise completa agora</button></div>
     <div class="resumo-acoes"><button class="btn btn-p" id="deNovo" ${st && st.estado === 'gerando' ? 'disabled' : ''}>${completa(r) ? 'Analisar de novo' : 'Analisar agora'}</button>
       <span class="xpeq mut2">regras da planilha, grátis${$('#usarIA').checked ? ' (+ IA ligada)' : ''}</span></div>
     ${st ? passosHtml(st, true) : ''}
@@ -204,7 +207,7 @@ function abrir(n) {
     <h2 class="ficha-titulo">${estrela(r)} <span>${r.lote >= 1000 ? 'Lote s/ nº' : 'Lote ' + r.lote} · ${esc(r.carro || r.titulo)}</span></h2>
     <div class="peq mut">${esc(r.titulo)} · ${esc(r.ano_site || '')} · ${esc((r.status || '').toLowerCase())} · <a href="${esc(r.link)}" target="_blank" rel="noopener">ficha no site ↗</a></div>
     ${resumoHtml(r)}
-    ${secao('ia', 'Análise profunda da IA', iaDica(n), `<div id="iaBox">${iaHtml(n)}</div>`)}
+    ${secao('ia', 'Análise completa da IA', iaDica(n), `<div id="iaBox">${iaHtml(n)}</div>`)}
     ${secao('defeitos', 'Defeitos e documento', altos ? `${altos} risco alto` : defs.length + docs.length ? 'sem risco alto' : '',
       (defs.length ? `<div class="parecer"><h5>Defeitos declarados</h5><ul>${defs.map(itemP).join('')}</ul></div>` : '<p class="peq mut">Analise o lote para ler os defeitos da ficha.</p>')
       + (docs.length ? `<div class="parecer"><h5>Documento e procedência</h5><ul>${docs.map(itemP).join('')}</ul></div>` : '')
@@ -214,7 +217,7 @@ function abrir(n) {
       `<div class="peq">${r.fipe ? `<b>${R(r.fipe)}</b> · ${esc(r.modelo_fipe || '')}` : '<span class="mut">sem FIPE: sem ela não há lance calculado</span>'}
         <button class="btn btn-p" id="verFipe" style="margin-left:6px">${r.fipe ? 'Trocar versão' : 'Escolher a versão'}</button></div>
       <div id="fipeDet" class="xpeq mut" style="margin-top:4px"></div><div id="fipeOps" class="peq mut"></div>
-      <h5 class="sub-tit">Preço de mercado (OLX no RJ)</h5>${blocoMercado(r.mercado, lid, r.lote, r.titulo, r.carro, r.ano_site)}
+      <h5 class="sub-tit">Preço de mercado (OLX no RJ)</h5>${blocoMercado(r.mercado, lid, r.lote, r.titulo, r.carro, r.ano_site, r.veiculo === 'moto')}
       ${secP(r, 'Carro e mercado').itens.length ? `<div class="parecer"><h5>Carro e mercado</h5><ul>${secP(r, 'Carro e mercado').itens.map(itemP).join('')}</ul></div>` : ''}`)}
     ${secao('conta', 'Conta detalhada', r.lance_maximo ? 'paga até ' + paga(r.lance_maximo, r) : '',
       `<div class="calc">
@@ -264,7 +267,7 @@ function abrir(n) {
   };
 }
 
-// ---------- análise profunda da IA: SÓ quando você clica (tem custo); fica salva no lote ----------
+// ---------- análise completa da IA: SÓ quando você clica (tem custo); fica salva no lote ----------
 const iaCache = {};          // lote -> {salvo, pedido}
 const iaDica = n => { const c = iaCache[n]; return !c ? '' : c.pedido && c.pedido.estado === 'na fila' ? '🕒 na fila' : c.pedido && c.pedido.estado === 'buscando' ? '🌐 lendo o site' : c.pedido && c.pedido.estado === 'pensando' ? '⏳ pesquisando' : c.salvo ? esc(c.salvo.parecer.veredito || 'pronta') : 'não feita'; };
 const TOM_IA = { 'Vale disputar': 'bom', 'Com cuidado': 'atencao', 'Evitar': 'ruim' };
@@ -280,13 +283,13 @@ function iaHtml(n) {
   const fotos = fotosHtml(n);
   const botao = rot => `<button class="btn btn-pri btn-p" id="iaPedir">${rot}</button>
     <span class="xpeq mut2" style="align-self:center">usa o seu Claude e pesquisa na internet · 2 a 5 min · tem custo</span>`;
-  if (!s) return `${erro}${fotos}<p class="peq mut">A IA olha as fotos que você colou, lê tudo deste lote (ficha, conta, FIPE, OLX) e pesquisa na internet os problemas do modelo, o preço das peças e a revenda. Cada ponto diz de onde saiu. Não muda o lance.</p>
-    <div class="card-acoes">${botao('Fazer análise profunda')}</div>`;
+  if (!s) return `${erro}${fotos}<p class="peq mut">A IA olha as fotos do site (e as que você colar), lê a ficha, a FIPE e a OLX no RJ (comum e de leilão) e pesquisa os problemas do modelo. O resultado SUBSTITUI a análise do lote, e os lances são recalculados pela regra.</p>
+    <div class="card-acoes">${botao('Fazer análise completa')}</div>`;
   const p = s.parecer, li = (xs, f) => (xs || []).length ? `<ul>${xs.map(f).join('')}</ul>` : '';
   const link = u => urlSegura(u) ? ` <a href="${urlSegura(u)}" target="_blank" rel="noopener">fonte ↗</a>` : '';
   const base = x => x && x.base ? `<small><span class="base">${esc(x.base)}</span>${x.trecho ? ' “' + esc(x.trecho) + '”' : ''}${link(x.fonte)}</small>` : '';
   const txt = x => typeof x === 'string' ? esc(x) : esc(x.texto || x.titulo || '');
-  return `${erro}<div class="veredito ${TOM_IA[p.veredito] || 'atencao'}"><b>${esc(p.veredito || 'Parecer')}</b><span class="peq">${esc(p.resumo || '')}</span></div>
+  return `${erro}${contaHtml(n)}<div class="veredito ${TOM_IA[p.veredito] || 'atencao'}"><b>${esc(p.veredito || 'Parecer')}</b><span class="peq">${esc(p.resumo || '')}</span></div>
     <div class="parecer">
       ${p.ate_onde_ir ? `<h5>Até onde ir</h5><p class="peq">${esc(p.ate_onde_ir)}</p>` : ''}
       ${(p.fotos_vistas || []).length ? `<h5>O que a IA viu nas fotos</h5>${li(p.fotos_vistas, x => `<li><b>foto ${esc(x.foto)}:</b> ${esc(x.o_que_vi)}</li>`)}` : ''}
@@ -294,12 +297,27 @@ function iaHtml(n) {
       ${(p.pontos_fortes || []).length ? `<h5>Pontos fortes</h5>${li(p.pontos_fortes, x => `<li class="r-baixo">${txt(x)}${base(x)}</li>`)}` : ''}
       ${(p.riscos || []).length ? `<h5>Riscos</h5>${li(p.riscos, x => `<li class="r-medio">${esc(x.titulo)}${x.explicacao ? ': ' + esc(x.explicacao) : ''}${x.custo ? `<small>ideia de custo: ${esc(x.custo)}</small>` : ''}${base(x)}</li>`)}` : ''}
       ${(p.problemas_do_modelo || []).length ? `<h5>Problemas conhecidos do modelo</h5>${li(p.problemas_do_modelo, x => `<li>${esc(x.titulo)}${x.explicacao ? ': ' + esc(x.explicacao) : ''}${link(x.fonte)}</li>`)}` : ''}
+      ${(p.pecas || []).length ? `<h5>Peças (preço no Mercado Livre)</h5>${li(p.pecas, x => `<li class="${x.confirmado && x.preco_min ? '' : 'r-medio'}">${esc(x.peca)}: ${x.preco_min ? R(x.preco_min) + (x.preco_max ? ' a ' + R(x.preco_max) : '') : 'sem preço confirmado'}${x.confirmado ? '' : ' · só suspeita, conferir na visita'}${link(x.link)}</li>`)}` : ''}
       ${p.custo_reparo_estimado ? `<h5>Conserto, somando tudo</h5><p class="peq">${esc(p.custo_reparo_estimado)} <span class="mut2">(não entra no lance)</span></p>` : ''}
       ${(p.na_visita || []).length ? `<h5>Na visita</h5>${li(p.na_visita, x => `<li>${esc(x)}</li>`)}` : ''}
       ${(p.fontes || []).length ? `<h5>Fontes</h5><p class="xpeq">${p.fontes.filter(urlSegura).slice(0, 8).map(u => `<a href="${urlSegura(u)}" target="_blank" rel="noopener">${esc(host(u))}</a>`).join(' · ')}</p>` : ''}
     </div>
     <p class="xpeq mut2">Feita em ${new Date(s.quando * 1000).toLocaleString('pt-BR')} · ${esc(s.modelo || 'IA')} · ${p._fotos ? p._fotos + ' foto(s) vista(s)' : 'sem fotos'}</p>
+    <h5>Conferir de novo</h5>
+    <textarea id="iaPergunta" rows="2" style="width:100%" placeholder="Ex.: tem mesmo dano no radiador? Confira os preços das peças.">${esc(rascunho[n] || '')}</textarea>
+    <div class="card-acoes">${temDitado ? `<button class="btn btn-p" id="iaMic">${gravando(`${lid}-${n}`) ? '⏹ Parar de gravar' : '🎤 Falar'}</button>` : ''}<button class="btn btn-p" id="iaConferir">Conferir esses pontos (tem custo)</button></div>
     ${fotos}<div class="card-acoes">${botao('Refazer')}</div>`;
+}
+// conta detalhada: quanto paga em cada faixa e quanto sobra vendendo pelo preço da OLX no RJ
+function contaHtml(n) {
+  const r = dados.find(x => x.lote === n); if (!r || !r.lance_maximo) return '';
+  const m = r.mercado || {}, c = (m.comum || {}).mediana, l = (m.leilao || {}).mediana;
+  const total = v => v * (1.05 + (r.logistica || 0) / 100) + (r.taxa ?? 2350);
+  const lin = [['Ótimo', r.lance_bom], ['Bom', r.lance_medio], ['Máximo', r.lance_maximo]].map(([nome, v]) =>
+    `<tr><td>${nome}</td><td>${R(v)}</td><td>${R(total(v))}</td><td>${c ? R(c - total(v)) : '—'}</td><td>${l ? R(l - total(v)) : '—'}</td></tr>`).join('');
+  return `<div class="parecer"><h5>Conta detalhada</h5>
+    <p class="peq">FIPE ${R(r.fipe)} · OLX RJ comum ${c ? R(c) + ' (' + m.comum.n + ')' : 'sem dados'} · OLX RJ de leilão ${l ? R(l) + ' (' + m.leilao.n + ')' : 'sem dados'}</p>
+    <table class="peq" style="width:100%"><tr><th>Faixa</th><th>Lance</th><th>Total pago</th><th>Sobra (OLX comum)</th><th>Sobra (OLX leilão)</th></tr>${lin}</table></div>`;
 }
 let iaVigia = null;
 async function lerIA(n) {
@@ -327,7 +345,7 @@ async function enviarFotos(n, arquivos) {
     const r = await api(`/api/fotos?leilao=${lid}&lote=${n}`, { method: 'POST', body: f });
     if (r.erro) { toast('⚠ ' + esc(r.erro)); return; }
   }
-  toast(`${imgs.length} foto(s) guardada(s) no lote ${n}. Peça (ou refaça) a análise profunda para a IA olhar.`);
+  toast(`${imgs.length} foto(s) guardada(s) no lote ${n}. Peça (ou refaça) a análise completa para a IA olhar.`);
   delete iaCache[n]; lerIA(n);
 }
 document.addEventListener('paste', e => {
@@ -343,19 +361,63 @@ function ligarIA(n, soBotao) {
     e.preventDefault(); e.stopPropagation();
     await api(`/api/foto?leilao=${lid}&lote=${n}&nome=${encodeURIComponent(x.dataset.apagaFoto)}`, { method: 'DELETE' }); delete iaCache[n]; lerIA(n);
   });
-  const b = $('#iaPedir');
-  if (b) b.onclick = async () => {
+  const caixa = $('#iaPergunta'), mic = $('#iaMic'), chave = `${lid}-${n}`;
+  if (caixa) caixa.oninput = () => { rascunho[n] = caixa.value; };
+  const rotuloMic = () => { const m = $('#iaMic'); if (m && aberto === n) m.textContent = gravando(chave) ? '⏹ Parar de gravar' : '🎤 Falar'; };
+  if (mic) mic.onclick = () => {
+    if (gravando(chave)) { pararDitado(); rotuloMic(); return; }
+    ditar(chave, trecho => {
+      rascunho[n] = [rascunho[n], trecho].filter(Boolean).join(' ');
+      if (aberto === n && $('#iaPergunta')) $('#iaPergunta').value = rascunho[n];
+    }, erro => { rotuloMic(); if (erro) toast('⚠ Microfone: ' + esc(erro) + ' (permita o microfone para esta página)', 15000); });
+    rotuloMic();
+  };
+  const conferir = $('#iaConferir');
+  if (conferir) conferir.onclick = async () => {
+    const q = $('#iaPergunta').value.trim() || 'Confira de novo os riscos, os danos e os preços de conserto.';
+    conferir.disabled = true; pararDitado(); delete rascunho[n];
+    const r = await api(`/api/parecer_ia?leilao=${lid}&lote=${n}&pergunta=${encodeURIComponent(q)}`, { method: 'POST' });
+    if (r.erro) { toast('⚠ ' + esc(r.erro)); conferir.disabled = false; return; }
+    toast(`Conferindo o lote ${n} de novo (2 a 6 min).`, 10000); lerIA(n); carregar();
+  };
+  const furar = $('#furarFila');
+  if (furar) {
+    furar.hidden = ((iaCache[n] || {}).pedido || {}).estado !== 'na fila';
+    furar.onclick = async () => {
+      furar.disabled = true;
+      const r = await api(`/api/parecer_ia?leilao=${lid}&lote=${n}&olx=1&agora=1`, { method: 'POST' });
+      if (r.erro) { toast('⚠ ' + esc(r.erro)); furar.disabled = false; return; }
+      toast(`▶ Lote ${n} saiu da fila e está sendo analisado agora. Os outros continuam.`, 10000); lerIA(n); carregar();
+    };
+  }
+  const topo = $('#completaTopo');
+  [$('#iaPedir'), topo].forEach(b => b && (b.onclick = async () => {
+    const rotulo = b.textContent;
     b.disabled = true; b.textContent = 'pedindo…';
     // a aba é aberta JÁ no clique (senão o Chrome bloqueia o pop-up); se o leiloeiro não precisar, fecha
     const aba = window.open('about:blank', '_blank');
-    const r = await api(`/api/parecer_ia?leilao=${lid}&lote=${n}&site=1&porta=${location.port || 80}`, { method: 'POST' });
-    if (r.erro) { if (aba) aba.close(); toast('⚠ ' + esc(r.erro)); b.disabled = false; b.textContent = 'Fazer análise profunda'; return; }
+    const r = await api(`/api/parecer_ia?leilao=${lid}&lote=${n}&site=1&olx=1&porta=${location.port || 80}`, { method: 'POST' });
+    if (r.erro) { if (aba) aba.close(); toast('⚠ ' + esc(r.erro)); b.disabled = false; b.textContent = rotulo; return; }
     if (r.abrir && aba) { aba.location.href = r.abrir; toast(`🌐 Abri a página do lote ${n} na Sodré: a ponte pega fotos e dados atuais e a IA começa sozinha.`, 12000); lerIA(n); carregar(); return; }
     if (aba) aba.close();
-    toast(`⏳ Começou: a IA está fazendo a análise profunda do lote ${n} (2 a 6 min). Aparece no alto da página até terminar.`, 12000); lerIA(n); carregar();
-  };
+    toast(`⏳ Começou: a IA está fazendo a análise completa do lote ${n} (2 a 6 min). Aparece no alto da página até terminar.`, 12000); lerIA(n); carregar();
+  }));
   if (!soBotao && !iaCache[n]) lerIA(n);
 }
+// preços da OLX: um caminho só (um lote ou os favoritos). O painel diz quais lotes esperam; a tela abre as duas buscas no RJ
+const olxAbertas = new Set();
+async function colherOlx() {
+  if (!lid) return;
+  const o = await api('/api/parecer_ia/olx?leilao=' + lid);
+  for (const { lote, desde } of (o && o.lotes) || []) {
+    const chave = `${lid}-${lote}-${desde}`, r = dados.find(x => x.lote === lote);
+    if (!r || olxAbertas.has(chave)) continue;
+    olxAbertas.add(chave);
+    const abas = [false, true].map(leilao => window.open(linkOlx(r.titulo, r.carro, r.ano || r.ano_site, { moto: r.veiculo === 'moto', leilao, painel: [lid, lote] }), '_blank'));
+    if (abas.some(a => !a)) toast('⚠ O Chrome bloqueou a busca da OLX: permita pop-ups para esta página.', 20000);
+  }
+}
+setInterval(colherOlx, 3000);
 // resultado oficial da FIPE (código e mês da tabela) com links para conferir no site
 async function mostrarFipe(n) {
   const el = $('#fipeDet'); if (!el) return;
@@ -402,24 +464,24 @@ $('#iaFavs').onclick = async () => {
   const favs = dados.filter(r => r.favorito).length;
   if (!favs) { toast('Marque lotes com ☆ primeiro.'); return; }
   const refazer = b.dataset.refazer === '1';      // 2º modo: os favoritos já tinham análise -> o botão vira "Refazer"
-  const normal = refazer ? b.dataset.textoRefazer : '★ Análise profunda dos favoritos';
+  const normal = refazer ? b.dataset.textoRefazer : '★ Análise completa dos favoritos';
   if (b.dataset.certeza !== '1') {
     b.dataset.certeza = '1';
     b.textContent = refazer ? `Clique de novo: REFAZER ${favs} favoritos (tem custo)` : `Clique de novo: IA em ${favs} favoritos (tem custo)`;
     setTimeout(() => { if (b.dataset.certeza === '1') { b.dataset.certeza = ''; b.textContent = normal; } }, 6000); return;
   }
   b.dataset.certeza = ''; b.disabled = true; b.textContent = 'Enviando…';
-  const f = await api('/api/parecer_ia/favoritos?leilao=' + lid + (refazer ? '&refazer=1' : ''), { method: 'POST' });
-  b.disabled = false; b.dataset.refazer = ''; b.textContent = '★ Análise profunda dos favoritos';
+  const f = await api('/api/parecer_ia/favoritos?olx=1&leilao=' + lid + (refazer ? '&refazer=1' : ''), { method: 'POST' });
+  b.disabled = false; b.dataset.refazer = ''; b.textContent = '★ Análise completa dos favoritos';
   if (f.erro) { toast('⚠ ' + esc(f.erro), 15000); return; }
   if (f.ja_rodando || (f.rodando && f.feitos > 0)) {
-    toast(`A análise profunda já está rodando: ${f.feitos} de ${f.total} feitos${f.atual ? ` (agora: lote ${f.atual})` : ''}. Não precisa clicar de novo.`, 15000);
+    toast(`A análise completa já está rodando: ${f.feitos} de ${f.total} feitos${f.atual ? ` (agora: lote ${f.atual})` : ''}. Não precisa clicar de novo.`, 15000);
   } else if (f.total) {
-    toast(`✅ Começou: a IA vai fazer ${f.total} favorito(s), um por vez, na ordem dos lotes (2 a 6 min cada). O andamento aparece aqui em cima: "IA profunda: X de ${f.total}".${f.pulados ? ` ${f.pulados} já tinham análise e foram pulados.` : ''}`, 15000);
+    toast(`✅ Começou: a IA vai fazer ${f.total} favorito(s), um por vez, na ordem dos lotes (2 a 6 min cada). O andamento aparece aqui em cima: "IA completa: X de ${f.total}".${f.pulados ? ` ${f.pulados} já tinham análise e foram pulados.` : ''}`, 15000);
   } else if (f.rodando === false && f.pulados) {
     // nada rodou: todos já tinham análise. Antes isso passava quase despercebido; agora o botão oferece refazer.
-    b.dataset.refazer = '1'; b.dataset.textoRefazer = `↻ Refazer as ${f.pulados} análises profundas (tem custo)`; b.textContent = b.dataset.textoRefazer;
-    toast(`ℹ Nada começou: os ${f.pulados} favoritos já têm análise profunda salva. Se a FIPE, a ficha ou as fotos mudaram, use o botão "↻ Refazer" para a IA fazer de novo.`, 20000);
+    b.dataset.refazer = '1'; b.dataset.textoRefazer = `↻ Refazer as ${f.pulados} análises completas (tem custo)`; b.textContent = b.dataset.textoRefazer;
+    toast(`ℹ Nada começou: os ${f.pulados} favoritos já têm análise completa salva. Se a FIPE, a ficha ou as fotos mudaram, use o botão "↻ Refazer" para a IA fazer de novo.`, 20000);
   }
   Object.keys(iaCache).forEach(k => delete iaCache[k]); carregar();
 };
@@ -434,7 +496,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') fechar(); })
 document.addEventListener('click', e => { const ia = e.target.closest('[data-preco-ia]'); if (ia) { pedirPrecoIA(ia, carregar); return; } if (e.target.closest('.btn-olx')) { let n = 0; const v = setInterval(() => { carregar(); if (++n >= 12) clearInterval(v); }, 5000); } });
 // enquanto alguma análise roda, atualiza a cada 2 s (sem atrapalhar quem está digitando na gaveta)
 setInterval(() => { if (Object.values(andamento).some(x => x && x.estado === 'gerando') && !$('#gaveta').contains(document.activeElement)) carregar(); }, 2000);
-// IA profunda rodando (fila ou Refazer de um lote): atualiza a barra do topo a cada 10 s
+// IA completa rodando (fila ou Refazer de um lote): atualiza a barra do topo a cada 10 s
 setInterval(() => { if ((window.__iaRodando || []).length && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) carregar(); }, 10000);
 // o botão "Analisar" vira "na fila" na hora do clique, sem esperar o próximo carregamento
 setInterval(() => { if (!document.hidden && !$('#gaveta').contains(document.activeElement)) carregar(); }, 15000);

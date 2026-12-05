@@ -71,9 +71,19 @@ PROMPT_PARECER = """Você é um especialista em compra de carros em leilão no B
 O comprador mora no RJ e decide sozinho. Seja direto, honesto e CONCRETO sobre ESTE carro — nada de texto genérico que serviria para qualquer carro.
 Responda em português do Brasil, frases simples.
 
-REGRAS FIXAS (não mude): o limite de lance já foi calculado pelo sistema (abaixo). NÃO recalcule lance.
+REGRAS FIXAS (não mude): o lance é SEMPRE calculado pelo sistema. NÃO calcule nem proponha valor de lance novo.
+Sua análise SUBSTITUI a análise automática (que é superficial): preencha o bloco "analise" com o que a ficha, as fotos e a pesquisa mostram.
+Campo que você não souber = null (o sistema mantém o que já tinha). Não invente.
+- "modelo_fipe": a versão certa, copiada EXATAMENTE de um nome da lista "VERSÕES FIPE POSSÍVEIS" (o valor vem da tabela oficial, não de você).
+- PREÇO DE MERCADO: use SOMENTE o "Mercado (OLX no RJ)" dos dados abaixo (comum e de leilão). NÃO use preço de outros sites; se faltar, diga que faltou.
 Total pago = lance + 5% de comissão + taxa do lote — nunca some frete, transferência nem reparo ao total.
 Custo de conserto é só IDEIA para ele decidir.
+
+PEÇAS E CONSERTO (não chute):
+- Para cada peça, pesquise no Mercado Livre ("mercado livre <peça> <marca> <modelo> <ano>") e preencha "pecas" com o preço visto e o link do anúncio.
+- Sem anúncio encontrado: preco_min/preco_max/link = null (aparece como "sem preço confirmado") e NÃO entra na soma.
+- Mão de obra é estimativa: diga isso e mostre separada das peças.
+- Dano só SUSPEITO (não aparece claramente na foto nem está na ficha, ex.: radiador, longarina) = "confirmado": false e NÃO entra na soma; vai para "na_visita".
 
 TODO PONTO PRECISA DIZER DE ONDE SAIU (campo "base"):
 - "ficha"  = está escrito na ficha do lote (copie o trecho em "trecho")
@@ -102,9 +112,15 @@ Responda SÓ com JSON:
 "pontos_fortes":[{{"texto":"...","base":"ficha|foto N|pesquisa|conta","trecho":"o que está escrito/visto","fonte":"url ou null"}}],
 "riscos":[{{"titulo":"...","explicacao":"...","custo":"R$ x a y ou null","base":"ficha|foto N|pesquisa|conta","trecho":"...","fonte":"url ou null"}}],
 "problemas_do_modelo":[{{"titulo":"...","explicacao":"... e se afeta ESTE ano/versão","fonte":"url"}}],
-"custo_reparo_estimado":"soma da ideia dos consertos (R$ x a y), dizendo o que entrou na soma",
+"pecas":[{{"peca":"...","confirmado":true,"preco_min":numero ou null,"preco_max":numero ou null,"link":"anúncio no Mercado Livre ou null"}}],
+"custo_reparo_estimado":"soma SÓ do confirmado e com preço (R$ x a y): peças + mão de obra, e o que ficou de fora",
 "na_visita":["o que olhar no pátio, específico para este carro"],
-"fontes":["urls consultadas"]}}"""
+"fontes":["urls consultadas"],
+"analise":{{"carro":"nome curto e claro","tipo":"Passeio|SUV|Caminhonete|Moto|Caminhão","modelo_fipe":"nome exato da lista ou null","km":numero ou null,
+"nota":"número de 0 a 10","opiniao":"2-3 frases: vale disputar? por quê?","revenda":"Alta|Média|Baixa","defeitos":"...",
+"gravidade":"Bom|Leve|Mecânico/elétrico|Estrutural|Grave (motor)","documento":"...","patio":"cidade/UF",
+"taxa":"soma das despesas escritas na ficha, número ou null",
+"perfil_desconto":"Desconto – Carro limpo|Desconto – Defeito mecânico/elétrico|Desconto – Sinistro recuperado ou blindado|Desconto – Defeito grave ou estrutural"}}}}"""
 
 
 class ClaudeAnalista:
@@ -138,7 +154,7 @@ class ClaudeAnalista:
 
     nome_profundo = 'Claude Sonnet + pesquisa na internet'
 
-    def parecer_profundo(self, dados, fotos=()):
+    def parecer_profundo(self, dados, fotos=(), sessao=None):
         """parecer profundo de UM lote, com pesquisa na internet e as fotos que o usuário colou (só quando a pessoa clica;
         ~2 a 6 min e tem custo). fotos = caminhos de arquivos de imagem. -> dict."""
         exe = shutil.which('claude')
@@ -152,7 +168,12 @@ class ClaudeAnalista:
         cmd = [exe, '-p', '--output-format', 'json', '--model', 'sonnet', '--max-turns', str(30 + 2 * len(fotos)),
                '--allowedTools', 'WebSearch WebFetch' + (' Read' if fotos else '')]
         for d in sorted({os.path.dirname(p) for p in fotos}): cmd += ['--add-dir', d]
-        r = subprocess.run(cmd, input=PROMPT_PARECER.format(dados=dados, fotos=txt), capture_output=True, text=True, encoding='utf-8', timeout=900,
+        entrada = PROMPT_PARECER.format(dados=dados, fotos=txt)
+        if sessao:          # revisão: continua a MESMA conversa que fez a análise
+            cmd += ['--resume', sessao]
+            entrada = ('Continuando a análise que você fez deste lote. Atenda a revisão pedida no fim e responda SÓ com o JSON completo, '
+                       'no mesmo formato de antes.' + chr(10) + chr(10) + dados)
+        r = subprocess.run(cmd, input=entrada, capture_output=True, text=True, encoding='utf-8', timeout=900,
                            cwd=os.environ.get('TEMP') or None)
         try: d = json.loads(r.stdout)
         except ValueError: raise RuntimeError(f'resposta inválida do claude: {(r.stdout or r.stderr)[:150]}')
@@ -164,6 +185,7 @@ class ClaudeAnalista:
         if not m: raise RuntimeError('a IA não devolveu o parecer')
         j = json.loads(m.group(0))
         if not j.get('resumo'): raise RuntimeError('a IA devolveu um parecer vazio')
+        j['_sessao'] = d.get('session_id')
         return j
 
     def _sdk(self, p):

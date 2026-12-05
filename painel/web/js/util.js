@@ -47,11 +47,11 @@ export function linkOlx(titulo, carro, ano, opcoes = {}) {
   const a = String(ano || '').split('/').pop();
   const q = [marca, modelo, opcoes.leilao ? '' : a].filter(Boolean).join(' ');   // de leilão: sem ano (o painel usa ±3 anos)
   const volta = opcoes.painel ? `#painel=${opcoes.painel[0]}-${opcoes.painel[1]}-${location.port || 80}` : '';
-  return `https://www.olx.com.br/autos-e-pecas/carros-vans-e-utilitarios/estado-rj?q=${encodeURIComponent(q)}${opcoes.leilao ? '&doc=3' : ''}${volta}`;   // doc=3 = filtro "De leilão" da OLX
+  return `https://www.olx.com.br/autos-e-pecas/${opcoes.moto ? 'motos' : 'carros-vans-e-utilitarios'}/estado-rj?q=${encodeURIComponent(q)}${opcoes.leilao ? '&doc=3' : ''}${volta}`;   // doc=3 = filtro "De leilão" da OLX
 }
 
 // bloco "Mercado (OLX no RJ)": preço comum x preço dos anúncios de carro de leilão
-export function blocoMercado(merc, lid, lote, titulo, carro, ano) {
+export function blocoMercado(merc, lid, lote, titulo, carro, ano, moto = false) {
   const c = (merc || {}).comum, l = (merc || {}).leilao;
   const linha = (rot, x) => x && x.mediana
     ? `<div class="lin"><span>${rot}</span><span><b>${R(x.mediana)}</b> <span class="mut2 xpeq">${x.n} anúncio(s)</span>${urlSegura(x.link) ? ` · <a href="${urlSegura(x.link)}" target="_blank" rel="noopener">exemplo ↗</a>` : ''}</span></div>`
@@ -62,11 +62,10 @@ export function blocoMercado(merc, lid, lote, titulo, carro, ano) {
   const estadoIa = ia ? `<p class="xpeq ${ia.estado === 'erro' ? 'erro' : 'mut'}">${ia.estado === 'pesquisando' ? '⏳ ' : ia.estado === 'erro' ? '⚠ ' : '✓ '}${esc(ia.msg)}</p>` : '';
   return `${linha('Anúncios comuns', c)}${linha('Anúncios de carro de leilão', l)}${desc}${estadoIa}
     <div class="card-acoes" style="margin-top:8px">
-      <button class="btn btn-pri btn-p" data-preco-ia="${lid}-${lote}" ${ia && ia.estado === 'pesquisando' ? 'disabled' : ''} title="A IA pesquisa anúncios deste carro no RJ (OLX, Webmotors, iCarros…). Leva 1 a 3 min e usa o seu Claude.">Pedir preço à IA</button>
-      <a class="btn btn-p btn-olx" href="${esc(linkOlx(titulo, carro, ano, { painel: [lid, lote] }))}" target="_blank" rel="noopener" title="Abre a busca no RJ; a ponte do Chrome manda o preço para cá">Buscar preço na OLX ↗</a>
-      <a class="btn btn-p btn-olx" href="${esc(linkOlx(titulo, carro, ano, { leilao: true, painel: [lid, lote] }))}" target="_blank" rel="noopener" title="Busca na OLX com o filtro De leilão (anúncios que o vendedor marcou como carro de leilão)">Buscar os de leilão ↗</a>
+      <a class="btn btn-p btn-olx" href="${esc(linkOlx(titulo, carro, ano, { moto, painel: [lid, lote] }))}" target="_blank" rel="noopener" title="Abre a busca no RJ; a ponte do Chrome manda o preço para cá">Buscar preço na OLX ↗</a>
+      <a class="btn btn-p btn-olx" href="${esc(linkOlx(titulo, carro, ano, { moto, leilao: true, painel: [lid, lote] }))}" target="_blank" rel="noopener" title="Busca na OLX com o filtro De leilão (anúncios que o vendedor marcou como carro de leilão)">Buscar os de leilão ↗</a>
     </div>
-    <p class="xpeq mut2">"Pedir preço à IA": a IA pesquisa e o preço aparece aqui. Os botões da OLX abrem a busca para você olhar (com a ponte no Tampermonkey, o preço também vem sozinho).</p>`;
+    <p class="xpeq mut2">Os botões abrem a busca da OLX no RJ; com a ponte no Tampermonkey, o preço vem sozinho.</p>`;
 }
 
 // clique em "Pedir preço à IA": pede ao painel e vai recarregando até a IA terminar (até ~5 min)

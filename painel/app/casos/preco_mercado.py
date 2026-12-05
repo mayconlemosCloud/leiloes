@@ -15,6 +15,7 @@ MARCAS = {'VW': 'Volkswagen', 'CHEV': 'Chevrolet', 'GM': 'Chevrolet', 'MMC': 'Mi
 
 class PrecoMercado:
     def __init__(self, servico: ServicoAnalise, lotes, mercado, ia=None):
+        self.chegadas = {}          # (leilão, lote, 'comum'|'leilao') -> quando a busca da OLX chegou
         self.servico, self.lotes, self.mercado, self.ia = servico, lotes, mercado, ia
         self.pedidos = {}          # (leilão, lote) -> {'estado': 'pesquisando'|'pronto'|'erro', 'msg', 'quando'}
 
@@ -55,6 +56,10 @@ class PrecoMercado:
         threading.Thread(target=rodar, daemon=True).start()
         return st
 
+    def chegou(self, lid, n, desde):
+        """as duas buscas da OLX (comum e de leilão) deste lote chegaram depois de `desde`?"""
+        return all(self.chegadas.get((lid, n, t), 0) >= desde for t in ('comum', 'leilao'))
+
     def situacao(self, lid):
         return {k[1]: v for k, v in self.pedidos.items() if k[0] == int(lid)}
 
@@ -62,6 +67,7 @@ class PrecoMercado:
         lid, n = int(lid), int(n)
         l = self.lotes.lote(lid, n)
         if not l: raise ValueError(f'o lote {n} não existe neste leilão')
+        self.chegadas[(lid, n, 'leilao' if re.search(r'[?&]doc=3\b', busca or '') else 'comum')] = time.time()
         a = self.servico.ler(lid, n) or {}
         carro = a.get('carro') or l['titulo'].split('/', 1)[-1]
         ano = ano_modelo(l['ano'])
