@@ -32,8 +32,9 @@ function Show-Status {
     $linha = { param($nome, $ok, $extra) if ($ok) { Write-Host "  $nome LIGADO $extra" -ForegroundColor Green } else { Write-Host "  $nome DESLIGADO" -ForegroundColor Yellow } }
     Write-Host 'Sistema novo:'
     & $linha 'API ' $api "(porta $portaApi)"
-    $ia = @($fila | Where-Object { $_.CommandLine -match 'queue-name\s+ia' }).Count
-    & $linha 'Fila' ($fila.Count -gt 0) "(comum + $ia para a análise completa)"
+    $ia = @($fila | Where-Object { $_.ExecutablePath -eq $py -and $_.CommandLine -match 'queue-name\s+ia' }).Count
+    & $linha 'Fila comum' (@($fila | Where-Object { $_.CommandLine -notmatch 'queue-name\s+ia' }).Count -gt 0) ''
+    & $linha 'Fila da IA' ($ia -gt 0) "($ia para análise completa)"
     & $linha 'Tela' $tela "($url)"
 }
 
@@ -66,13 +67,18 @@ switch ($acao) {
             # 127.0.0.1 e não localhost: no Windows o localhost tenta IPv6 antes e perde 2 s por pedido
             Start-Escondido 'api' $py @('manage.py', 'runserver', "127.0.0.1:$portaApi") $back
         }
-        if (@(Get-Fila).Count -eq 0) {
+        $filas = @(Get-Fila)
+        if (-not ($filas | Where-Object { $_.CommandLine -notmatch 'queue-name\s+ia' })) {
             # fila comum (análise grátis, importação, fotos): recarrega sozinha quando o código muda
             Start-Escondido 'fila' $py @('manage.py', 'db_worker', '--queue-name', 'default', '--interval', '0.5', '--no-startup-delay') $back
             # fila da IA, separada: a análise completa começa na hora e não espera a análise grátis.
             # 3 trabalhadores = até 3 análises completas ao mesmo tempo. Sem recarregar: mexer no código
             # não derruba uma análise no meio (para pegar código novo: desligar e ligar).
-            foreach ($n in 1..3) {
+        }
+        # Conta só os processos iniciados pelo venv. O Python filho no Windows repete os argumentos.
+        $ativas = @($filas | Where-Object { $_.ExecutablePath -eq $py -and $_.CommandLine -match 'queue-name\s+ia' }).Count
+        if ($ativas -lt 3) {
+            foreach ($n in ($ativas + 1)..3) {
                 Start-Escondido "ia$n" $py @('manage.py', 'db_worker', '--queue-name', 'ia', '--interval', '0.5', '--no-startup-delay', '--no-reload') $back
             }
         }

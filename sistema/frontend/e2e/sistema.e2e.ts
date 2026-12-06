@@ -74,7 +74,14 @@ test('a equipe pede a análise completa, vê a IA trabalhando e pode refazer', a
 			.filter({ hasText: 'Análise completa · Lote' })
 			.getByText(/Olhando a foto \d+ de 15/)
 	).toBeVisible();
+	// protótipo v6: as etapas feitas com ✓, quem está fazendo e o tempo
+	const ficha = page.getByRole('complementary', { name: /Detalhe do lote/ });
+	await expect(ficha.getByText(/✓ Olhando a foto 2 de 15/)).toBeVisible();
+	await expect(ficha.getByText(/Fazendo: IA de teste · começou há/)).toBeVisible();
+	if (process.env.PRINTS) await page.screenshot({ path: `${process.env.PRINTS}/gerando.png` });
 	await expect(page.getByText('Análise pronta').first()).toBeVisible({ timeout: 15_000 });
+	await expect(ficha.getByText('Feita por IA de teste')).toBeVisible();
+	if (process.env.PRINTS) await page.screenshot({ path: `${process.env.PRINTS}/pronta.png` });
 	await expect(page.getByRole('button', { name: 'Refazer análise completa' })).toBeVisible();
 
 	await page.getByRole('link', { name: 'Ver análise' }).click();
@@ -103,4 +110,36 @@ test('placar ao vivo recebe a leitura e mostra o "você pagaria"', async ({ page
 	await expect(placar.getByText('R$ 12.800')).toBeVisible();
 	// 12.800 de lance + 640 de comissão (5%) + 850 de taxa
 	await expect(placar.getByText('R$ 14.290')).toBeVisible();
+});
+
+test('no computador a lista e o relatório explicam quando a IA recusou o pedido', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await entrar(page);
+	const leilao = await leilaoDeTeste(page);
+	const resposta = await page.request.get(`${API}/api/leiloes/${leilao}/agenda`);
+	const agenda = (await resposta.json()) as { lotes: { id: number; titulo: string }[] };
+	const lote = agenda.lotes.find((l) => l.titulo.toLowerCase().includes('gol'))!;
+	await page.route('**/api/relatorios/status?*', (route) =>
+		route.fulfill({
+			json: [
+				{
+					lote_id: lote.id,
+					estado: 'falhou',
+					passo: 0,
+					total: 0,
+					agora: "You've hit your monthly spend limit",
+					versao: 5,
+					meu: true
+				}
+			]
+		})
+	);
+	await page.goto(`/leilao/${leilao}`);
+	await expect(page.getByRole('list').getByText('Não deu certo')).toBeVisible();
+	await page.getByRole('button', { name: 'Abrir ficha do lote' }).click();
+	await page.getByRole('radio', { name: 'Relatório' }).click();
+	await expect(page.getByRole('button', { name: 'Tentar de novo' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Ver no site do leiloeiro' })).toHaveCount(0);
 });

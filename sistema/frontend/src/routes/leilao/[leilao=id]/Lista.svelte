@@ -117,6 +117,9 @@
 								? ` · máx ${reais(lote.lance_maximo)}`
 								: ''}
 						</span>
+						{#if st?.estado === 'gerando' || st?.estado === 'falhou'}<small class="s">
+								{descrever(st).detalhe}
+							</small>{/if}
 						{#if tr}<span class="trecho">“{tr.antes}<mark>{tr.achado}</mark>{tr.depois}”</span>{/if}
 					</span>
 					{#if st && st.estado !== 'sem_relatorio'}

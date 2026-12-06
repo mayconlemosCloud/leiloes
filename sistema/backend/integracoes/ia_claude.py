@@ -158,7 +158,9 @@ def baixar_fotos(lote: LoteParaAnalise) -> list[str]:
             if Path(f).is_file():
                 caminhos.append(f)
             continue
-        destino = pasta / f'foto_{i}_{sha256(f.encode()).hexdigest()[:16]}{Path(urlsplit(f).path).suffix or ".jpg"}'
+        destino = (
+            pasta / f'foto_{i}_{sha256(f.encode()).hexdigest()[:16]}{Path(urlsplit(f).path).suffix or ".jpg"}'
+        )
         if not destino.exists():
             try:
                 req = urllib.request.Request(f, headers={'User-Agent': 'Mozilla/5.0'})
@@ -234,9 +236,6 @@ class ClaudeCode:
             )
         total = len(fotos) + 12  # estimativa: uma leitura por foto + pesquisas; a barra nunca passa do fim
         passo = 0
-        yield Andamento(
-            passo=0, total=total, agora='Começando: o Claude vai olhar as fotos e pesquisar (2 a 6 min)'
-        )
         proc = subprocess.Popen(
             cmd,
             stdin=subprocess.PIPE,
@@ -249,6 +248,9 @@ class ClaudeCode:
         )
         proc.stdin.write(entrada)
         proc.stdin.close()
+        yield Andamento(
+            passo=0, total=total, agora='Pedido enviado ao Claude Code. Aguardando a primeira atividade.'
+        )
         final = None
         try:
             for linha in proc.stdout:
@@ -276,6 +278,13 @@ class ClaudeCode:
             msg = str(final.get('result') or final.get('subtype') or 'o Claude não conseguiu terminar')
             if 'authenticate' in msg.lower() or 'oauth' in msg.lower() or 'login' in msg.lower():
                 msg = 'login do Claude Code vencido: abra um terminal, rode "claude" e faça /login'
+            elif re.search(r'spend limit|usage limit|rate limit|weekly limit', msg, re.I):
+                volta = re.search(r'resets ([^(]+)', msg)
+                msg = (
+                    'acabou o limite de uso do Claude'
+                    + (f' (renova {volta.group(1).strip()})' if volta else '')
+                    + ('; troque de IA em Configurações ou tente depois')
+                )
             raise RuntimeError(msg[:200])
         m = re.search(r'\{.*\}', final.get('result') or '', re.S)
         if not m:
@@ -348,6 +357,13 @@ class PesquisaPrecos:
             msg = str(d.get('result') or 'a IA não conseguiu pesquisar')
             if 'authenticate' in msg.lower() or 'login' in msg.lower():
                 msg = 'login do Claude Code vencido: abra um terminal, rode "claude" e faça /login'
+            elif re.search(r'spend limit|usage limit|rate limit|weekly limit', msg, re.I):
+                volta = re.search(r'resets ([^(]+)', msg)
+                msg = (
+                    'acabou o limite de uso do Claude'
+                    + (f' (renova {volta.group(1).strip()})' if volta else '')
+                    + ('; troque de IA em Configurações ou tente depois')
+                )
             raise RuntimeError(msg[:200])
         m = re.search(r'\{.*\}', d.get('result') or '', re.S)
         if not m:

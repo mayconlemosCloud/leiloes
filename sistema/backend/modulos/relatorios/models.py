@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 from django_fsm import ConcurrentTransitionMixin, FSMField, transition
 
 from nucleo.modelos import ModeloBase
@@ -25,20 +26,38 @@ class Relatorio(ConcurrentTransitionMixin, ModeloBase):
     versao = models.PositiveIntegerField(default=0)
     # revisão pedida pela equipe ao refazer ("confira de novo o para-brisa"): a IA continua a mesma conversa
     pergunta = models.CharField(max_length=1000, blank=True)
+    # o que a tela mostra enquanto gera (protótipo v6): quando foi pedido, quando a IA pegou, qual IA
+    # está fazendo e as etapas já feitas ("✓ Olhando a foto 1 de 6", "✓ Pesquisando: ...")
+    pedido_em = models.DateTimeField(null=True, blank=True)
+    comecou_em = models.DateTimeField(null=True, blank=True)
+    ia = models.CharField(max_length=120, blank=True)
+    etapas = models.JSONField(default=list, blank=True)
+
+    MAX_ETAPAS = 40
 
     def __str__(self) -> str:
         return f'Relatório do lote {self.lote_id} ({self.estado})'
 
+    def _zerar_andamento(self) -> None:
+        self.passo, self.total, self.agora, self.etapas, self.ia = 0, 0, '', [], ''
+        self.pedido_em, self.comecou_em = timezone.now(), None
+
     @transition(field=estado, source=Estado.NA_FILA, target=Estado.GERANDO)
     def comecar(self) -> None:
-        self.passo, self.total, self.agora = 0, 0, 'Começando'
+        self.passo, self.total, self.agora, self.etapas = 0, 0, 'Começando', []
+        self.comecou_em = timezone.now()
 
     @transition(field=estado, source=Estado.GERANDO, target=Estado.GERANDO)
     def avancar(self, *, passo: int, total: int, agora: str) -> None:
+        # a etapa que estava "agora" vira feita (sem repetir a mesma frase seguida)
+        if self.agora and self.agora != agora and (not self.etapas or self.etapas[-1] != self.agora):
+            self.etapas = [*self.etapas, self.agora][-self.MAX_ETAPAS :]
         self.passo, self.total, self.agora = passo, total, agora
 
     @transition(field=estado, source=Estado.GERANDO, target=Estado.PRONTO)
     def concluir(self, *, conteudo: dict) -> None:
+        if self.agora and (not self.etapas or self.etapas[-1] != self.agora):
+            self.etapas = [*self.etapas, self.agora][-self.MAX_ETAPAS :]
         self.conteudo, self.passo, self.agora = conteudo, self.total, ''
 
     @transition(field=estado, source=[Estado.NA_FILA, Estado.GERANDO], target=Estado.FALHOU)
@@ -48,12 +67,13 @@ class Relatorio(ConcurrentTransitionMixin, ModeloBase):
     @transition(field=estado, source=Estado.PRONTO, target=Estado.NA_FILA)
     def refazer(self, *, pergunta: str = '') -> None:
         self.tentativa += 1
-        self.passo, self.total, self.agora, self.pergunta = 0, 0, '', pergunta.strip()[:1000]
+        self._zerar_andamento()
+        self.pergunta = pergunta.strip()[:1000]
 
     @transition(field=estado, source=Estado.FALHOU, target=Estado.NA_FILA)
     def tentar_de_novo(self) -> None:
         self.tentativa += 1
-        self.passo, self.total, self.agora = 0, 0, ''
+        self._zerar_andamento()
 
 
 class Acesso(ModeloBase):

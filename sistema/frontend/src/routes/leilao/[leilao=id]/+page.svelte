@@ -10,6 +10,7 @@
 	import { favoritar } from '#modulos/leiloes';
 	import {
 		carregarRelatorio,
+		descrever,
 		RelatoriosDosLotes,
 		StatusRelatorio,
 		type Cortes,
@@ -120,16 +121,26 @@
 	{/if}
 </header>
 
-{#each agenda.lotes.filter((l) => relatorios.pedindo === l.id || ['na_fila', 'gerando'].includes(relatorios.porLote[l.id]?.estado)) as ativo (ativo.id)}
-	<section class="atividade" role="status">
-		<strong>Análise completa · Lote {ativo.numero}</strong>
+{#each agenda.lotes.filter((l) => relatorios.pedindo === l.id || ['na_fila', 'gerando', 'falhou'].includes(relatorios.porLote[l.id]?.estado)) as ativo (ativo.id)}
+	<section
+		class="atividade"
+		class:travada={relatorios.porLote[ativo.id]?.travado ||
+			relatorios.porLote[ativo.id]?.estado === 'falhou'}
+		role="status"
+	>
+		<strong>
+			Análise completa · Lote {ativo.numero}{relatorios.porLote[ativo.id]
+				? ` · ${descrever(relatorios.porLote[ativo.id]).titulo}`
+				: ''}
+		</strong>
 		<span>
-			{relatorios.porLote[ativo.id]?.estado === 'gerando'
-				? relatorios.porLote[ativo.id].agora || 'Preparando a análise'
-				: relatorios.pedindo === ativo.id
-					? 'Enviando pedido…'
-					: 'Na fila · aguardando o trabalhador'}
+			{relatorios.pedindo === ativo.id
+				? 'Enviando pedido…'
+				: descrever(relatorios.porLote[ativo.id]).detalhe}
 		</span>
+		{#if relatorios.porLote[ativo.id]?.estado === 'falhou'}
+			<button class="ver-falha" onclick={() => (aberto = ativo.id)}>Abrir ficha do lote</button>
+		{/if}
 	</section>
 {/each}
 {#if agenda.importando}
@@ -179,7 +190,9 @@
 				equipe={conta.eu.equipe}
 				aberta={true}
 				placar={sel.id === loteAgora?.id ? agora : null}
-				relatorio={completos[sel.id] ?? null}
+				relatorio={relatorios.porLote[sel.id]?.estado === 'pronto'
+					? (completos[sel.id] ?? null)
+					: null}
 				aoFavoritar={() => estrela(sel.id)}
 				aoFechar={() => (aberto = null)}
 				aoMudarFotos={() => invalidateAll()}
@@ -201,6 +214,15 @@
 </div>
 
 <style>
+	.ver-falha {
+		background: transparent;
+		color: inherit;
+		text-decoration: underline;
+		border: 0;
+		padding: 0;
+		justify-self: start;
+		cursor: pointer;
+	}
 	.atividade {
 		margin: 8px 16px;
 		padding: 12px 16px;
@@ -211,6 +233,11 @@
 		background: var(--marca-s);
 		color: var(--marca-t);
 		font-size: 14px;
+	}
+	.atividade.travada {
+		border-inline-start-color: var(--rv-t, #c53030);
+		background: var(--rv-s);
+		color: var(--rv-t);
 	}
 	.topo {
 		display: flex;

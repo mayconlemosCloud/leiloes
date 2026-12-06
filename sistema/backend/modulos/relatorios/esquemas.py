@@ -17,6 +17,11 @@ class AndamentoRelatorio(Schema):
     total: int
     agora: str
     versao: int
+    travado: bool = False  # fila da IA desligada ou IA sem dar notícia: a tela avisa em vermelho
+    ia: str = ''  # quem está fazendo: "ChatGPT / Codex · gpt-6.2-sol"
+    etapas: list[str] = []  # o que a IA já fez, em ordem (a atual é "agora")
+    pedido_em: datetime | None = None
+    comecou_em: datetime | None = None  # quando a IA pegou o pedido
 
 
 class StatusRelatorio(AndamentoRelatorio):

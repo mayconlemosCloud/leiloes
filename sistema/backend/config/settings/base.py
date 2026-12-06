@@ -125,6 +125,8 @@ IA_PROVEDORES = {
         'precos': 'integracoes.ia_openai.PesquisaPrecosChave',
     },
 }
+# Quantas análises completas rodam ao mesmo tempo (trabalhadores da fila 'ia' que o sistema.ps1 liga).
+IA_TRABALHADORES = int(env('IA_TRABALHADORES', '3'))
 # Só para testes: fixa um analista/pesquisa e ignora a escolha da tela.
 IA_ANALISTA = env('IA_ANALISTA', '')
 PESQUISA_PRECOS = env('PESQUISA_PRECOS', '')

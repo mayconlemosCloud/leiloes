@@ -54,8 +54,16 @@ def test_pedido_gera_cobra_e_avisa_cada_passo(pedir, client, lote, nova_pessoa, 
 
     avisos = [dado for canal, dado in mensagens if canal == f'pessoal:#{ana.pk}']
     assert avisos[0]['estado'] == 'na_fila'
-    assert [a['passo'] for a in avisos if a['estado'] == 'gerando'] == list(range(16))  # começando + 15 fotos
+    # começando + ficha lida (chamando a IA) + 15 fotos
+    assert [a['passo'] for a in avisos if a['estado'] == 'gerando'] == [0, *range(16)]
     assert avisos[-1]['estado'] == 'pronto'
+    # a tela mostra quem fez e cada etapa feita, em ordem (protótipo v6)
+    assert avisos[-1]['ia'] == 'IA de teste'
+    etapas = avisos[-1]['etapas']
+    assert etapas[0] == 'Conferindo as fotos do lote e a ficha'
+    assert etapas[1].startswith('Ficha lida e ') and etapas[1].endswith('Chamando IA de teste')
+    assert etapas[2:] == [f'Olhando a foto {n} de 15' for n in range(1, 16)]
+    assert avisos[0]['pedido_em'] and avisos[-1]['comecou_em']
     versoes = [a['versao'] for a in avisos]
     assert versoes == sorted(versoes)  # a tela nunca recebe um estado mais velho depois de um mais novo
 
@@ -112,7 +120,12 @@ def test_quem_nao_pediu_nao_ve_o_interesse_dos_outros(pedir, client, lote, nova_
             'passo': 0,
             'total': 0,
             'agora': '',
+            'travado': False,
             'versao': 0,
+            'ia': '',
+            'etapas': [],
+            'pedido_em': None,
+            'comecou_em': None,
             'meu': False,
         }
     ]
@@ -188,3 +201,66 @@ def test_analise_recupera_foto_do_painel_pelo_id_original(
     settings.IA_ANALISTA = 'modulos.relatorios.tests.test_relatorios.AnalistaComParecer'
     pedir(nova_pessoa(relatorios=1), lote)
     assert str(foto) in AnalistaComParecer.recebidos[-1].fotos
+
+
+def test_na_fila_diz_a_verdade_sobre_a_espera(lote, settings):
+    """Pedido que ninguém pegou: com vaga livre e mais de 45 s, a fila da IA está desligada (o 'pendente' de 06/12)."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from modulos.relatorios import consultas
+
+    settings.IA_TRABALHADORES = 1
+    rel = Relatorio.objects.create(lote=lote, pedido_em=timezone.now())
+    assert 'Chamando a IA' in consultas.andamento(rel)['agora']
+
+    Relatorio.objects.filter(pk=rel.pk).update(pedido_em=timezone.now() - timedelta(minutes=3))
+    rel.refresh_from_db()
+    assert 'fila da IA parece desligada' in consultas.andamento(rel)['agora']
+    assert '3 min' in consultas.andamento(rel)['agora']
+    assert consultas.andamento(rel)['travado'] is True
+
+
+def test_ia_calada_avisa_que_pode_ter_parado(lote):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from modulos.relatorios import consultas
+
+    rel = Relatorio.objects.create(lote=lote, pedido_em=timezone.now())
+    rel.comecar()
+    rel.avancar(passo=3, total=14, agora='Pesquisando na internet: radiador sandero')
+    rel.save()
+    assert consultas.andamento(rel)['agora'] == 'Pesquisando na internet: radiador sandero'
+    assert consultas.andamento(rel)['etapas'] == ['Começando']
+
+    Relatorio.objects.filter(pk=rel.pk).update(atualizado_em=timezone.now() - timedelta(minutes=12))
+    rel.refresh_from_db()
+    agora = consultas.andamento(rel)['agora']
+    assert agora.startswith('Sem notícia da IA há 12 min') and 'radiador sandero' in agora
+
+
+def test_ia_que_parou_no_meio_pode_ser_pedida_de_novo(pedir, lote, nova_pessoa, settings):
+    """Sistema desligado no meio da análise: o relatório não fica 'gerando' para sempre; pedir de novo
+    devolve o crédito da rodada largada e começa outra."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    ana = nova_pessoa('ana', relatorios=1)
+    settings.IA_ANALISTA = 'modulos.relatorios.tests.test_relatorios.AnalistaQueQuebra'
+    pedir(ana, lote)  # falha: crédito volta
+    rel = Relatorio.objects.get(lote=lote)
+    rel.tentar_de_novo()
+    rel.save()
+    rel.comecar()
+    rel.save()  # "gerando" e o trabalhador morreu
+    Relatorio.objects.filter(pk=rel.pk).update(atualizado_em=timezone.now() - timedelta(minutes=20))
+
+    settings.IA_ANALISTA = 'integracoes.tests.analista_de_teste.AnalistaDeTeste'
+    assert pedir(ana, lote).status_code == 200
+    rel.refresh_from_db()
+    assert rel.estado == 'pronto'
+    assert creditos.saldo(ana.pk) == 0

@@ -1411,6 +1411,18 @@
             "title": "Agora",
             "type": "string"
           },
+          "comecou_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comecou Em"
+          },
           "estado": {
             "enum": [
               "sem_relatorio",
@@ -1420,6 +1432,19 @@
               "falhou"
             ],
             "title": "Estado",
+            "type": "string"
+          },
+          "etapas": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Etapas",
+            "type": "array"
+          },
+          "ia": {
+            "default": "",
+            "title": "Ia",
             "type": "string"
           },
           "lote_id": {
@@ -1434,9 +1459,26 @@
             "title": "Passo",
             "type": "integer"
           },
+          "pedido_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pedido Em"
+          },
           "total": {
             "title": "Total",
             "type": "integer"
+          },
+          "travado": {
+            "default": false,
+            "title": "Travado",
+            "type": "boolean"
           },
           "versao": {
             "title": "Versao",

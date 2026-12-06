@@ -32,7 +32,11 @@ export class RelatoriosDosLotes {
 	}
 
 	receber(s: StatusRelatorio) {
-		if (maisNovo(this.porLote[s.lote_id], s)) this.porLote[s.lote_id] = s;
+		const atual = this.porLote[s.lote_id];
+		// mesma versão com outro texto: é o servidor avisando que a espera travou (fila parada, IA calada)
+		const mesmaComAviso =
+			atual?.versao === s.versao && (atual.agora !== s.agora || atual.travado !== s.travado);
+		if (maisNovo(atual, s) || mesmaComAviso) this.porLote[s.lote_id] = s;
 	}
 
 	/**

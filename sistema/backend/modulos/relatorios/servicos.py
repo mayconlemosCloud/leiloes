@@ -4,6 +4,7 @@ from functools import partial
 from typing import Any
 
 from django.db import transaction
+from django.utils import timezone
 
 from modulos.configuracoes import api as configuracoes
 from modulos.creditos import api as creditos
@@ -31,14 +32,25 @@ def _salvar_e_avisar(rel: Relatorio) -> None:
         publicar_apos_commit(canal_pessoal(pessoa_id), dado)
 
 
+def _largar_se_parou(rel: Relatorio) -> None:
+    """Gerando sem notícia da IA há muito tempo (ex.: o sistema foi desligado no meio): marca como falha e
+    devolve o crédito reservado, para o pedido poder começar de novo em vez de ficar "gerando" para sempre."""
+    if rel.estado == Estado.GERANDO and timezone.now() - rel.atualizado_em > consultas.IA_CALADA:
+        rel.falhar(motivo='A IA parou no meio, sem dar notícia. Começando de novo.')
+        _devolver(rel)
+
+
 @transaction.atomic
 def relatorio_pedir(*, pessoa: Any, lote_id: int) -> dict[str, Any]:
     """Pedir duas vezes não cobra duas vezes. Se o relatório do lote já existe, entrega na hora."""
     if leiloes.lote_resumo(lote_id) is None:
         raise ErroDeNegocio('lote_inexistente', 'Lote não encontrado.', 404)
 
-    rel, novo = Relatorio.objects.select_for_update().get_or_create(lote_id=lote_id)
+    rel, novo = Relatorio.objects.select_for_update().get_or_create(
+        lote_id=lote_id, defaults={'pedido_em': timezone.now()}
+    )
     enfileirar = novo
+    _largar_se_parou(rel)
     if rel.estado == Estado.FALHOU:
         rel.tentar_de_novo()
         enfileirar = True
@@ -74,6 +86,8 @@ def relatorio_refazer(*, pessoa: Any, lote_id: int, pergunta: str = '') -> dict[
     if not getattr(pessoa, 'is_staff', False):
         raise ErroDeNegocio('so_equipe', 'Só a equipe pode refazer a análise.', 403)
     rel = Relatorio.objects.select_for_update().filter(lote_id=lote_id).first()
+    if rel is not None:
+        _largar_se_parou(rel)
     if rel is None or rel.estado not in (Estado.PRONTO, Estado.FALHOU):
         return relatorio_pedir(pessoa=pessoa, lote_id=lote_id)
     if rel.estado == Estado.PRONTO:
@@ -128,11 +142,20 @@ def relatorio_gerar(relatorio_id: int) -> None:
         rel.comecar()
         rel.agora = 'Conferindo as fotos do lote e a ficha'
         _salvar_e_avisar(rel)
+    minha = rel.tentativa  # se a pessoa pedir de novo no meio (IA calada), esta rodada para de gravar
 
     try:
         lote = leiloes.lote_para_ia(rel.lote_id)
         fotos = leiloes.fotos_para_analise(rel.lote_id, lote.fotos)
         analista: AnalistaIA = configuracoes.analista()
+        nome_ia = configuracoes.nome_da_ia(analista)
+        with transaction.atomic():
+            rel = Relatorio.objects.select_for_update().get(pk=relatorio_id)
+            rel.ia = nome_ia
+            rel.avancar(
+                passo=0, total=0, agora=f'Ficha lida e {len(fotos)} fotos separadas. Chamando {nome_ia}'
+            )
+            _salvar_e_avisar(rel)
         dados = LoteParaAnalise(
             id=lote.id,
             titulo=lote.titulo,
@@ -152,6 +175,8 @@ def relatorio_gerar(relatorio_id: int) -> None:
         for item in analista.analisar(dados):
             with transaction.atomic():
                 rel = Relatorio.objects.select_for_update().get(pk=relatorio_id)
+                if rel.tentativa != minha or rel.estado != Estado.GERANDO:
+                    return  # esta rodada foi largada (parou de dar notícia e pediram de novo)
                 if isinstance(item, Andamento):
                     rel.avancar(passo=item.passo, total=item.total, agora=item.agora)
                 else:
@@ -184,7 +209,7 @@ def relatorio_gerar(relatorio_id: int) -> None:
         logger.exception('Relatório %s falhou', relatorio_id)
         with transaction.atomic():
             rel = Relatorio.objects.select_for_update().get(pk=relatorio_id)
-            if rel.estado in (Estado.NA_FILA, Estado.GERANDO):
+            if rel.tentativa == minha and rel.estado in (Estado.NA_FILA, Estado.GERANDO):
                 rel.falhar(motivo=f'Não deu para terminar: {erro}'[:200])
                 _devolver(rel)
                 _salvar_e_avisar(rel)

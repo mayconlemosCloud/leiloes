@@ -6,5 +6,5 @@ export {
 	RelatoriosDosLotes,
 	type RelatorioCompleto
 } from './relatorios.svelte.ts';
-export { descrever, type StatusRelatorio as Status } from './estados.ts';
+export { descrever, ha, type StatusRelatorio as Status } from './estados.ts';
 export { situacao, SITUACOES, type Cortes, type Situacao } from './situacao.ts';

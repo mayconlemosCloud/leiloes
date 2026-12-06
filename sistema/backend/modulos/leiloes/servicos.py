@@ -181,8 +181,13 @@ def fotos_para_analise(lote_id: int, existentes: tuple[str, ...]) -> tuple[str, 
     lote = Lote.objects.select_related('leilao').get(pk=lote_id)
     leilao = lote.leilao
     locais = _banco().fotos_do_lote(leilao.painel_id, lote.numero) if leilao.painel_id else []
-    if existentes or locais:
-        return tuple(dict.fromkeys([*existentes, *locais]))
+    if locais:
+        # o painel atual já baixou as MESMAS fotos do site: somar com os links mandava cada foto duas
+        # vezes para a IA (30 em vez de 15). Ficam as cópias do painel + as que a equipe subiu aqui.
+        enviadas_aqui = [f for f in existentes if not f.startswith('http')]
+        return tuple(dict.fromkeys([*locais, *enviadas_aqui]))
+    if existentes:
+        return tuple(dict.fromkeys(existentes))
     link = leilao.link_site or lote.link
     if not link:
         return ()

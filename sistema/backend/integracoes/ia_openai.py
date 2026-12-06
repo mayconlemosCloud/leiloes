@@ -204,6 +204,7 @@ def _rodar_codex(exe: str, modelo: str, entrada: str, imagens: list[str]) -> Ite
     proc.stdin.close()
     ultima, erro = None, ''
     try:
+        yield 'passo', 'Pedido enviado ao Codex. Aguardando a primeira atividade.'
         for linha in proc.stdout:
             try:
                 ev = json.loads(linha)
@@ -233,7 +234,13 @@ def _rodar_codex(exe: str, modelo: str, entrada: str, imagens: list[str]) -> Ite
         if re.search(r'login|auth|401|unauthori', msg, re.I):
             msg = 'login do Codex vencido: abra o app Codex e entre de novo com a conta do ChatGPT'
         elif re.search(r'usage limit|rate limit|429', msg, re.I):
-            msg = 'acabou o limite do ChatGPT Plus por agora; tente mais tarde ou troque de IA nas Configurações'
+            volta = re.search(r'try again at ([0-9:]+\s*[AP]M)', msg, re.I)
+            hora = ''
+            if volta:
+                h, _, resto = volta.group(1).partition(':')
+                mm, ampm = resto[:2], resto[2:].strip().upper()
+                hora = f' (libera às {(int(h) % 12) + (12 if ampm == "PM" else 0):02d}:{mm})'
+            msg = f'acabou o limite do ChatGPT Plus por agora{hora}; tente depois ou troque de IA nas Configurações'
         raise RuntimeError(f'o Codex parou: {msg[:180]}')
     yield 'fim', ultima
 
@@ -355,6 +362,7 @@ def _rodar_api(chave: str, modelo: str, texto: str, fotos: list[str]) -> Iterato
     final = None
     escrevendo = False
     with _api('/responses', chave, corpo, timeout=900) as r:
+        yield 'passo', 'Pedido recebido pela API da OpenAI. Aguardando a primeira atividade.'
         for bruta in r:
             linha = bruta.decode('utf-8', 'replace').strip()
             if not linha.startswith('data:'):

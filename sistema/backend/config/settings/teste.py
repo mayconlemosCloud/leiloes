@@ -2,7 +2,9 @@
 
 from .base import *  # noqa: F403
 
-TASKS = {'default': {'BACKEND': 'django.tasks.backends.immediate.ImmediateBackend', 'QUEUES': ['default', 'ia']}}
+TASKS = {
+    'default': {'BACKEND': 'django.tasks.backends.immediate.ImmediateBackend', 'QUEUES': ['default', 'ia']}
+}
 TEMPO_REAL = 'nucleo.tempo_real.Memoria'
 IA_ANALISTA = 'integracoes.tests.analista_de_teste.AnalistaDeTeste'
 IA_TESTE_PAUSA = 0.0

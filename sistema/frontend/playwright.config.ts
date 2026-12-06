@@ -5,7 +5,11 @@ import { defineConfig, devices } from '@playwright/test';
 // para não mexer no que está rodando no PC: API 8010, tela 4180.
 const API = 'http://127.0.0.1:8010';
 const TELA = 'http://127.0.0.1:4180';
-const BANCO = { DATABASE_URL: 'sqlite:///e2e.sqlite3', IA_ANALISTA: 'integracoes.tests.analista_de_teste.AnalistaDeTeste', IA_TESTE_PAUSA: '0.15' };
+const BANCO = {
+	DATABASE_URL: 'sqlite:///e2e.sqlite3',
+	IA_ANALISTA: 'integracoes.tests.analista_de_teste.AnalistaDeTeste',
+	IA_TESTE_PAUSA: '0.15'
+};
 const naCI = !!process.env.CI;
 
 export default defineConfig({

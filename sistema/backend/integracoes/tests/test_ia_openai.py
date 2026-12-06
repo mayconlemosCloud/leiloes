@@ -47,3 +47,32 @@ def test_passos_de_pesquisa_em_portugues():
         ia_openai._em_portugues('Legacy fast model for simpler tasks.')
         == 'antigo · rápido e econômico, para coisas simples'
     )
+
+
+def test_limite_do_chatgpt_diz_quando_libera(monkeypatch):
+    """06/12: o Codex respondeu 'usage limit ... try again at 2:02 PM'; a tela precisa dizer o horário em português."""
+    import io
+
+    import pytest
+
+    from integracoes import ia_openai
+
+    saida = (
+        '{"type":"turn.started"}\n'
+        '{"type":"error","message":"You\'ve hit your usage limit. Upgrade to Pro or try again at 2:02 PM."}\n'
+    )
+
+    class Proc:
+        stdin = io.StringIO()
+        stdout = io.StringIO(saida)
+        stderr = io.StringIO('')
+
+        def wait(self, timeout=None):
+            return 1
+
+        def poll(self):
+            return 1
+
+    monkeypatch.setattr(ia_openai.subprocess, 'Popen', lambda *a, **k: Proc())
+    with pytest.raises(RuntimeError, match='libera às 14:02'):
+        list(ia_openai._rodar_codex('codex', 'gpt-x', 'oi', []))

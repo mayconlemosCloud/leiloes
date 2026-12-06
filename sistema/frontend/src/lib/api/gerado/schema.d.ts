@@ -1023,19 +1023,38 @@ export interface components {
         StatusRelatorio: {
             /** Agora */
             agora: string;
+            /** Comecou Em */
+            comecou_em?: string | null;
             /**
              * Estado
              * @enum {string}
              */
             estado: "sem_relatorio" | "na_fila" | "gerando" | "pronto" | "falhou";
+            /**
+             * Etapas
+             * @default []
+             */
+            etapas: string[];
+            /**
+             * Ia
+             * @default
+             */
+            ia: string;
             /** Lote Id */
             lote_id: number;
             /** Meu */
             meu: boolean;
             /** Passo */
             passo: number;
+            /** Pedido Em */
+            pedido_em?: string | null;
             /** Total */
             total: number;
+            /**
+             * Travado
+             * @default false
+             */
+            travado: boolean;
             /** Versao */
             versao: number;
         };

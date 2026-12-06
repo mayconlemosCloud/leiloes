@@ -3,7 +3,7 @@
 	import { resolve } from '$app/paths';
 	import Botao from '#lib/ui/Botao.svelte';
 	import Etiqueta from '#lib/ui/Etiqueta.svelte';
-	import { descrever, podePedir, type StatusRelatorio } from './estados.ts';
+	import { descrever, ha, podePedir, type StatusRelatorio } from './estados.ts';
 
 	let {
 		loteId,
@@ -29,6 +29,28 @@
 		pergunta = $state('');
 
 	const d = $derived(status ? descrever(status) : null);
+
+	// protótipo v6: as etapas feitas (✓), a de agora girando, a barra, o tempo e quem está fazendo
+	const VISIVEIS = 5;
+	const andando = $derived(status?.estado === 'na_fila' || status?.estado === 'gerando');
+	const etapas = $derived(status?.etapas ?? []);
+	const antigas = $derived(etapas.slice(0, Math.max(0, etapas.length - VISIVEIS)));
+	const recentes = $derived(etapas.slice(-VISIVEIS));
+
+	// relógio da tela: o "há 2 min" anda sozinho enquanto a análise roda
+	let relogio = $state(Date.now());
+	$effect(() => {
+		if (!andando) return;
+		const t = setInterval(() => (relogio = Date.now()), 1000);
+		return () => clearInterval(t);
+	});
+	const tempo = $derived(
+		status?.estado === 'gerando' && status.comecou_em
+			? `começou ${ha(status.comecou_em, relogio)} · costuma levar 2 a 6 min`
+			: status?.estado === 'na_fila' && status.pedido_em
+				? `pedido ${ha(status.pedido_em, relogio)}`
+				: ''
+	);
 </script>
 
 <div class="status" data-estado={status?.estado ?? 'sem_relatorio'}>
@@ -39,6 +61,30 @@
 				<a href={resolve('/relatorio/[lote=id]', { lote: loteId })}>Ver análise</a>
 			{/if}
 		</div>
+		{#if andando || (status?.estado === 'falhou' && etapas.length)}
+			<ol class="etapas" aria-label="Etapas da análise">
+				{#if antigas.length}
+					<li>
+						<details>
+							<summary>+ {antigas.length} etapa{antigas.length > 1 ? 's' : ''} antes</summary>
+							<ol class="etapas">
+								{#each antigas as e, i (i)}<li class="feita">✓ {e}</li>{/each}
+							</ol>
+						</details>
+					</li>
+				{/if}
+				{#each recentes as e, i (i)}<li class="feita">✓ {e}</li>{/each}
+				{#if andando}
+					<li class="atual" class:travado={status?.travado} aria-live="polite">
+						{#if status?.travado}<span aria-hidden="true">⚠</span>{:else}<i
+								class="giro"
+								aria-hidden="true"
+							></i>{/if}
+						{d.detalhe}
+					</li>
+				{/if}
+			</ol>
+		{/if}
 		{#if d.progresso !== null}
 			<div
 				class="barra"
@@ -51,7 +97,19 @@
 				<span style:width="{d.progresso * 100}%"></span>
 			</div>
 		{/if}
-		{#if d.detalhe}<p class="detalhe" aria-live="polite">{d.detalhe}</p>{/if}
+		{#if !andando && d.detalhe}<p class="detalhe" class:ruim={d.tom === 'ruim'} aria-live="polite">
+				{d.detalhe}
+			</p>{/if}
+		{#if status?.ia || tempo}
+			<p class="mu">
+				{status?.ia
+					? (status.estado === 'pronto' ? 'Feita por ' : 'Fazendo: ') + status.ia
+					: ''}{status?.ia && tempo ? ' · ' : ''}{tempo}
+			</p>
+		{/if}
+		{#if andando && !status?.travado}
+			<p class="mu">Pode fechar a ficha: o andamento continua aparecendo na lista de lotes.</p>
+		{/if}
 	{/if}
 
 	{#if status?.estado === 'pronto' && equipe && aoRefazer}
@@ -89,7 +147,7 @@
 	{#if podePedir(status)}
 		{#if logado}
 			<Botao variante="tonal" pequeno ocupado={pedindo} onclick={aoPedir}>
-				{status?.estado === 'falhou'
+				{status?.estado === 'falhou' || status?.travado
 					? 'Tentar de novo'
 					: equipe
 						? 'Análise completa com IA'
@@ -156,6 +214,61 @@
 	.detalhe {
 		font-size: 12.5px;
 		color: var(--tx2);
+	}
+	.detalhe.ruim {
+		color: var(--rv-t, #c53030);
+	}
+	.mu {
+		font-size: 12px;
+		color: var(--tx2);
+	}
+	.etapas {
+		list-style: none;
+		margin: 2px 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		font-size: 13px;
+		width: 100%;
+	}
+	.etapas .feita {
+		color: var(--tx2);
+	}
+	.etapas .atual {
+		display: flex;
+		align-items: flex-start;
+		gap: 8px;
+		font-weight: 700;
+		color: var(--tx);
+	}
+	.etapas .atual.travado {
+		color: var(--rv-t, #c53030);
+	}
+	summary {
+		cursor: pointer;
+		color: var(--tx2);
+		font-size: 12.5px;
+	}
+	.giro {
+		flex: none;
+		width: 12px;
+		height: 12px;
+		margin-top: 3px;
+		border-radius: 50%;
+		border: 2px solid var(--sup3);
+		border-top-color: var(--marca);
+		animation: giro 0.9s linear infinite;
+	}
+	@keyframes giro {
+		to {
+			transform: rotate(360deg);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.giro {
+			animation: none;
+		}
 	}
 	a {
 		font-size: 13.5px;

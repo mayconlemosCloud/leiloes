@@ -226,10 +226,11 @@
 					{naFila
 						? 'Analisando…'
 						: lote.analise_estado === 'pronta'
-							? 'Refazer análise · grátis'
-							: 'Pedir análise · grátis'}
+							? 'Recalcular estimativa FIPE'
+							: 'Calcular estimativa FIPE'}
 				</button>
-				<small class="s">FIPE oficial + regras, sem IA. A completa com IA olha as fotos:</small>
+				<small class="s">Estimativa gratuita pela tabela FIPE e pelas regras do leilão.</small>
+				<h3>Relatório do lote</h3>
 				{@render status()}
 			</div>
 		{:else if aba === 'fotos'}
@@ -322,6 +323,13 @@
 				O edital diz a taxa de cada lote, o prazo para pagar e as regras de retirada. Leia antes de
 				dar lance.
 			</p>
+			{#if site}
+				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+				<a class="lk" href={site} target="_blank" rel="noopener noreferrer">
+					Ver no site do leiloeiro ↗
+				</a>
+			{/if}
+
 			{#if edital}
 				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- edital no site do leiloeiro -->
 				<a class="lk" href={edital} target="_blank" rel="noopener noreferrer">Abrir o edital ↗</a>
@@ -330,15 +338,6 @@
 			{/if}
 		{/if}
 	</div>
-
-	{#if site}
-		<div class="barra">
-			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- site do leiloeiro -->
-			<a class="bt-site" href={site} target="_blank" rel="noopener noreferrer">
-				Ver no site do leiloeiro ↗
-			</a>
-		</div>
-	{/if}
 </aside>
 
 <style>
@@ -621,23 +620,6 @@
 	.bt-analise:disabled {
 		opacity: 0.6;
 		cursor: default;
-	}
-	.barra {
-		position: sticky;
-		bottom: 0;
-		background: var(--sup);
-		border-top: 1px solid var(--ln);
-		padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
-	}
-	.bt-site {
-		display: block;
-		text-align: center;
-		background: var(--marca);
-		color: #fff;
-		font-weight: 700;
-		border-radius: var(--raio-pilula);
-		padding: 14px;
-		text-decoration: none;
 	}
 	.erro {
 		background: var(--rv-s);
