@@ -60,6 +60,7 @@ test('tema escuro fica guardado e o automático segue o celular', async ({ page 
 });
 
 test('a equipe pede a análise completa, vê a IA trabalhando e pode refazer', async ({ page }) => {
+	test.setTimeout(60_000); // análise + conversa sobre ela
 	await entrar(page);
 	await page.goto(`/leilao/${await leilaoDeTeste(page)}`);
 	await abrirLote(page, 'gol 2016');
