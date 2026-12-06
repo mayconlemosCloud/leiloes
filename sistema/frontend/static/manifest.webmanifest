@@ -1,0 +1,11 @@
+{
+	"name": "Leilões",
+	"short_name": "Leilões",
+	"description": "Placar ao vivo e análise de lotes de leilão de carros e motos.",
+	"lang": "pt-BR",
+	"start_url": "/",
+	"display": "standalone",
+	"background_color": "#18161F",
+	"theme_color": "#18161F",
+	"icons": [{ "src": "/icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

@@ -1,0 +1,21 @@
+{
+  "client": {
+    "allowed_origins": []
+  },
+  "channel": {
+    "namespaces": [
+      {
+        "name": "ao_vivo",
+        "allow_subscribe_for_client": true,
+        "allow_subscribe_for_anonymous": true
+      },
+      {
+        "name": "pessoal",
+        "allow_user_limited_channels": true
+      }
+    ]
+  },
+  "health": {
+    "enabled": true
+  }
+}

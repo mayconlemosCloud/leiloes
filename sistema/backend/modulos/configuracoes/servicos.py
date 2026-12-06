@@ -1,0 +1,97 @@
+"""Escolha da IA (provedor, modelo, chave). Quem sabe falar com cada IA são os adaptadores em
+settings.IA_PROVEDORES; aqui só se guarda a escolha e se monta o adaptador escolhido."""
+
+from django.conf import settings
+from django.utils.module_loading import import_string
+
+from nucleo.erros import ErroDeNegocio
+
+from .models import ConfigIA
+
+
+def _config() -> ConfigIA:
+    c, _ = ConfigIA.objects.get_or_create(pk=1)
+    if c.provedor not in settings.IA_PROVEDORES:
+        c.provedor = next(iter(settings.IA_PROVEDORES))
+    return c
+
+
+def _classe(provedor: str, papel: str):
+    return import_string(settings.IA_PROVEDORES[provedor][papel])
+
+
+def _so_equipe(pessoa) -> None:
+    if not getattr(pessoa, 'is_staff', False):
+        raise ErroDeNegocio('so_equipe', 'Só a equipe mexe nas configurações.', 403)
+
+
+def mascarar(chave: str) -> str:
+    return f'…{chave[-4:]}' if chave else ''
+
+
+def ia_ver(pessoa) -> dict:
+    _so_equipe(pessoa)
+    c = _config()
+    provedores = []
+    for chave, p in settings.IA_PROVEDORES.items():
+        cls = _classe(chave, 'analista')
+        provedores.append(
+            {
+                'id': chave,
+                'nome': p['nome'],
+                'explicacao': p['explicacao'],
+                'precisa_chave': bool(p.get('precisa_chave')),
+                'situacao': cls.situacao(c.chave_openai if p.get('precisa_chave') else ''),
+            }
+        )
+    return {
+        'provedor': c.provedor,
+        'modelo': c.modelo,
+        'chave': mascarar(c.chave_openai),
+        'provedores': provedores,
+    }
+
+
+def ia_modelos(pessoa, provedor: str, chave: str = '') -> list[dict]:
+    """os modelos que a IA escolhida oferece AGORA (o Codex lê da conta; a API lê com a chave)."""
+    _so_equipe(pessoa)
+    if provedor not in settings.IA_PROVEDORES:
+        raise ErroDeNegocio('provedor_inexistente', 'IA desconhecida.', 404)
+    chave = chave or _config().chave_openai
+    try:
+        return _classe(provedor, 'analista').modelos(chave)
+    except RuntimeError as erro:
+        raise ErroDeNegocio('sem_modelos', str(erro), 400) from None
+
+
+def ia_salvar(pessoa, *, provedor: str, modelo: str, chave: str | None) -> dict:
+    _so_equipe(pessoa)
+    if provedor not in settings.IA_PROVEDORES:
+        raise ErroDeNegocio('provedor_inexistente', 'IA desconhecida.', 404)
+    c = _config()
+    if chave is not None:  # None = manter a chave guardada; '' = apagar
+        c.chave_openai = chave.strip()
+    if settings.IA_PROVEDORES[provedor].get('precisa_chave') and not c.chave_openai:
+        raise ErroDeNegocio('sem_chave', 'Cole a chave da OpenAI para usar esta opção.', 400)
+    c.provedor, c.modelo = provedor, modelo.strip()
+    c.save()
+    return ia_ver(pessoa)
+
+
+def _montar(papel: str):
+    c = _config()
+    p = settings.IA_PROVEDORES[c.provedor]
+    return _classe(c.provedor, papel)(modelo=c.modelo, chave=c.chave_openai if p.get('precisa_chave') else '')
+
+
+def analista():
+    """o analista da análise completa. Nos testes, settings.IA_ANALISTA fixa um (o analista de teste)."""
+    if settings.IA_ANALISTA:
+        return import_string(settings.IA_ANALISTA)()
+    return _montar('analista')
+
+
+def pesquisa_precos():
+    if settings.PESQUISA_PRECOS:
+        return import_string(settings.PESQUISA_PRECOS)()
+    return _montar('precos')

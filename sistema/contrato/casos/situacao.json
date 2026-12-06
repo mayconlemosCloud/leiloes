@@ -1,0 +1,13 @@
+{
+	"sobre": "Casos da margem lidos pelos testes do servidor (pytest) e da tela (vitest). Se a regra mudar num lado só, um dos dois quebra.",
+	"cortes": { "rapido": 14428.57, "sem_pressa": 16809.52 },
+	"casos": [
+		{ "lance": 12800, "situacao": "sobra_rapido" },
+		{ "lance": 14428.57, "situacao": "sobra_rapido" },
+		{ "lance": 14428.58, "situacao": "so_sem_pressa" },
+		{ "lance": 15000, "situacao": "so_sem_pressa" },
+		{ "lance": 16809.52, "situacao": "so_sem_pressa" },
+		{ "lance": 16809.53, "situacao": "nao_sobra" },
+		{ "lance": 17000, "situacao": "nao_sobra" }
+	]
+}

@@ -1,0 +1,20 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reproduzir leilão</title>
+<style>body{font:1rem/1.5 system-ui;max-width:52rem;margin:2rem auto;padding:0 1rem;color:#262333}button,select,input{font:inherit;padding:.5rem;max-width:100%}article{background:#282139;color:white;border-radius:1rem;padding:1.5rem;margin:1rem 0}strong{font-size:2rem}input{width:95%}</style>
+<a href="/">← Leilões</a><h1>Reproduzir leilão encerrado</h1>
+{% if erro %}<p>Link do YouTube inválido. Volte à tela de leilões e cole o link do vídeo.</p>{% else %}<form>{% if video %}<input type="hidden" name="video" value="{{ video }}">{% endif %}<label>Base do leilão <select name="id" required>{% if not escolhido %}<option value="">Escolha o leilão do vídeo</option>{% endif %}{% for id,nome in leiloes %}<option value="{{ id }}" {% if id == escolhido %}selected{% endif %}>{{ nome }}</option>{% endfor %}</select></label> <button>Abrir</button></form>
+{% if video and escolhido %}<iframe title="Vídeo do leilão" style="width:100%;aspect-ratio:16/9;border:0" src="https://www.youtube-nocookie.com/embed/{{ video }}" allowfullscreen></iframe><p>O vídeo e a reprodução dos lances têm controles independentes.</p>{% endif %}
+{% if lances %}<article><small>REPLAY · LANCES GRAVADOS</small><h2 id="lote"></h2><strong id="valor"></strong><p id="pos"></p></article>
+<button id="play">Iniciar replay</button> <label>Intervalo <select id="tempo"><option value="2000">2 segundos por lance</option><option value="500">Meio segundo por lance</option><option value="5000">5 segundos por lance</option></select></label>
+<p><label>Pular para outro lance <input id="cursor" type="range" min="0" value="0"></label></p>
+{{ lances|json_script:"gravacao" }}
+<script>
+const dados=JSON.parse(document.querySelector('#gravacao').textContent);
+const el=id=>document.getElementById(id), cursor=el('cursor'), play=el('play');
+cursor.max=dados.length-1;
+let timer=null;
+function mostrar(){const i=Number(cursor.value), [lote,titulo,valor]=dados[i];el('lote').textContent='Lote '+lote+(titulo?' · '+titulo:'');el('valor').textContent=valor.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});el('pos').textContent='Lance '+(i+1)+' de '+dados.length;}
+function parar(){clearInterval(timer);timer=null;play.textContent=Number(cursor.value)===dados.length-1?'Recomeçar':'Continuar';}
+function tocar(){timer=setInterval(()=>{cursor.value=Number(cursor.value)+1;mostrar();if(Number(cursor.value)===dados.length-1)parar();},Number(el('tempo').value));play.textContent='Pausar';}
+play.onclick=()=>{if(timer){parar();return;}if(Number(cursor.value)===dados.length-1)cursor.value=0;mostrar();tocar();};
+cursor.oninput=mostrar;el('tempo').onchange=()=>{if(timer){parar();tocar();}};mostrar();
+</script>{% elif escolhido or not leiloes %}<p>Nenhum lance gravado disponível.</p>{% endif %}{% endif %}</html>

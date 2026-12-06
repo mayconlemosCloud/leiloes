@@ -1,0 +1,64 @@
+/* O mínimo global: zera margens, fonte, números alinhados e foco visível.
+   Todo o resto mora no componente (estilo com escopo do Svelte). */
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+	margin: 0;
+	padding: 0;
+}
+
+html {
+	-webkit-text-size-adjust: 100%;
+	background: var(--fundo);
+}
+
+body {
+	min-height: 100dvh;
+	font: 15px/1.4 var(--fonte);
+	background: var(--fundo);
+	color: var(--tx);
+	-webkit-font-smoothing: antialiased;
+	-webkit-tap-highlight-color: transparent;
+}
+
+button,
+input {
+	font: inherit;
+	color: inherit;
+}
+
+a {
+	color: var(--marca-t);
+	text-decoration: none;
+	font-weight: 700;
+}
+
+:focus-visible {
+	outline: 2px solid var(--marca);
+	outline-offset: 2px;
+}
+
+.numero {
+	font-variant-numeric: tabular-nums;
+}
+
+/* texto só para leitor de tela */
+.so-leitor {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		transition-duration: 0.01ms !important;
+	}
+}

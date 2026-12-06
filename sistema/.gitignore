@@ -1,0 +1,16 @@
+# Bancos do PC e dos testes de ponta a ponta
+backend/*.sqlite3
+# Saída do collectstatic (a imagem Docker gera a dela)
+backend/static/
+# Caches das ferramentas
+.hypothesis/
+.ruff_cache/
+.import_linter_cache/
+.venv/
+# Segredos do servidor (o modelo é o .env.exemplo)
+.env
+.leitores/
+backend/midia/
+fipe_cache.json
+# Registros do sistema.ps1
+logs/

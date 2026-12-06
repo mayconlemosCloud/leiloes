@@ -1,0 +1,41 @@
+# Porta de entrada única do servidor: HTTPS automático (Let's Encrypt), a tela e os repasses.
+# O reverse_proxy do Caddy mantém o Host original: o Django confere ALLOWED_HOSTS e a origem do CSRF
+# contra o domínio de verdade. (No PC o Vite faz o mesmo papel: ver frontend/vite.config.ts.)
+{$DOMINIO} {
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	handle /api/* {
+		reverse_proxy api:8000
+	}
+	handle /admin* {
+		reverse_proxy api:8000
+	}
+	handle /static/* {
+		reverse_proxy api:8000
+	}
+
+	# WebSocket do tempo real (o Caddy faz o upgrade sozinho). A API de publicação do Centrifugo
+	# não passa por aqui: só o Django fala com ela, por dentro da rede do Docker.
+	handle /connection/* {
+		reverse_proxy tempo-real:8000
+	}
+
+	# A tela: arquivos prontos do SvelteKit. Rota que não é arquivo cai no 200.html (o app resolve).
+	handle {
+		root * /srv/tela
+		# Arquivo com hash no nome nunca muda: o celular guarda por 1 ano. O resto sempre confere.
+		@imutavel path /_app/immutable/*
+		header @imutavel Cache-Control "public, max-age=31536000, immutable"
+		header ?Cache-Control "no-cache"
+		try_files {path} /200.html
+		file_server {
+			precompressed br gzip
+		}
+	}
+}

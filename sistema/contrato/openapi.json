@@ -1,0 +1,2586 @@
+{
+  "components": {
+    "schemas": {
+      "AchadoSaida": {
+        "properties": {
+          "detalhe": {
+            "title": "Detalhe",
+            "type": "string"
+          },
+          "tipo": {
+            "enum": [
+              "ruim",
+              "aviso",
+              "bom"
+            ],
+            "title": "Tipo",
+            "type": "string"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tipo",
+          "titulo",
+          "detalhe"
+        ],
+        "title": "AchadoSaida",
+        "type": "object"
+      },
+      "Agenda": {
+        "properties": {
+          "codigo": {
+            "title": "Codigo",
+            "type": "string"
+          },
+          "comissao_pct": {
+            "title": "Comissao Pct",
+            "type": "number"
+          },
+          "importacao": {
+            "title": "Importacao",
+            "type": "string"
+          },
+          "importando": {
+            "title": "Importando",
+            "type": "boolean"
+          },
+          "inicio": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inicio"
+          },
+          "leilao_id": {
+            "title": "Leilao Id",
+            "type": "integer"
+          },
+          "leiloeiro": {
+            "title": "Leiloeiro",
+            "type": "string"
+          },
+          "link_edital": {
+            "title": "Link Edital",
+            "type": "string"
+          },
+          "link_live": {
+            "title": "Link Live",
+            "type": "string"
+          },
+          "link_site": {
+            "title": "Link Site",
+            "type": "string"
+          },
+          "lotes": {
+            "items": {
+              "$ref": "#/components/schemas/LoteNaAgenda"
+            },
+            "title": "Lotes",
+            "type": "array"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "taxa_padrao": {
+            "title": "Taxa Padrao",
+            "type": "number"
+          }
+        },
+        "required": [
+          "leilao_id",
+          "leiloeiro",
+          "codigo",
+          "nome",
+          "inicio",
+          "link_live",
+          "link_site",
+          "link_edital",
+          "importacao",
+          "importando",
+          "comissao_pct",
+          "taxa_padrao",
+          "lotes"
+        ],
+        "title": "Agenda",
+        "type": "object"
+      },
+      "BuscaSituacao": {
+        "properties": {
+          "estado": {
+            "title": "Estado",
+            "type": "string"
+          },
+          "msg": {
+            "title": "Msg",
+            "type": "string"
+          }
+        },
+        "required": [
+          "estado",
+          "msg"
+        ],
+        "title": "BuscaSituacao",
+        "type": "object"
+      },
+      "ComLink": {
+        "properties": {
+          "custo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custo"
+          },
+          "explicacao": {
+            "default": "",
+            "title": "Explicacao",
+            "type": "string"
+          },
+          "fonte": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fonte"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "titulo"
+        ],
+        "title": "ComLink",
+        "type": "object"
+      },
+      "ConfigIAEntrada": {
+        "properties": {
+          "chave": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chave"
+          },
+          "modelo": {
+            "default": "",
+            "title": "Modelo",
+            "type": "string"
+          },
+          "provedor": {
+            "title": "Provedor",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provedor"
+        ],
+        "title": "ConfigIAEntrada",
+        "type": "object"
+      },
+      "ConfigIASaida": {
+        "properties": {
+          "chave": {
+            "title": "Chave",
+            "type": "string"
+          },
+          "modelo": {
+            "title": "Modelo",
+            "type": "string"
+          },
+          "provedor": {
+            "title": "Provedor",
+            "type": "string"
+          },
+          "provedores": {
+            "items": {
+              "$ref": "#/components/schemas/Provedor"
+            },
+            "title": "Provedores",
+            "type": "array"
+          }
+        },
+        "required": [
+          "provedor",
+          "modelo",
+          "chave",
+          "provedores"
+        ],
+        "title": "ConfigIASaida",
+        "type": "object"
+      },
+      "Entrada": {
+        "properties": {
+          "senha": {
+            "title": "Senha",
+            "type": "string"
+          },
+          "usuario": {
+            "title": "Usuario",
+            "type": "string"
+          }
+        },
+        "required": [
+          "usuario",
+          "senha"
+        ],
+        "title": "Entrada",
+        "type": "object"
+      },
+      "Eu": {
+        "properties": {
+          "canal_pessoal": {
+            "title": "Canal Pessoal",
+            "type": "string"
+          },
+          "equipe": {
+            "default": false,
+            "title": "Equipe",
+            "type": "boolean"
+          },
+          "logado": {
+            "title": "Logado",
+            "type": "boolean"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "saldo": {
+            "title": "Saldo",
+            "type": "integer"
+          },
+          "token_tempo_real": {
+            "title": "Token Tempo Real",
+            "type": "string"
+          }
+        },
+        "required": [
+          "logado",
+          "nome",
+          "saldo",
+          "canal_pessoal",
+          "token_tempo_real"
+        ],
+        "title": "Eu",
+        "type": "object"
+      },
+      "FavoritoSaida": {
+        "properties": {
+          "favorito": {
+            "title": "Favorito",
+            "type": "boolean"
+          },
+          "lote_id": {
+            "title": "Lote Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "lote_id",
+          "favorito"
+        ],
+        "title": "FavoritoSaida",
+        "type": "object"
+      },
+      "FotoVista": {
+        "properties": {
+          "foto": {
+            "title": "Foto",
+            "type": "string"
+          },
+          "o_que_vi": {
+            "title": "O Que Vi",
+            "type": "string"
+          }
+        },
+        "required": [
+          "foto",
+          "o_que_vi"
+        ],
+        "title": "FotoVista",
+        "type": "object"
+      },
+      "LeilaoCriado": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "LeilaoCriado",
+        "type": "object"
+      },
+      "LeilaoGuardadoSaida": {
+        "properties": {
+          "data": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "ja_trazido": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ja Trazido"
+          },
+          "leiloeiro": {
+            "title": "Leiloeiro",
+            "type": "string"
+          },
+          "lotes": {
+            "title": "Lotes",
+            "type": "integer"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "video": {
+            "title": "Video",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "data",
+          "leiloeiro",
+          "video",
+          "lotes",
+          "ja_trazido"
+        ],
+        "title": "LeilaoGuardadoSaida",
+        "type": "object"
+      },
+      "LeilaoNaLista": {
+        "properties": {
+          "codigo": {
+            "title": "Codigo",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "inicio": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inicio"
+          },
+          "leiloeiro": {
+            "title": "Leiloeiro",
+            "type": "string"
+          },
+          "lotes": {
+            "title": "Lotes",
+            "type": "integer"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "leiloeiro",
+          "codigo",
+          "nome",
+          "inicio",
+          "lotes"
+        ],
+        "title": "LeilaoNaLista",
+        "type": "object"
+      },
+      "LeilaoNovo": {
+        "description": "Cadastro: só o nome e os dois links. Leiloeiro, comissão, taxa, lotes e fotos vêm do site\n(ou do banco do painel atual, se o leilão já estiver lá).",
+        "properties": {
+          "link_live": {
+            "default": "",
+            "title": "Link Live",
+            "type": "string"
+          },
+          "link_site": {
+            "default": "",
+            "title": "Link Site",
+            "type": "string"
+          },
+          "nome": {
+            "default": "",
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "title": "LeilaoNovo",
+        "type": "object"
+      },
+      "LeitorSituacao": {
+        "properties": {
+          "leilao_id": {
+            "title": "Leilao Id",
+            "type": "integer"
+          },
+          "ligado": {
+            "title": "Ligado",
+            "type": "boolean"
+          },
+          "ultima_linha": {
+            "title": "Ultima Linha",
+            "type": "string"
+          }
+        },
+        "required": [
+          "leilao_id",
+          "ligado",
+          "ultima_linha"
+        ],
+        "title": "LeitorSituacao",
+        "type": "object"
+      },
+      "LeituraEntrada": {
+        "properties": {
+          "fase": {
+            "default": "",
+            "title": "Fase",
+            "type": "string"
+          },
+          "lance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lance"
+          },
+          "lote": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lote"
+          },
+          "origem": {
+            "default": "video",
+            "enum": [
+              "video",
+              "site",
+              "ponte",
+              "manual"
+            ],
+            "title": "Origem",
+            "type": "string"
+          },
+          "quadro_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quadro Em"
+          },
+          "video_t": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video T"
+          }
+        },
+        "title": "LeituraEntrada",
+        "type": "object"
+      },
+      "LigarLeitor": {
+        "properties": {
+          "desde": {
+            "default": "0",
+            "title": "Desde",
+            "type": "string"
+          },
+          "quando": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quando"
+          },
+          "video": {
+            "default": "",
+            "title": "Video",
+            "type": "string"
+          }
+        },
+        "title": "LigarLeitor",
+        "type": "object"
+      },
+      "LoteNaAgenda": {
+        "properties": {
+          "analise_aviso": {
+            "title": "Analise Aviso",
+            "type": "string"
+          },
+          "analise_estado": {
+            "title": "Analise Estado",
+            "type": "string"
+          },
+          "ano": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ano"
+          },
+          "codigo_fipe": {
+            "title": "Codigo Fipe",
+            "type": "string"
+          },
+          "descricao": {
+            "title": "Descricao",
+            "type": "string"
+          },
+          "favorito": {
+            "title": "Favorito",
+            "type": "boolean"
+          },
+          "fipe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fipe"
+          },
+          "fipe_mes": {
+            "title": "Fipe Mes",
+            "type": "string"
+          },
+          "foto_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Foto Ids",
+            "type": "array"
+          },
+          "fotos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Fotos",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "ja_tem_lance": {
+            "title": "Ja Tem Lance",
+            "type": "boolean"
+          },
+          "lance_bom": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lance Bom"
+          },
+          "lance_inicial": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lance Inicial"
+          },
+          "lance_maximo": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lance Maximo"
+          },
+          "lance_otimo": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lance Otimo"
+          },
+          "link": {
+            "title": "Link",
+            "type": "string"
+          },
+          "modelo_fipe": {
+            "title": "Modelo Fipe",
+            "type": "string"
+          },
+          "numero": {
+            "title": "Numero",
+            "type": "integer"
+          },
+          "pagaria_inicial": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pagaria Inicial"
+          },
+          "taxa": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taxa"
+          },
+          "tipo": {
+            "title": "Tipo",
+            "type": "string"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "numero",
+          "titulo",
+          "tipo",
+          "ano",
+          "fipe",
+          "lance_inicial",
+          "ja_tem_lance",
+          "taxa",
+          "link",
+          "lance_otimo",
+          "lance_bom",
+          "lance_maximo",
+          "modelo_fipe",
+          "codigo_fipe",
+          "fipe_mes",
+          "analise_aviso",
+          "analise_estado",
+          "descricao",
+          "fotos",
+          "foto_ids",
+          "pagaria_inicial",
+          "favorito"
+        ],
+        "title": "LoteNaAgenda",
+        "type": "object"
+      },
+      "LoteNovo": {
+        "properties": {
+          "ano": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ano"
+          },
+          "descricao": {
+            "default": "",
+            "title": "Descricao",
+            "type": "string"
+          },
+          "fipe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fipe"
+          },
+          "lance_inicial": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lance Inicial"
+          },
+          "link": {
+            "default": "",
+            "title": "Link",
+            "type": "string"
+          },
+          "numero": {
+            "title": "Numero",
+            "type": "integer"
+          },
+          "taxa": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taxa"
+          },
+          "tipo": {
+            "default": "carro",
+            "title": "Tipo",
+            "type": "string"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "numero",
+          "titulo"
+        ],
+        "title": "LoteNovo",
+        "type": "object"
+      },
+      "MargemSaida": {
+        "properties": {
+          "anuncios": {
+            "title": "Anuncios",
+            "type": "integer"
+          },
+          "coletado_em": {
+            "format": "date-time",
+            "title": "Coletado Em",
+            "type": "string"
+          },
+          "corte_rapido": {
+            "title": "Corte Rapido",
+            "type": "number"
+          },
+          "corte_sem_pressa": {
+            "title": "Corte Sem Pressa",
+            "type": "number"
+          },
+          "sem_pressa": {
+            "title": "Sem Pressa",
+            "type": "number"
+          },
+          "venda_rapida": {
+            "title": "Venda Rapida",
+            "type": "number"
+          }
+        },
+        "required": [
+          "venda_rapida",
+          "sem_pressa",
+          "corte_rapido",
+          "corte_sem_pressa",
+          "anuncios",
+          "coletado_em"
+        ],
+        "title": "MargemSaida",
+        "type": "object"
+      },
+      "MercadoItem": {
+        "properties": {
+          "anuncios": {
+            "title": "Anuncios",
+            "type": "integer"
+          },
+          "busca": {
+            "title": "Busca",
+            "type": "string"
+          },
+          "exemplo": {
+            "title": "Exemplo",
+            "type": "string"
+          },
+          "fonte": {
+            "title": "Fonte",
+            "type": "string"
+          },
+          "link": {
+            "title": "Link",
+            "type": "string"
+          },
+          "mediana": {
+            "title": "Mediana",
+            "type": "string"
+          },
+          "quando": {
+            "format": "date-time",
+            "title": "Quando",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mediana",
+          "anuncios",
+          "exemplo",
+          "link",
+          "busca",
+          "fonte",
+          "quando"
+        ],
+        "title": "MercadoItem",
+        "type": "object"
+      },
+      "MercadoSaida": {
+        "properties": {
+          "busca": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BuscaSituacao"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "comum": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MercadoItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "leilao": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MercadoItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "comum",
+          "leilao",
+          "busca"
+        ],
+        "title": "MercadoSaida",
+        "type": "object"
+      },
+      "Modelo": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "obs": {
+            "default": "",
+            "title": "Obs",
+            "type": "string"
+          },
+          "padrao": {
+            "default": false,
+            "title": "Padrao",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "nome"
+        ],
+        "title": "Modelo",
+        "type": "object"
+      },
+      "Parecer": {
+        "description": "a análise completa como a IA escreveu (com os links), para a tela mostrar igual ao painel atual.",
+        "properties": {
+          "ate_onde_ir": {
+            "default": "",
+            "title": "Ate Onde Ir",
+            "type": "string"
+          },
+          "custo_reparo_estimado": {
+            "default": "",
+            "title": "Custo Reparo Estimado",
+            "type": "string"
+          },
+          "fonte_ia": {
+            "default": "",
+            "title": "Fonte Ia",
+            "type": "string"
+          },
+          "fontes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Fontes",
+            "type": "array"
+          },
+          "fotos_vistas": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/FotoVista"
+            },
+            "title": "Fotos Vistas",
+            "type": "array"
+          },
+          "na_visita": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Na Visita",
+            "type": "array"
+          },
+          "nao_deu_para_ver": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nao Deu Para Ver",
+            "type": "array"
+          },
+          "pecas": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Peca"
+            },
+            "title": "Pecas",
+            "type": "array"
+          },
+          "problemas_do_modelo": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ComLink"
+            },
+            "title": "Problemas Do Modelo",
+            "type": "array"
+          },
+          "resumo": {
+            "default": "",
+            "title": "Resumo",
+            "type": "string"
+          },
+          "riscos": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ComLink"
+            },
+            "title": "Riscos",
+            "type": "array"
+          },
+          "veredito": {
+            "default": "",
+            "title": "Veredito",
+            "type": "string"
+          }
+        },
+        "title": "Parecer",
+        "type": "object"
+      },
+      "Peca": {
+        "properties": {
+          "confirmado": {
+            "default": true,
+            "title": "Confirmado",
+            "type": "boolean"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link"
+          },
+          "peca": {
+            "title": "Peca",
+            "type": "string"
+          },
+          "preco_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preco Max"
+          },
+          "preco_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preco Min"
+          }
+        },
+        "required": [
+          "peca"
+        ],
+        "title": "Peca",
+        "type": "object"
+      },
+      "PedidoModelos": {
+        "properties": {
+          "chave": {
+            "default": "",
+            "title": "Chave",
+            "type": "string"
+          },
+          "provedor": {
+            "title": "Provedor",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provedor"
+        ],
+        "title": "PedidoModelos",
+        "type": "object"
+      },
+      "PlacarSaida": {
+        "description": "O MESMO formato vai pela API e pelo tempo real: a tela trata os dois igual.",
+        "properties": {
+          "atualizado_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Atualizado Em"
+          },
+          "canal": {
+            "title": "Canal",
+            "type": "string"
+          },
+          "comissao": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comissao"
+          },
+          "comissao_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comissao Pct"
+          },
+          "fase": {
+            "title": "Fase",
+            "type": "string"
+          },
+          "lance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lance"
+          },
+          "leilao_id": {
+            "title": "Leilao Id",
+            "type": "integer"
+          },
+          "lote_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lote Id"
+          },
+          "lote_numero": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lote Numero"
+          },
+          "pagaria": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pagaria"
+          },
+          "quadro_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quadro Em"
+          },
+          "taxa": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taxa"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          },
+          "versao": {
+            "title": "Versao",
+            "type": "integer"
+          },
+          "video_t": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video T"
+          }
+        },
+        "required": [
+          "leilao_id",
+          "canal",
+          "lote_id",
+          "lote_numero",
+          "titulo",
+          "lance",
+          "comissao_pct",
+          "comissao",
+          "taxa",
+          "pagaria",
+          "fase",
+          "quadro_em",
+          "video_t",
+          "versao",
+          "atualizado_em"
+        ],
+        "title": "PlacarSaida",
+        "type": "object"
+      },
+      "Provedor": {
+        "properties": {
+          "explicacao": {
+            "title": "Explicacao",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "precisa_chave": {
+            "title": "Precisa Chave",
+            "type": "boolean"
+          },
+          "situacao": {
+            "title": "Situacao",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "explicacao",
+          "precisa_chave",
+          "situacao"
+        ],
+        "title": "Provedor",
+        "type": "object"
+      },
+      "Refazer": {
+        "properties": {
+          "pergunta": {
+            "default": "",
+            "title": "Pergunta",
+            "type": "string"
+          }
+        },
+        "title": "Refazer",
+        "type": "object"
+      },
+      "RelatorioCompleto": {
+        "properties": {
+          "achados": {
+            "items": {
+              "$ref": "#/components/schemas/AchadoSaida"
+            },
+            "title": "Achados",
+            "type": "array"
+          },
+          "lote_id": {
+            "title": "Lote Id",
+            "type": "integer"
+          },
+          "margem": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MargemSaida"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "parecer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Parecer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "lote_id",
+          "achados",
+          "margem"
+        ],
+        "title": "RelatorioCompleto",
+        "type": "object"
+      },
+      "SaldoSaida": {
+        "properties": {
+          "saldo": {
+            "title": "Saldo",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "saldo"
+        ],
+        "title": "SaldoSaida",
+        "type": "object"
+      },
+      "StatusRelatorio": {
+        "description": "O mesmo andamento, mais se a pessoa tem acesso. É o que etiqueta, botão e ficha leem.",
+        "properties": {
+          "agora": {
+            "title": "Agora",
+            "type": "string"
+          },
+          "estado": {
+            "enum": [
+              "sem_relatorio",
+              "na_fila",
+              "gerando",
+              "pronto",
+              "falhou"
+            ],
+            "title": "Estado",
+            "type": "string"
+          },
+          "lote_id": {
+            "title": "Lote Id",
+            "type": "integer"
+          },
+          "meu": {
+            "title": "Meu",
+            "type": "boolean"
+          },
+          "passo": {
+            "title": "Passo",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "versao": {
+            "title": "Versao",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "lote_id",
+          "estado",
+          "passo",
+          "total",
+          "agora",
+          "versao",
+          "meu"
+        ],
+        "title": "StatusRelatorio",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "ChaveDoLeitor": {
+        "in": "header",
+        "name": "X-Leitor-Chave",
+        "type": "apiKey"
+      },
+      "SessionAuth": {
+        "in": "cookie",
+        "name": "sessionid",
+        "type": "apiKey"
+      }
+    }
+  },
+  "info": {
+    "description": "",
+    "title": "Leilões",
+    "version": "1"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/ao-vivo/{leilao_id}/leitor": {
+      "delete": {
+        "operationId": "modulos_ao_vivo_rotas_leitor_desligar",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "leilao_id",
+            "required": true,
+            "schema": {
+              "title": "Leilao Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeitorSituacao"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Leitor Desligar",
+        "tags": [
+          "ao vivo"
+        ]
+      },
+      "get": {
+        "operationId": "modulos_ao_vivo_rotas_leitor_situacao",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "leilao_id",
+            "required": true,
+            "schema": {
+              "title": "Leilao Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeitorSituacao"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Leitor Situacao",
+        "tags": [
+          "ao vivo"
+        ]
+      },
+      "post": {
+        "operationId": "modulos_ao_vivo_rotas_leitor_ligar",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "leilao_id",
+            "required": true,
+            "schema": {
+              "title": "Leilao Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LigarLeitor"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeitorSituacao"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Leitor Ligar",
+        "tags": [
+          "ao vivo"
+        ]
+      }
+    },
+    "/api/ao-vivo/{leilao_id}/leituras": {
+      "post": {
+        "operationId": "modulos_ao_vivo_rotas_registrar_leitura",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "leilao_id",
+            "required": true,
+            "schema": {
+              "title": "Leilao Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeituraEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacarSaida"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "ChaveDoLeitor": []
+          }
+        ],
+        "summary": "Registrar Leitura",
+        "tags": [
+          "ao vivo"
+        ]
+      }
+    },
+    "/api/ao-vivo/{leilao_id}/placar": {
+      "get": {
+        "description": "A tela chama ao abrir e ao reconectar; depois disso o tempo real empurra as mudanças.",
+        "operationId": "modulos_ao_vivo_rotas_placar",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "leilao_id",
+            "required": true,
+            "schema": {
+              "title": "Leilao Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacarSaida"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Placar",
+        "tags": [
+          "ao vivo"
+        ]
+      }
+    },
+    "/api/configuracoes/ia": {
+      "get": {
+        "description": "Só a equipe: qual IA faz a análise completa e a pesquisa de preço.",
+        "operationId": "modulos_configuracoes_rotas_ia",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigIASaida"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Ia",
+        "tags": [
+          "configurações"
+        ]
+      },
+      "put": {
+        "operationId": "modulos_configuracoes_rotas_ia_salvar",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigIAEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigIASaida"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Ia Salvar",
+        "tags": [
+          "configurações"
+        ]
+      }
+    },
+    "/api/configuracoes/ia/modelos": {
+      "post": {
+        "description": "Os modelos que a IA oferece agora (POST para a chave não ir no endereço).",
+        "operationId": "modulos_configuracoes_rotas_ia_modelos",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoModelos"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Modelo"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Ia Modelos",
+        "tags": [
+          "configurações"
+        ]
+      }
+    },
+    "/api/contas/entrar": {
+      "post": {
+        "operationId": "modulos_contas_rotas_entrar",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Entrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Eu"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Entrar",
+        "tags": [
+          "contas"
+        ]
+      }
+    },
+    "/api/contas/eu": {
+      "get": {
+        "operationId": "modulos_contas_rotas_eu",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Eu"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Eu",
+        "tags": [
+          "contas"
+        ]
+      }
+    },
+    "/api/contas/sair": {
+      "post": {
+        "operationId": "modulos_contas_rotas_sair",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Eu"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Sair",
+        "tags": [
+          "contas"
+        ]
+      }
+    },
+    "/api/creditos/saldo": {
+      "get": {
+        "operationId": "modulos_creditos_rotas_ver_saldo",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaldoSaida"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Ver Saldo",
+        "tags": [
+          "créditos"
+        ]
+      }
+    },
+    "/api/leiloes/": {
+      "get": {
+        "operationId": "modulos_leiloes_rotas_lista",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LeilaoNaLista"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Lista",
+        "tags": [
+          "leilões"
+        ]
+      },
+      "post": {
+        "operationId": "modulos_leiloes_rotas_criar",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeilaoNovo"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeilaoCriado"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Criar",
+        "tags": [
+          "leilões"
+        ]
+      }
+    },
+    "/api/leiloes/fotos/{foto_id}": {
+      "delete": {
+        "operationId": "modulos_leiloes_rotas_apagar_foto",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "foto_id",
+            "required": true,
+            "schema": {
+              "title": "Foto Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Apagar Foto",
+        "tags": [
+          "leilões"
+        ]
+      }
+    },
+    "/api/leiloes/lotes/{lote_id}/analise": {
+      "post": {
+        "description": "Análise grátis (sem IA): FIPE oficial + regras. Roda na fila; a ficha mostra quando fica pronta.",
+        "operationId": "modulos_leiloes_rotas_pedir_analise",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lote_id",
+            "required": true,
+            "schema": {
+              "title": "Lote Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Pedir Analise",
+        "tags": [
+          "leilões"
+        ]
+      }
+    },
+    "/api/leiloes/lotes/{lote_id}/favorito": {
+      "post": {
+        "operationId": "modulos_leiloes_rotas_favoritar",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lote_id",
+            "required": true,
+            "schema": {
+              "title": "Lote Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FavoritoSaida"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Favoritar",
+        "tags": [
+          "leilões"
+        ]
+      }
+    },
+    "/api/leiloes/lotes/{lote_id}/fotos": {
+      "post": {
+        "operationId": "modulos_leiloes_rotas_enviar_fotos",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lote_id",
+            "required": true,
+            "schema": {
+              "title": "Lote Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "fotos": {
+                    "items": {
+                      "format": "binary",
+                      "type": "string"
+                    },
+                    "title": "Fotos",
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "fotos"
+                ],
+                "title": "FileParams",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Agenda"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Enviar Fotos",
+        "tags": [
+          "leilões"
+        ]
+      }
+    },
+    "/api/leiloes/painel": {
+      "get": {
+        "description": "Leilões que já estão no banco do painel atual (inclusive os que já passaram).",
+        "operationId": "modulos_leiloes_rotas_no_painel",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LeilaoGuardadoSaida"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "No Painel",
+        "tags": [
+          "leilões"
+        ]
+      }
+    },
+    "/api/leiloes/painel/{painel_id}": {
+      "post": {
+        "operationId": "modulos_leiloes_rotas_trazer_do_painel",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "painel_id",
+            "required": true,
+            "schema": {
+              "title": "Painel Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeilaoCriado"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Trazer Do Painel",
+        "tags": [
+          "leilões"
+        ]
+      }
+    },
+    "/api/leiloes/{leilao_id}": {
+      "put": {
+        "operationId": "modulos_leiloes_rotas_corrigir",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "leilao_id",
+            "required": true,
+            "schema": {
+              "title": "Leilao Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeilaoNovo"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeilaoCriado"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Corrigir",
+        "tags": [
+          "leilões"
+        ]
+      }
+    },
+    "/api/leiloes/{leilao_id}/agenda": {
+      "get": {
+        "operationId": "modulos_leiloes_rotas_agenda",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "leilao_id",
+            "required": true,
+            "schema": {
+              "title": "Leilao Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Agenda"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Agenda",
+        "tags": [
+          "leilões"
+        ]
+      }
+    },
+    "/api/leiloes/{leilao_id}/importar": {
+      "post": {
+        "description": "Busca os lotes de novo (no banco do painel ou no site).",
+        "operationId": "modulos_leiloes_rotas_importar_de_novo",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "leilao_id",
+            "required": true,
+            "schema": {
+              "title": "Leilao Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeilaoCriado"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Importar De Novo",
+        "tags": [
+          "leilões"
+        ]
+      }
+    },
+    "/api/leiloes/{leilao_id}/lotes": {
+      "put": {
+        "operationId": "modulos_leiloes_rotas_salvar_lotes",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "leilao_id",
+            "required": true,
+            "schema": {
+              "title": "Leilao Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/LoteNovo"
+                },
+                "title": "Lotes",
+                "type": "array"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Agenda"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Salvar Lotes",
+        "tags": [
+          "leilões"
+        ]
+      }
+    },
+    "/api/precos/{lote_id}/buscar": {
+      "post": {
+        "description": "Só a equipe: a IA pesquisa anúncios à venda deste carro (como o \"Pedir preço à IA\" do painel).",
+        "operationId": "modulos_precos_rotas_buscar",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lote_id",
+            "required": true,
+            "schema": {
+              "title": "Lote Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuscaSituacao"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Buscar",
+        "tags": [
+          "preços"
+        ]
+      }
+    },
+    "/api/precos/{lote_id}/mercado": {
+      "get": {
+        "description": "Preço de mercado do lote: mediana dos anúncios comuns e dos de leilão (com link para conferir).",
+        "operationId": "modulos_precos_rotas_mercado",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lote_id",
+            "required": true,
+            "schema": {
+              "title": "Lote Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MercadoSaida"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Mercado",
+        "tags": [
+          "preços"
+        ]
+      }
+    },
+    "/api/relatorios/status": {
+      "get": {
+        "description": "Status de vários lotes de uma vez (agenda, favoritos). Quem não entrou vê \"sem relatório\".",
+        "operationId": "modulos_relatorios_rotas_status",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "lotes",
+            "required": true,
+            "schema": {
+              "items": {
+                "type": "integer"
+              },
+              "title": "Lotes",
+              "type": "array"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StatusRelatorio"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Status",
+        "tags": [
+          "relatórios"
+        ]
+      }
+    },
+    "/api/relatorios/{lote_id}": {
+      "get": {
+        "operationId": "modulos_relatorios_rotas_ver",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lote_id",
+            "required": true,
+            "schema": {
+              "title": "Lote Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelatorioCompleto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Ver",
+        "tags": [
+          "relatórios"
+        ]
+      }
+    },
+    "/api/relatorios/{lote_id}/pedir": {
+      "post": {
+        "operationId": "modulos_relatorios_rotas_pedir",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lote_id",
+            "required": true,
+            "schema": {
+              "title": "Lote Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusRelatorio"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Pedir",
+        "tags": [
+          "relatórios"
+        ]
+      }
+    },
+    "/api/relatorios/{lote_id}/refazer": {
+      "post": {
+        "description": "Só a equipe. Refaz a análise completa; a pergunta (opcional) pede para conferir algo de novo.",
+        "operationId": "modulos_relatorios_rotas_refazer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lote_id",
+            "required": true,
+            "schema": {
+              "title": "Lote Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Refazer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusRelatorio"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Refazer",
+        "tags": [
+          "relatórios"
+        ]
+      }
+    }
+  },
+  "servers": []
+}

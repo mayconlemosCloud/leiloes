@@ -1,0 +1,104 @@
+import { api, FalhaDaApi, pegar, type Esquema } from '#lib/api/cliente.ts';
+import { Assinatura, type Modo } from '#lib/nucleo/tempo-real.svelte.ts';
+import { maisNovo } from '#lib/nucleo/versao.ts';
+import type { StatusRelatorio } from './estados.ts';
+
+export type RelatorioCompleto = Esquema<'RelatorioCompleto'>;
+type Aviso = Omit<StatusRelatorio, 'meu'> & { tipo?: string };
+
+const POR_VEZ = 300; // o servidor aceita até 300 lotes por consulta
+const EM_ANDAMENTO = new Set(['na_fila', 'gerando']);
+
+/** O status dos relatórios da pessoa para os lotes que estão na tela. */
+export class RelatoriosDosLotes {
+	porLote = $state<Record<number, StatusRelatorio>>({});
+	pedindo = $state<number | null>(null);
+	erro = $state('');
+	#assinatura = $state.raw<Assinatura<Aviso> | null>(null);
+
+	/** Ao vivo pelo WebSocket, ou consultando a API de tempos em tempos. */
+	get modo(): Modo {
+		return this.#assinatura?.modo ?? 'consultando';
+	}
+
+	async carregar(ids: number[]) {
+		for (let i = 0; i < ids.length; i += POR_VEZ) {
+			const lotes = ids.slice(i, i + POR_VEZ);
+			const lista = await pegar(
+				api.GET('/api/relatorios/status', { params: { query: { lotes } } })
+			);
+			for (const s of lista) this.receber(s);
+		}
+	}
+
+	receber(s: StatusRelatorio) {
+		if (maisNovo(this.porLote[s.lote_id], s)) this.porLote[s.lote_id] = s;
+	}
+
+	/**
+	 * Carrega o status dos lotes e assina o canal pessoal: cada passo da IA chega aqui.
+	 * Quem entra ou sai troca o canal, então começa do zero (o que era de outra pessoa some da tela).
+	 * Devolve como parar.
+	 */
+	acompanhar(ids: number[], canalPessoal: string): () => void {
+		this.porLote = {};
+		this.carregar(ids).catch(() => {});
+		if (!canalPessoal) return () => {}; // visitante não tem relatório
+		const assinatura = new Assinatura<Aviso>(canalPessoal, {
+			aoChegar: (aviso) => {
+				if (aviso.tipo === 'relatorio') this.receber({ ...aviso, meu: true });
+			},
+			// sem tempo real, consulta só o que ainda está andando (o resto não muda sozinho)
+			recarregar: () => this.carregar(ids.filter((id) => this.#andando(id))),
+			intervalo: 1500
+		});
+		this.#assinatura = assinatura;
+		return () => {
+			assinatura.parar();
+			this.#assinatura = null;
+		};
+	}
+
+	async pedir(loteId: number) {
+		this.erro = '';
+		this.pedindo = loteId;
+		try {
+			const status = await pegar(
+				api.POST('/api/relatorios/{lote_id}/pedir', { params: { path: { lote_id: loteId } } })
+			);
+			this.receber(status);
+		} catch (e) {
+			this.erro = e instanceof FalhaDaApi ? e.message : 'Algo deu errado. Tente de novo.';
+		} finally {
+			this.pedindo = null;
+		}
+	}
+
+	/** Só a equipe: refaz a análise completa. A pergunta (opcional) pede para conferir algo de novo. */
+	async refazer(loteId: number, pergunta = '') {
+		this.erro = '';
+		this.pedindo = loteId;
+		try {
+			const status = await pegar(
+				api.POST('/api/relatorios/{lote_id}/refazer', {
+					params: { path: { lote_id: loteId } },
+					body: { pergunta }
+				})
+			);
+			this.receber(status);
+		} catch (e) {
+			this.erro = e instanceof FalhaDaApi ? e.message : 'Algo deu errado. Tente de novo.';
+		} finally {
+			this.pedindo = null;
+		}
+	}
+
+	#andando(id: number): boolean {
+		const s = this.porLote[id];
+		return s !== undefined && EM_ANDAMENTO.has(s.estado);
+	}
+}
+
+export function carregarRelatorio(loteId: number): Promise<RelatorioCompleto> {
+	return pegar(api.GET('/api/relatorios/{lote_id}', { params: { path: { lote_id: loteId } } }));
+}

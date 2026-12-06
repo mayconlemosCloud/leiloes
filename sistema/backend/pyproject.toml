@@ -1,0 +1,126 @@
+[project]
+name = "leiloes-backend"
+version = "0.1.0"
+description = "API, trabalhador e leitor do sistema de leilões"
+requires-python = ">=3.12"
+dependencies = [
+    "django>=6.0,<6.1",
+    "django-ninja>=1.4",
+    "django-fsm-2>=4.0",
+    "django-tasks-db>=0.12",
+    "dj-database-url>=2.3",
+    "psycopg[binary]>=3.2",
+    "pyjwt>=2.9",
+    "gunicorn>=23.0",
+    "whitenoise>=6.9",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-django>=4.9",
+    "hypothesis>=6.120",
+    "ruff>=0.8",
+    "import-linter>=2.1",
+]
+
+# Só o processo leitor do vídeo precisa disto (a API não).
+leitor = [
+    "yt-dlp>=2025.1",
+    "pillow>=11.0",
+    "winocr>=0.0.13; sys_platform == 'win32'",
+    "rapidocr-onnxruntime>=1.4; sys_platform != 'win32'",
+    "numpy>=2.0; sys_platform != 'win32'",
+]
+
+[tool.uv]
+package = false
+default-groups = ["dev", "leitor"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.teste"
+python_files = ["test_*.py"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+extend-exclude = ["*/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "DJ", "SIM"]
+ignore = ["E501"]  # o tamanho da linha é do formatador; textos e comentários longos ele não quebra
+
+[tool.ruff.format]
+quote-style = "single"
+
+# Fronteiras conferidas pela máquina: `uv run lint-imports` (roda na CI).
+[tool.importlinter]
+root_packages = ["config", "nucleo", "modulos", "integracoes", "leitor", "ferramentas"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Regra pura não conhece Django, banco nem rede"
+type = "forbidden"
+source_modules = ["modulos.*.dominio", "modulos.*.portas", "nucleo.dinheiro"]
+forbidden_modules = ["django", "ninja", "modulos.*.models", "modulos.*.servicos"]
+
+[[tool.importlinter.contracts]]
+name = "Um módulo só usa outro pela fachada (api.py)"
+type = "independence"
+modules = [
+    "modulos.leiloes",
+    "modulos.ao_vivo",
+    "modulos.precos",
+    "modulos.creditos",
+    "modulos.relatorios",
+    "modulos.contas",
+    "modulos.configuracoes",
+]
+ignore_imports = ["modulos.** -> modulos.*.api"]
+
+[[tool.importlinter.contracts]]
+name = "Camadas dentro de cada módulo"
+type = "layers"
+containers = [
+    "modulos.leiloes",
+    "modulos.ao_vivo",
+    "modulos.precos",
+    "modulos.creditos",
+    "modulos.relatorios",
+    "modulos.contas",
+    "modulos.configuracoes",
+]
+layers = [
+    "(rotas)",
+    "(api)",
+    "(servicos) : (tarefas)",
+    "(consultas)",
+    "(esquemas)",
+    "(models)",
+    "(dominio) : (portas)",
+]
+
+[[tool.importlinter.contracts]]
+name = "Núcleo não depende de ninguém do sistema"
+type = "forbidden"
+source_modules = ["nucleo"]
+forbidden_modules = ["modulos", "integracoes", "config", "ferramentas", "leitor"]
+
+[[tool.importlinter.contracts]]
+name = "Módulos não escolhem adaptador (quem escolhe é a configuração)"
+type = "forbidden"
+source_modules = ["modulos"]
+forbidden_modules = ["integracoes", "config", "ferramentas", "leitor"]
+
+[[tool.importlinter.contracts]]
+name = "Integrações só conhecem as portas"
+type = "forbidden"
+source_modules = ["integracoes"]
+forbidden_modules = ["config", "modulos.*.servicos", "modulos.*.models", "modulos.*.rotas", "modulos.*.consultas"]
+
+[[tool.importlinter.contracts]]
+name = "Leitor fala com a API só por HTTP (roda em qualquer máquina)"
+type = "forbidden"
+source_modules = ["leitor"]
+forbidden_modules = ["django", "ninja", "config", "nucleo", "modulos", "integracoes"]

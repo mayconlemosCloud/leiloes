@@ -1,0 +1,10 @@
+// Fachada do módulo: quem é de fora importa só daqui (regra conferida pelo ESLint).
+export { default as StatusRelatorio } from './StatusRelatorio.svelte';
+export { default as MargemNoPlacar } from './MargemNoPlacar.svelte';
+export {
+	carregarRelatorio,
+	RelatoriosDosLotes,
+	type RelatorioCompleto
+} from './relatorios.svelte.ts';
+export { descrever, type StatusRelatorio as Status } from './estados.ts';
+export { situacao, SITUACOES, type Cortes, type Situacao } from './situacao.ts';

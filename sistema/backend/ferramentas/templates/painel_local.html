@@ -1,0 +1,7 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IA da análise completa</title>
+<style>body{max-width:48rem;margin:2rem auto;padding:0 1rem;font:1rem/1.6 system-ui;color:#272338}label{display:block;font-weight:600}input,select,button{padding:.6rem;font:inherit;max-width:95%}button{cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere}summary{cursor:pointer;padding:.5rem 0}details{border-bottom:1px solid #ccc}</style>
+<a href="/conta">← Minha conta</a><h1>IA da análise completa</h1>
+<p>A análise completa usa o <b>Claude Code deste PC</b>, o mesmo do painel atual: o Claude olha cada foto do lote, lê a ficha, pesquisa na internet (problemas do modelo, preço de peças) e escreve o parecer. Tem custo de uso e só roda quando alguém clica em "Análise completa com IA".</p>
+{% if exe %}<p>Claude Code encontrado: {{ exe }}</p>{% else %}<p><b>O Claude Code não está instalado neste PC</b>: a análise completa não vai funcionar até instalar e fazer login.</p>{% endif %}
+<h2 id="historico">Pareceres do painel anterior ({{ pareceres|length }})</h2>
+{% for leilao,lote,titulo,modelo,bruto in pareceres %}<details><summary>Leilão {{ leilao }} · Lote {{ lote }} · {{ titulo|default:"Sem título" }}</summary><p>{{ modelo }}</p><pre>{{ bruto }}</pre></details>{% empty %}<p>Nenhum parecer encontrado.</p>{% endfor %}</html>
