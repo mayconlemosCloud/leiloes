@@ -20,3 +20,12 @@ export async function favoritar(loteId: number): Promise<boolean> {
 	);
 	return r.favorito;
 }
+
+export type LancesAtualizados = Esquema<'LancesAtualizados'>;
+
+/** Lê de novo só os lances da lista no site (leve; o servidor lê no máximo a cada 30 s). */
+export function atualizarLances(leilaoId: number): Promise<LancesAtualizados> {
+	return pegar(
+		api.POST('/api/leiloes/{leilao_id}/lances', { params: { path: { leilao_id: leilaoId } } })
+	);
+}

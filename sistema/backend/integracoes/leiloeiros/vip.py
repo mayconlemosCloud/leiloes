@@ -64,7 +64,8 @@ def ler_cartoes(h: str) -> list[LoteNoSite]:
                     html.unescape(alt.group(1)) if alt else (texto(h3.group(1)) if h3 else '')
                 ),
                 ano=int(ano.group(1)) if ano else None,
-                lance_inicial=None if tem_lance else reais(valor.group(1) if valor else ''),
+                lance_inicial=reais(valor.group(1)) if valor else None,
+                ja_tem_lance=tem_lance,
                 link=f'{BASE}/evento/anuncio/{uri.group(1)}' if uri else '',
                 ref=uri.group(1) if uri else '',
             )

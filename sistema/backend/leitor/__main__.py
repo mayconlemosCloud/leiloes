@@ -9,6 +9,7 @@ import argparse
 import json
 import logging
 import os
+import time
 import urllib.request
 
 from .envio import Envio
@@ -23,9 +24,19 @@ def segundos(txt: str) -> float:
     return total
 
 
-def agenda(api: str, leilao: int) -> dict:
-    with urllib.request.urlopen(f'{api.rstrip("/")}/api/leiloes/{leilao}/agenda', timeout=10) as r:
-        return json.loads(r.read())
+def agenda(api: str, leilao: int, tentativas: int = 10) -> dict:
+    """A API pode estar reiniciando: tenta de novo por ~30 s antes de desistir (antes morria no 1º erro
+    e a tela ficava travada no último carro lido)."""
+    for n in range(tentativas):
+        try:
+            with urllib.request.urlopen(f'{api.rstrip("/")}/api/leiloes/{leilao}/agenda', timeout=10) as r:
+                return json.loads(r.read())
+        except OSError as erro:  # inclui HTTPError e URLError
+            if n == tentativas - 1:
+                raise SystemExit(f'A API não respondeu a agenda do leilão: {erro}') from None
+            logging.warning('agenda falhou (%s), tentando de novo…', erro)
+            time.sleep(3)
+    raise AssertionError
 
 
 def main() -> None:

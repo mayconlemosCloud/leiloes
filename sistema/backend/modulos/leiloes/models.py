@@ -27,6 +27,8 @@ class Leilao(ModeloBase):
     # O que a importação está fazendo ("Lendo fichas: 12 de 80") ou o último resultado.
     importacao = models.CharField(max_length=300, blank=True)
     importando = models.BooleanField(default=False)
+    # última leitura leve dos lances no site (botão "Atualizar" da lista e a cada 3 min)
+    lances_em = models.DateTimeField(null=True, blank=True)
     painel_id = models.IntegerField(null=True, blank=True, help_text='Id do leilão no banco do painel atual.')
 
     class Meta:

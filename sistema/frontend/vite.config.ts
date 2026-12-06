@@ -27,7 +27,10 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
 			// Só arquivos estáticos: qualquer servidor (Caddy, CDN) entrega. 200.html atende as rotas.
-			adapter: adapter({ fallback: '200.html', precompress: true })
+			adapter: adapter({ fallback: '200.html', precompress: true }),
+			// o sistema ligado (sistema.ps1) usa uma pasta só dele: os testes e o código em edição não
+			// trocam a tela que está aberta. Só muda ao desligar e ligar.
+			outDir: process.env.SAIDA_TELA ?? '.svelte-kit'
 		})
 	],
 	server: { proxy: repasse },

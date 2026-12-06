@@ -210,3 +210,38 @@ test('no computador a lista e o relatório explicam quando a IA recusou o pedido
 	await expect(page.getByRole('button', { name: 'Tentar de novo' })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Ver no site do leiloeiro' })).toHaveCount(0);
 });
+
+test('atualizar os lances da lista marca quem subiu até abrir a ficha', async ({ page }) => {
+	// A leitura do site é testada no backend (site falso). Aqui só a tela: o leilão de teste não tem
+	// site, então a resposta da agenda e a do "atualizar" são simuladas na rede.
+	await entrar(page);
+	const leilao = await leilaoDeTeste(page);
+	const agenda = (await (await page.request.get(`${API}/api/leiloes/${leilao}/agenda`)).json()) as {
+		lotes: { id: number; titulo: string }[];
+	};
+	const alvo = agenda.lotes[0];
+	await page.route(`**/api/leiloes/${leilao}/agenda`, async (rota) => {
+		const r = await rota.fetch();
+		await rota.fulfill({
+			response: r,
+			json: { ...((await r.json()) as object), atualiza_lances: true }
+		});
+	});
+	await page.route(`**/api/leiloes/${leilao}/lances`, (rota) =>
+		rota.fulfill({ json: { lances_em: new Date().toISOString(), novos: [alvo.id], leu: true } })
+	);
+	await page.goto(`/leilao/${leilao}`);
+	await page.getByRole('tab', { name: /Todos/ }).click();
+	await expect(page.getByText('Lances de quando o leilão foi importado')).toBeVisible();
+
+	await page.getByRole('button', { name: '↻ Atualizar' }).click();
+	await expect(page.getByRole('status').filter({ hasText: '1 lance novo' })).toBeVisible();
+	const item = page.getByRole('list').getByRole('button', { name: new RegExp(alvo.titulo) });
+	await expect(item).toContainText('↑ subiu');
+	if (process.env.PRINTS)
+		await page.screenshot({ path: `${process.env.PRINTS}/lances-atualizados.png` });
+
+	await item.click();
+	await page.keyboard.press('Escape');
+	await expect(page.getByText('↑ subiu')).toHaveCount(0);
+});

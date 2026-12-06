@@ -31,6 +31,11 @@
       },
       "Agenda": {
         "properties": {
+          "atualiza_lances": {
+            "default": false,
+            "title": "Atualiza Lances",
+            "type": "boolean"
+          },
           "codigo": {
             "title": "Codigo",
             "type": "string"
@@ -58,6 +63,18 @@
               }
             ],
             "title": "Inicio"
+          },
+          "lances_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lances Em"
           },
           "leilao_id": {
             "title": "Leilao Id",
@@ -526,6 +543,40 @@
           "o_que_vi"
         ],
         "title": "FotoVista",
+        "type": "object"
+      },
+      "LancesAtualizados": {
+        "properties": {
+          "lances_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lances Em"
+          },
+          "leu": {
+            "title": "Leu",
+            "type": "boolean"
+          },
+          "novos": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Novos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "lances_em",
+          "novos",
+          "leu"
+        ],
+        "title": "LancesAtualizados",
         "type": "object"
       },
       "LeilaoCriado": {
@@ -3119,6 +3170,39 @@
           }
         ],
         "summary": "Importar De Novo",
+        "tags": [
+          "leilões"
+        ]
+      }
+    },
+    "/api/leiloes/{leilao_id}/lances": {
+      "post": {
+        "description": "Lê de novo só os lances da lista no site (leve). No máximo 1 leitura a cada 30 s por leilão.",
+        "operationId": "modulos_leiloes_rotas_atualizar_lances",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "leilao_id",
+            "required": true,
+            "schema": {
+              "title": "Leilao Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LancesAtualizados"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Atualizar Lances",
         "tags": [
           "leilões"
         ]

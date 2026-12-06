@@ -4,6 +4,7 @@
 	import { buscar, trecho, type LoteNaAgenda } from '#modulos/leiloes';
 	import { descrever, type Status } from '#modulos/relatorios';
 	import { reais } from '#lib/nucleo/dinheiro.ts';
+	import type { Snippet } from 'svelte';
 	import Etiqueta from '#lib/ui/Etiqueta.svelte';
 
 	let {
@@ -11,12 +12,18 @@
 		idxAgora,
 		favs,
 		status,
+		subiu = new Set(),
+		frescor,
 		aoAbrir
 	}: {
 		lotes: LoteNaAgenda[];
 		idxAgora: number;
 		favs: ReadonlySet<number>;
 		status: Record<number, Status | undefined>;
+		/** lotes cujo lance subiu na última atualização (somem ao abrir a ficha). */
+		subiu?: ReadonlySet<number>;
+		/** a linha "Lances do site às… · Atualizar". */
+		frescor?: Snippet;
 		aoAbrir: (id: number) => void;
 	} = $props();
 
@@ -75,6 +82,7 @@
 				</button>
 			{/each}
 		</div>
+		{@render frescor?.()}
 	{:else}
 		<p class="dica">
 			{lista.length}
@@ -92,6 +100,7 @@
 					type="button"
 					class="item"
 					class:agora={i === idxAgora}
+					class:mudou={subiu.has(lote.id)}
 					onclick={() => aoAbrir(lote.id)}
 				>
 					<span class="num numero">{lote.numero}</span>
@@ -113,7 +122,9 @@
 							{#if aba === 'fav' && !buscando && falta(i)}{falta(i)} ·
 							{/if}{lote.lance_inicial
 								? `${lote.ja_tem_lance ? 'lance' : 'inicial'} ${reais(lote.lance_inicial)}`
-								: 'sem lance'}{lote.fipe ? ` · FIPE ${reais(lote.fipe)}` : ''}{lote.lance_maximo
+								: 'sem lance'}{#if subiu.has(lote.id)}<span class="subiu">
+									↑ subiu
+								</span>{/if}{lote.fipe ? ` · FIPE ${reais(lote.fipe)}` : ''}{lote.lance_maximo
 								? ` · máx ${reais(lote.lance_maximo)}`
 								: ''}
 						</span>
@@ -178,6 +189,24 @@
 		color: var(--tx);
 		font-size: 15px;
 		outline: none;
+	}
+	.item.mudou {
+		animation: mudou 3s ease-out;
+	}
+	@keyframes mudou {
+		from {
+			background: var(--ok-s);
+		}
+	}
+	.subiu {
+		display: inline-flex;
+		font-size: 11px;
+		font-weight: 800;
+		border-radius: 999px;
+		padding: 1px 7px;
+		margin-left: 6px;
+		background: var(--ok-s);
+		color: var(--ok-t);
 	}
 	.abas {
 		display: flex;

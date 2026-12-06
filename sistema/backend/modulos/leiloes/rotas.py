@@ -12,6 +12,7 @@ from . import consultas, servicos
 from .esquemas import (
     Agenda,
     FavoritoSaida,
+    LancesAtualizados,
     LeilaoCriado,
     LeilaoGuardadoSaida,
     LeilaoNaLista,
@@ -32,6 +33,12 @@ def lista(request):
 def agenda(request, leilao_id: int):
     get_object_or_404(Leilao, pk=leilao_id)
     return consultas.agenda_do_leilao(leilao_id=leilao_id, pessoa=request.user)
+
+
+@rotas.post('/{leilao_id}/lances', response=LancesAtualizados)
+def atualizar_lances(request, leilao_id: int):
+    """Lê de novo só os lances da lista no site (leve). No máximo 1 leitura a cada 30 s por leilão."""
+    return servicos.lances_atualizar(leilao_id=leilao_id)
 
 
 @rotas.post('/lotes/{lote_id}/favorito', response=FavoritoSaida, auth=django_auth)

@@ -99,13 +99,18 @@
 			const vt = placar?.atual?.video_t;
 			const longe = !aoVivo && vt != null && Math.abs(vt - t) > 6;
 			if (s.ligado && !longe) return (aviso = '');
+			// o leitor tinha sido ligado e morreu: dizer, senão o placar fica parado no último carro
+			// como se fosse ao vivo (06/12: travou num Versa com um caminhão na tela).
+			const caiu = !s.ligado && ultimoReinicio > 0 && !parado;
+			if (caiu) aviso = 'O leitor da live parou. Religando… o placar mostra a última leitura.';
 			if (!parado && Date.now() - ultimoReinicio < 15000) return;
 			parado = false;
 			ultimoReinicio = Date.now();
 			if (s.ligado) await leitor.desligar(id);
-			aviso = aoVivo
-				? 'Ligando o leitor da live…'
-				: `Leitor indo para ${Math.floor(t / 60)} min do vídeo…`;
+			if (!caiu)
+				aviso = aoVivo
+					? 'Ligando o leitor da live…'
+					: `Leitor indo para ${Math.floor(t / 60)} min do vídeo…`;
 			await leitor
 				.ligar(id, t.toFixed(1), '', Date.now() / 1000)
 				.catch(() => (aviso = 'Não consegui ligar o leitor.'));

@@ -51,9 +51,17 @@ class Agenda(Schema):
     link_edital: str
     importacao: str  # andamento da importação dos lotes ("Lendo fichas: 12 de 80")
     importando: bool
+    lances_em: datetime | None = None  # de quando são os lances da lista
+    atualiza_lances: bool = False  # dá para ler os lances de novo no site (a Sodré não deixa)
     comissao_pct: Reais
     taxa_padrao: Reais
     lotes: list[LoteNaAgenda]
+
+
+class LancesAtualizados(Schema):
+    lances_em: datetime | None
+    novos: list[int]  # lotes cujo lance subiu nesta leitura
+    leu: bool  # False = alguém leu há menos de 30 s; vale o que está gravado
 
 
 class FavoritoSaida(Schema):

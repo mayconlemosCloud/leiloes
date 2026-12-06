@@ -6,6 +6,7 @@ from django.db.models import Count, F
 
 from nucleo.dinheiro import conta_paga
 
+from . import dominio
 from .models import Favorito, Leilao
 
 MAX_LEILOES = 50
@@ -50,6 +51,8 @@ def agenda_do_leilao(*, leilao_id: int, pessoa: Any = None) -> dict[str, Any]:
         'link_edital': leilao.link_edital,
         'importacao': leilao.importacao,
         'importando': leilao.importando,
+        'lances_em': leilao.lances_em,
+        'atualiza_lances': dominio.pode_atualizar_lances(leilao.link_site, leilao.leiloeiro.slug),
         'comissao_pct': leilao.comissao_pct,
         'taxa_padrao': leilao.taxa_padrao,
         'lotes': [

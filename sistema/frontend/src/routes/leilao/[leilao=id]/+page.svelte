@@ -7,7 +7,7 @@
 	import { resolve } from '$app/paths';
 	import { PlacarAoVivo } from '#modulos/ao-vivo';
 	import { conta } from '#modulos/contas';
-	import { favoritar } from '#modulos/leiloes';
+	import { favoritar, FrescorLances } from '#modulos/leiloes';
 	import {
 		carregarRelatorio,
 		RevendaAoVivo,
@@ -100,6 +100,17 @@
 
 	// Lote aberto no detalhe.
 	let aberto = $state<number | null>(null);
+
+	// Lances da lista: os que subiram na última atualização ficam marcados até a ficha ser aberta.
+	let subiu = $state<ReadonlySet<number>>(new Set());
+	async function lancesAtualizados(novos: number[]) {
+		if (novos.length) subiu = new Set([...subiu, ...novos]);
+		await invalidateAll();
+	}
+	$effect(() => {
+		const id = aberto;
+		if (id != null && subiu.has(id)) subiu = new Set([...subiu].filter((x) => x !== id));
+	});
 	const sel = $derived(agenda.lotes.find((l) => l.id === aberto) ?? null);
 	$effect(() => garantirRelatorio(aberto));
 	function falta(id: number) {
@@ -184,8 +195,18 @@
 				{idxAgora}
 				{favs}
 				status={relatorios.porLote}
+				{subiu}
 				aoAbrir={(id: number) => (aberto = id)}
-			/>
+			>
+				{#snippet frescor()}
+					<FrescorLances
+						leilaoId={agenda.leilao_id}
+						lancesEm={agenda.lances_em}
+						pode={agenda.atualiza_lances}
+						aoAtualizar={lancesAtualizados}
+					/>
+				{/snippet}
+			</Lista>
 		</div>
 		{#if sel}
 			<Ficha

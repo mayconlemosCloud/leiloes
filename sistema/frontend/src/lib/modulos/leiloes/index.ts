@@ -8,6 +8,7 @@ export {
 	type LoteNaAgenda
 } from './leiloes.ts';
 export { buscar, trecho } from './busca.ts';
+export { default as FrescorLances } from './FrescorLances.svelte';
 export {
 	fotos,
 	importarDeNovo,

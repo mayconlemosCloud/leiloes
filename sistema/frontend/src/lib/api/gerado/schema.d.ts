@@ -370,6 +370,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/leiloes/{leilao_id}/lances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Atualizar Lances
+         * @description Lê de novo só os lances da lista no site (leve). No máximo 1 leitura a cada 30 s por leilão.
+         */
+        post: operations["modulos_leiloes_rotas_atualizar_lances"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/leiloes/{leilao_id}/lotes": {
         parameters: {
             query?: never;
@@ -540,6 +560,11 @@ export interface components {
         };
         /** Agenda */
         Agenda: {
+            /**
+             * Atualiza Lances
+             * @default false
+             */
+            atualiza_lances: boolean;
             /** Codigo */
             codigo: string;
             /** Comissao Pct */
@@ -550,6 +575,8 @@ export interface components {
             importando: boolean;
             /** Inicio */
             inicio: string | null;
+            /** Lances Em */
+            lances_em?: string | null;
             /** Leilao Id */
             leilao_id: number;
             /** Leiloeiro */
@@ -739,6 +766,15 @@ export interface components {
             foto: string;
             /** O Que Vi */
             o_que_vi: string;
+        };
+        /** LancesAtualizados */
+        LancesAtualizados: {
+            /** Lances Em */
+            lances_em: string | null;
+            /** Leu */
+            leu: boolean;
+            /** Novos */
+            novos: number[];
         };
         /** LeilaoCriado */
         LeilaoCriado: {
@@ -1957,6 +1993,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LeilaoCriado"];
+                };
+            };
+        };
+    };
+    modulos_leiloes_rotas_atualizar_lances: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                leilao_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LancesAtualizados"];
                 };
             };
         };

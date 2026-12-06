@@ -355,3 +355,9 @@ def faixa_fipe(fipe: float, sinistro: bool, taxa: float) -> dict:
     desc = 0.35 if sinistro else 0.20
     mx = max(0.0, (fipe * (1 - desc) - taxa) / (1 + COMISSAO))
     return {'maximo': round(mx), 'bom': round(mx * 0.85), 'otimo': round(mx * 0.70), 'desconto': desc}
+
+
+def pode_atualizar_lances(link_site: str, leiloeiro: str) -> bool:
+    """dá para ler os lances de novo no site? A Sodré bloqueia leitura por robô e NÃO contornamos:
+    lá o lance chega pelo telão ao vivo."""
+    return bool(link_site) and leiloeiro != 'sodre'

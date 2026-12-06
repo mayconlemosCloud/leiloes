@@ -65,12 +65,14 @@ switch ($acao) {
 
         if (-not (Get-PidDaPorta $portaApi)) {
             # 127.0.0.1 e não localhost: no Windows o localhost tenta IPv6 antes e perde 2 s por pedido
-            Start-Escondido 'api' $py @('manage.py', 'runserver', "127.0.0.1:$portaApi") $back
+            # sem recarregar sozinho: código salvo no meio de uma mudança (ex.: coluna nova sem
+            # migração) derrubava a API e o leitor da live junto (06/12). Código novo só ao desligar e ligar.
+            Start-Escondido 'api' $py @('manage.py', 'runserver', "127.0.0.1:$portaApi", '--noreload') $back
         }
         $filas = @(Get-Fila)
         if (-not ($filas | Where-Object { $_.CommandLine -notmatch 'queue-name\s+ia' })) {
-            # fila comum (análise grátis, importação, fotos): recarrega sozinha quando o código muda
-            Start-Escondido 'fila' $py @('manage.py', 'db_worker', '--queue-name', 'default', '--interval', '0.5', '--no-startup-delay') $back
+            # fila comum (análise grátis, importação, fotos): também sem recarregar sozinha
+            Start-Escondido 'fila' $py @('manage.py', 'db_worker', '--queue-name', 'default', '--interval', '0.5', '--no-startup-delay', '--no-reload') $back
             # fila da IA, separada: a análise completa começa na hora e não espera a análise grátis.
             # 3 trabalhadores = até 3 análises completas ao mesmo tempo. Sem recarregar: mexer no código
             # não derruba uma análise no meio (para pegar código novo: desligar e ligar).
@@ -85,7 +87,12 @@ switch ($acao) {
         if (-not (Get-PidDaPorta $portaTela)) {
             $npx = (Get-Command npx.cmd -ErrorAction SilentlyContinue).Source
             if (-not $npx) { Write-Host 'Node (npx) não encontrado no PATH.' -ForegroundColor Red; exit 1 }
-            Start-Escondido 'tela' $npx @('vite', 'dev', '--host', '127.0.0.1', '--port', $portaTela, '--strictPort') $front
+            # versão pronta (build) numa pasta só do sistema: a tela não muda com código em edição
+            $env:SAIDA_TELA = '.svelte-kit-sistema'
+            Write-Host 'Preparando a tela (1 minuto)...'
+            & $npx vite build *> (Join-Path $logs 'tela-build.log')
+            if ($LASTEXITCODE -ne 0) { Write-Host 'A tela não compilou. Veja logs\tela-build.log' -ForegroundColor Red; Get-Content (Join-Path $logs 'tela-build.log') -Tail 15; exit 1 }
+            Start-Escondido 'tela' $npx @('vite', 'preview', '--host', '127.0.0.1', '--port', $portaTela, '--strictPort') $front
         }
         $okApi = Wait-Porta $portaApi 60
         $okTela = Wait-Porta $portaTela 60

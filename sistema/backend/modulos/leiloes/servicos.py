@@ -487,3 +487,64 @@ def aplicar_versao_da_ia(lote_id: int, modelo: str, perfil: str = '') -> str:
         analise_estado='pronta',
     )
     return ''
+
+
+# ── atualizar os lances da lista (protótipo aprovado em 06/12: design/prototipo-atualizar-lances.html) ──
+# Leve: só a lista de lotes do site (1 consulta na Freitas), sem fichas nem fotos. No máximo 1 leitura a
+# cada 30 s por leilão, não importa quantas pessoas toquem em "Atualizar" (o site não pode bloquear).
+
+INTERVALO_LANCES = 30  # segundos
+
+
+def lances_atualizar(*, leilao_id: int) -> dict[str, Any]:
+    from datetime import timedelta
+
+    from django.db.models import Q
+    from django.utils import timezone
+
+    from .portas import NaoDaParaLer
+
+    leilao = Leilao.objects.select_related('leiloeiro').filter(pk=leilao_id).first()
+    if leilao is None:
+        raise ErroDeNegocio('leilao_inexistente', 'Leilão não encontrado.', 404)
+    from . import dominio
+
+    if not dominio.pode_atualizar_lances(leilao.link_site, leilao.leiloeiro.slug):
+        raise ErroDeNegocio(
+            'sem_atualizacao',
+            'A Sodré bloqueia leitura automática: o lance do lote que está passando aparece no placar.'
+            if leilao.leiloeiro.slug == 'sodre'
+            else 'Este leilão não tem o link do site.',
+            409,
+        )
+    agora = timezone.now()
+    antes = leilao.lances_em
+    # trava sem fila: só quem conseguir marcar o horário lê o site; os outros recebem o que já está gravado
+    ganhou = (
+        Leilao.objects.filter(pk=leilao_id)
+        .filter(Q(lances_em__isnull=True) | Q(lances_em__lt=agora - timedelta(seconds=INTERVALO_LANCES)))
+        .update(lances_em=agora)
+    )
+    if not ganhou:
+        return {'lances_em': antes, 'novos': [], 'leu': False}
+    site = _site()
+    try:
+        achado = site.reconhecer(leilao.link_site)
+        if not achado:
+            raise NaoDaParaLer('não reconheci o link do leilão')
+        do_site = site.lotes(achado)
+    except (NaoDaParaLer, OSError) as erro:
+        Leilao.objects.filter(pk=leilao_id).update(lances_em=antes)
+        raise ErroDeNegocio('site_nao_respondeu', f'O site não respondeu ({erro}).', 502) from None
+    nossos = {lt.numero: lt for lt in Lote.objects.filter(leilao_id=leilao_id)}
+    novos = []
+    for lt in do_site:
+        lote = nossos.get(lt.numero)
+        if lote is None or lt.lance_inicial is None:
+            continue
+        if lote.lance_inicial == lt.lance_inicial and lote.ja_tem_lance == lt.ja_tem_lance:
+            continue
+        if lt.ja_tem_lance and (lote.lance_inicial is None or lt.lance_inicial > lote.lance_inicial):
+            novos.append(lote.id)
+        Lote.objects.filter(pk=lote.pk).update(lance_inicial=lt.lance_inicial, ja_tem_lance=lt.ja_tem_lance)
+    return {'lances_em': agora, 'novos': novos, 'leu': True}
