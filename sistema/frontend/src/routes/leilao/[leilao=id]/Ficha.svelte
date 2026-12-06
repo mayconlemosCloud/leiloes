@@ -32,6 +32,7 @@
 		aoFechar,
 		aoMudarFotos,
 		status,
+		frescor,
 		placar = null,
 		relatorio = null
 	}: {
@@ -47,6 +48,8 @@
 		aoFechar: () => void;
 		aoMudarFotos: () => void;
 		status: Snippet;
+		/** "Lances do site às 14:02 · ↻ Atualizar": vale para todas as abas da ficha. */
+		frescor?: Snippet;
 		/** O placar, quando este lote é o que está passando (a aba Conta usa o lance de agora). */
 		placar?: DadosDoPlacar | null;
 		relatorio?: RelatorioCompleto | null;
@@ -163,6 +166,7 @@
 			<Etiqueta>{lote.tipo === 'moto' ? 'Moto' : 'Carro'}</Etiqueta>
 			{#if lote.ano}<Etiqueta>{lote.ano}</Etiqueta>{/if}
 		</div>
+		{#if frescor}<div class="frescor-ficha">{@render frescor()}</div>{/if}
 
 		<Segmento
 			rotulo="Partes da ficha"
@@ -370,6 +374,9 @@
 </aside>
 
 <style>
+	.frescor-ficha {
+		margin: -4px -4px 2px;
+	}
 	.ficha {
 		display: none;
 	}

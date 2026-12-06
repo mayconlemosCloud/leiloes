@@ -227,6 +227,15 @@
 				aoFechar={() => (aberto = null)}
 				aoMudarFotos={() => invalidateAll()}
 			>
+				{#snippet frescor()}
+					<FrescorLances
+						leilaoId={agenda.leilao_id}
+						lancesEm={agenda.lances_em}
+						pode={agenda.atualiza_lances}
+						automatico={false}
+						aoAtualizar={lancesAtualizados}
+					/>
+				{/snippet}
 				{#snippet status()}
 					<StatusRelatorio
 						loteId={sel.id}

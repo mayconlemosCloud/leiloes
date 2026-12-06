@@ -10,6 +10,7 @@
 		lancesEm,
 		pode,
 		leiloeiro = '',
+		automatico = true,
 		aoAtualizar
 	}: {
 		leilaoId: number;
@@ -18,6 +19,8 @@
 		pode: boolean;
 		/** o aviso de "bloqueia leitura" é só da Sodré (antes aparecia em todo leilão sem link). */
 		leiloeiro?: string;
+		/** só um lugar da tela atualiza sozinho (a lista); a ficha só tem o botão. */
+		automatico?: boolean;
 		/** lotes cujo lance subiu; a página recarrega a lista. */
 		aoAtualizar: (novos: number[]) => Promise<void> | void;
 	} = $props();
@@ -49,7 +52,7 @@
 
 	// sozinho a cada 3 min, só com a tela à vista (aba escondida não gasta)
 	$effect(() => {
-		if (!pode) return;
+		if (!pode || !automatico) return;
 		const id = setInterval(() => {
 			if (document.visibilityState === 'visible') void atualizar();
 		}, AUTOMATICO);

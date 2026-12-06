@@ -210,6 +210,12 @@ test('atualizar os lances da lista marca quem subiu até abrir a ficha', async (
 		await page.screenshot({ path: `${process.env.PRINTS}/lances-atualizados.png` });
 
 	await item.click();
+	// o mesmo "Atualizar" no topo da ficha, para todas as abas (sem o automático duplicado)
+	const ficha = page.getByRole('complementary', { name: /Detalhe do lote/ });
+	await ficha.getByRole('button', { name: '↻ Atualizar' }).click();
+	await expect(ficha.getByRole('status').filter({ hasText: '1 lance novo' })).toBeVisible();
+	if (process.env.PRINTS)
+		await ficha.screenshot({ path: `${process.env.PRINTS}/ficha-atualizar.png` });
 	await page.keyboard.press('Escape');
 	await expect(page.getByText('↑ subiu')).toHaveCount(0);
 });
