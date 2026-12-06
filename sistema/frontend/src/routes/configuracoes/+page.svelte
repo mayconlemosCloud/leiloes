@@ -1,8 +1,8 @@
 <script lang="ts">
-	// Configurações da equipe: hoje, qual IA faz a análise completa e a pesquisa de preço.
+	// Configurações da equipe: qual IA faz a análise completa e as premissas das faixas de revenda.
 	import { resolve } from '$app/paths';
 	import { conta } from '#modulos/contas';
-	import { ConfigIA } from '#modulos/configuracoes';
+	import { ConfigIA, Premissas } from '#modulos/configuracoes';
 </script>
 
 <div class="tela">
@@ -14,6 +14,12 @@
 	</p>
 	{#if conta.eu.equipe}
 		<ConfigIA />
+		<h2 id="premissas">Premissas de revenda</h2>
+		<p class="s">
+			Os números que montam as faixas “Por quanto você revende” do relatório. Tudo editável; vale na
+			hora para todos os relatórios.
+		</p>
+		<Premissas />
 	{:else if conta.carregada}
 		<p class="s">Só a equipe mexe aqui.</p>
 	{/if}
@@ -31,6 +37,11 @@
 		font-size: 24px;
 		font-weight: 800;
 		letter-spacing: -0.4px;
+	}
+	h2 {
+		font-size: 20px;
+		font-weight: 800;
+		margin-top: 18px;
 	}
 	.s {
 		font-size: 14px;

@@ -20,7 +20,7 @@ from urllib.parse import urlsplit
 from modulos.relatorios.dominio import achados_do_parecer
 from modulos.relatorios.portas import Achado, Andamento, LoteParaAnalise, Resultado
 
-from .ia_claude import PROMPT, PROMPT_PRECO, baixar_fotos, dados_do_lote, revisao
+from .ia_claude import PROMPT_PRECO, baixar_fotos, pedido
 
 PASTA_CODEX = Path(os.environ.get('CODEX_HOME') or Path.home() / '.codex')
 API = 'https://api.openai.com/v1'
@@ -56,7 +56,7 @@ def _resultado(parecer: dict, fonte: str) -> Resultado:
 
 
 def _pedido(lote: LoteParaAnalise, n_fotos: int) -> str:
-    return PROMPT.format(dados=dados_do_lote(lote) + revisao(lote), fotos=_txt_fotos(n_fotos))
+    return pedido(lote, _txt_fotos(n_fotos))
 
 
 def _passo_busca(acao: dict) -> str:

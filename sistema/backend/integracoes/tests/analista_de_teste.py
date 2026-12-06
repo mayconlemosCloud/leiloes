@@ -33,4 +33,39 @@ class AnalistaDeTeste:
             sem_pressa=reais(base * Decimal('0.92')),
             anuncios=0,
             fonte='teste',
+            parecer=_parecer(base),
         )
+
+
+def _parecer(base: Decimal) -> dict:
+    """parecer no formato do pedido v2, só para os testes: 6 anúncios comuns em volta da FIPE."""
+    precos = [round(float(base) * f) for f in (0.90, 0.95, 1.0, 1.0, 1.05, 1.10)]
+    return {
+        'veredito': 'Com cuidado',
+        'nota': {'valor': 7, 'descontos': ['-3: exemplo de teste']},
+        'resumo': 'Parecer de teste.',
+        'origem': {
+            'tipo': 'financeira',
+            'monta': None,
+            'alertas': [],
+            'base': 'ficha',
+            'certeza': 'provável',
+        },
+        'mercado': {
+            'onde_procurou': 'teste',
+            'anuncios': [
+                {
+                    'titulo': f'Anúncio de teste {i}',
+                    'preco': p,
+                    'local': 'Rio/RJ',
+                    'link': f'https://exemplo.test/{i}',
+                    'de_leilao': False,
+                }
+                for i, p in enumerate(precos, start=1)
+            ],
+            'pares': [],
+            'tendencia_preco': 'estável',
+        },
+        'faixa_esperada': {'faixa': 'boa', 'por_que': 'Carro limpo, documento ok (teste).'},
+        'analise': {'perfil_desconto': 'Desconto – Carro limpo', 'exposicao_chineses': 'Baixa'},
+    }

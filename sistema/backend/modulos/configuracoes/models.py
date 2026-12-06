@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.db import models
 
 
@@ -14,3 +16,39 @@ class ConfigIA(models.Model):
 
     def __str__(self) -> str:
         return f'{self.provedor} {self.modelo}'.strip()
+
+
+def _pct(padrao: str):
+    return models.DecimalField(max_digits=5, decimal_places=2, default=Decimal(padrao))
+
+
+class PremissasRevenda(models.Model):
+    """Os números das faixas de revenda (protótipo aprovado em 06/12). Uma linha só (pk=1), mudada na tela
+    Configurações › Premissas de revenda. Percentuais em % (20 = 20%)."""
+
+    # quanto carro de leilão vale menos que o comum, pelo estado (usado quando faltam anúncios de leilão)
+    desconto_limpo = _pct('20')
+    desconto_mecanico = _pct('30')
+    desconto_sinistro = _pct('35')
+    desconto_grave = _pct('40')
+    # a mais no desconto: o modelo sofre concorrência dos chineses (alta/média) e o preço já está caindo
+    chineses_alta = _pct('5')
+    chineses_media = _pct('2')
+    preco_caindo = _pct('3')
+    min_anuncios_leilao = models.PositiveSmallIntegerField(default=5)
+    # negociação de cada faixa: quanto sai abaixo do anúncio
+    neg_otima = _pct('2')
+    neg_boa = _pct('5')
+    neg_apertada = _pct('8')
+    neg_limite = _pct('15')
+    # onde a IA procura anúncios
+    cidade = models.CharField(max_length=60, default='RJ')
+    min_anuncios = models.PositiveSmallIntegerField(default=5)
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'premissas de revenda'
+        verbose_name_plural = 'premissas de revenda'
+
+    def __str__(self) -> str:
+        return 'Premissas de revenda'

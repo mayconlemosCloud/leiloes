@@ -5,10 +5,13 @@ from typing import Any
 from django.conf import settings
 from django.utils import timezone
 
+from modulos.configuracoes import api as configuracoes
+from modulos.leiloes import api as leiloes
 from modulos.precos import api as precos
 from nucleo.erros import ErroDeNegocio
 from nucleo.saida import para_json
 
+from . import dominio
 from .esquemas import AndamentoRelatorio
 from .models import Acesso, Relatorio
 
@@ -113,12 +116,85 @@ def relatorio_completo(*, pessoa: Any, lote_id: int) -> dict[str, Any]:
     if acesso is None or acesso.relatorio.estado != Relatorio.Estado.PRONTO:
         raise ErroDeNegocio('relatorio_indisponivel', 'Este relatório ainda não está com você.', 404)
     margem = precos.margem_do_lote(lote_id)
+    conteudo = acesso.relatorio.conteudo or {}
     return {
         'lote_id': lote_id,
-        'achados': (acesso.relatorio.conteudo or {}).get('achados', []),
-        'parecer': _parecer(acesso.relatorio.conteudo or {}),
+        'achados': conteudo.get('achados', []),
+        'parecer': _parecer(conteudo),
         'margem': asdict(margem) if margem else None,
+        'revenda': revenda(lote_id, conteudo.get('parecer')),
     }
+
+
+def _dict(v) -> dict:
+    return v if isinstance(v, dict) else {}
+
+
+def _f(v) -> float | None:
+    return None if v is None else float(v)
+
+
+def revenda(lote_id: int, parecer) -> dict | None:
+    """as 4 faixas, calculadas na hora com as premissas de agora (mudou a premissa, muda a conta)."""
+    lote = leiloes.lote_resumo(lote_id)
+    if lote is None:
+        return None
+    p = _dict(parecer)
+    mercado, analise = _dict(p.get('mercado')), _dict(p.get('analise'))
+    premissas = configuracoes.premissas_revenda()
+    base = dominio.base_de_preco(
+        anuncios=mercado.get('anuncios'),
+        pares=mercado.get('pares'),
+        perfil=str(analise.get('perfil_desconto') or ''),
+        exposicao=str(analise.get('exposicao_chineses') or ''),
+        caindo=str(mercado.get('tendencia_preco') or '').lower().startswith('cain'),
+        premissas=premissas,
+        painel=precos.mercado_do_lote(lote_id),
+    )
+    if base is None:
+        return None
+    comissao, taxa = float(lote.comissao_pct), float(lote.taxa)
+    atual, maximo = _f(lote.lance_inicial), _f(lote.lance_maximo)
+    faixas = dominio.faixas_de_revenda(
+        precos=base['precos'],
+        premissas=premissas,
+        comissao_pct=comissao,
+        taxa=taxa,
+        lance_atual=atual,
+        lance_max=maximo,
+    )
+    esperada = _dict(p.get('faixa_esperada'))
+    faixa_ia = str(esperada.get('faixa') or '').replace('-', '_')
+    return {
+        'etiqueta': base['etiqueta'],
+        'explicacao': base['explicacao'],
+        'desconto': base['desconto'],
+        'lance_atual': atual,
+        'lance_max': maximo,
+        'total_atual': None if atual is None else round(atual * (1 + comissao / 100) + taxa, 2),
+        'total_max': None if maximo is None else round(maximo * (1 + comissao / 100) + taxa, 2),
+        'comissao_pct': comissao,
+        'taxa': taxa,
+        'faixas': faixas,
+        'faixa_ia': faixa_ia if faixa_ia in {f['chave'] for f in faixas} else None,
+        'faixa_ia_por_que': str(esperada.get('por_que') or ''),
+        'conserto': _conserto(p),
+        'anuncios': base['anuncios'],
+        'so_otima_sobra': dominio.so_otima_sobra(faixas, usar_atual=atual is not None),
+    }
+
+
+def _conserto(p: dict) -> dict | None:
+    """peças confirmadas somadas + o texto da IA. Fica fora da conta das faixas."""
+    pecas = [x for x in _lista(p.get('pecas')) if isinstance(x, dict) and x.get('confirmado') is not False]
+    pmin = [dominio.numero(x.get('preco_min')) for x in pecas]
+    pmax = [dominio.numero(x.get('preco_max') or x.get('preco_min')) for x in pecas]
+    c = {
+        'pecas_min': sum(v for v in pmin if v) or None,
+        'pecas_max': sum(v for v in pmax if v) or None,
+        'texto': str(p.get('custo_reparo_estimado') or ''),
+    }
+    return c if c['pecas_min'] or c['texto'] else None
 
 
 def _lista(v) -> list:
@@ -149,7 +225,12 @@ def _parecer(conteudo: dict) -> dict | None:
 
     return {
         'veredito': str(p.get('veredito') or ''),
+        **_nota(p.get('nota')),
         'resumo': str(p.get('resumo') or ''),
+        'fatos': _fatos(p),
+        'pontos_fortes': [com_link(x) for x in _lista(p.get('pontos_fortes'))],
+        'mercado': _mercado(p.get('mercado')),
+        'historico': str(p.get('historico') or ''),
         'ate_onde_ir': str(p.get('ate_onde_ir') or ''),
         'riscos': [com_link(x) for x in _lista(p.get('riscos'))],
         'problemas_do_modelo': [com_link(x) for x in _lista(p.get('problemas_do_modelo'))],
@@ -175,3 +256,85 @@ def _parecer(conteudo: dict) -> dict | None:
         'fontes': [str(x) for x in _lista(p.get('fontes')) if str(x).startswith('http')],
         'fonte_ia': str(conteudo.get('fonte') or ''),
     }
+
+
+def _nota(n) -> dict:
+    """pedido v1: nota é número; v2: {"valor": 7, "descontos": ["-2: ..."]}."""
+    if isinstance(n, dict):
+        valor, descontos = n.get('valor'), [str(x) for x in _lista(n.get('descontos'))]
+    else:
+        valor, descontos = n, []
+    try:
+        valor = float(valor) if valor not in (None, '') else None
+    except (TypeError, ValueError):
+        valor = None
+    return {'nota': valor, 'nota_descontos': descontos}
+
+
+def _mercado(m) -> dict | None:
+    if not isinstance(m, dict):
+        return None
+    campos = ('onde_procurou', 'data_pesquisa', 'lacunas', 'revende', 'seguro', 'tendencia_preco')
+    return {c: str(m.get(c) or '') for c in campos}
+
+
+def _sim_nao(v) -> str:
+    return 'sim' if v is True else 'não' if v is False else 'não se sabe'
+
+
+def _fatos(p: dict) -> list[dict]:
+    """origem, documento, estado e edital do pedido v2, em frases curtas."""
+    out = []
+
+    def fato(grupo, texto, base='', certeza=''):
+        if texto:
+            out.append(
+                {'grupo': grupo, 'texto': str(texto), 'base': str(base or ''), 'certeza': str(certeza or '')}
+            )
+
+    o = _dict(p.get('origem'))
+    if o:
+        tipos = {
+            'financeira': 'financeira/banco',
+            'seguradora': 'seguradora',
+            'patio': 'pátio/Detran',
+            'frota': 'frota',
+        }
+        tipo = tipos.get(str(o.get('tipo') or ''), o.get('tipo'))
+        monta = f', {o["monta"]} monta' if o.get('monta') else ''
+        fato('Origem', tipo and f'Veio de {tipo}{monta}.', o.get('trecho') or o.get('base'), o.get('certeza'))
+        for a in _lista(o.get('alertas')):
+            fato('Origem', a, o.get('base'), o.get('certeza'))
+    d = _dict(p.get('documento'))
+    if d:
+        fato('Documento', f'Vem com documento: {_sim_nao(d.get("tem_documento"))}.', 'edital')
+        if d.get('debitos_quem_paga'):
+            fato(
+                'Documento',
+                f'Débitos (IPVA, multas): paga o {d["debitos_quem_paga"]}.',
+                d.get('trecho_edital'),
+            )
+    e = _dict(p.get('estado'))
+    if e:
+        km = e.get('km')
+        km = (
+            f' · km {km:,.0f}'.replace(',', '.')
+            if isinstance(km, (int, float)) and not isinstance(km, bool)
+            else ''
+        )
+        fato(
+            'Estado',
+            f'Chave: {_sim_nao(e.get("chave"))} · liga: {_sim_nao(e.get("liga"))}{km}',
+            e.get('base'),
+        )
+    ed = _dict(p.get('edital'))
+    for chave, rotulo in (
+        ('prazo_pagamento', 'Pagar em'),
+        ('retirada', 'Retirada'),
+        ('multa_desistencia', 'Multa se desistir'),
+    ):
+        if ed.get(chave):
+            fato('Edital', f'{rotulo}: {ed[chave]}', 'edital')
+    for x in _lista(ed.get('outros')):
+        fato('Edital', x, 'edital')
+    return out

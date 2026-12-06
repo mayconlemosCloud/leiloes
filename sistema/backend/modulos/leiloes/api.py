@@ -18,6 +18,8 @@ class LoteResumo:
     taxa: Decimal
     ano: int | None = None
     modelo_fipe: str = ''
+    lance_inicial: Decimal | None = None  # o lance de agora no site (ou o inicial)
+    lance_maximo: Decimal | None = None  # o máximo da análise grátis
 
 
 def _resumo(lote: Lote) -> LoteResumo:
@@ -32,6 +34,8 @@ def _resumo(lote: Lote) -> LoteResumo:
         taxa=taxa,
         ano=lote.ano,
         modelo_fipe=lote.modelo_fipe,
+        lance_inicial=lote.lance_inicial,
+        lance_maximo=lote.lance_maximo,
     )
 
 
@@ -64,6 +68,9 @@ class LoteParaIA:
     fipe: Decimal | None
     conta: dict
     versoes: tuple[str, ...]
+    tipo: str = 'carro'
+    edital: str = ''
+    comissao_pct: Decimal = Decimal(5)
 
 
 def lote_para_ia(lote_id: int) -> LoteParaIA | None:
@@ -96,6 +103,9 @@ def lote_para_ia(lote_id: int) -> LoteParaIA | None:
         fipe=lote.fipe,
         conta={k: (str(v) if isinstance(v, Decimal) else v) for k, v in conta.items() if v not in (None, '')},
         versoes=tuple(o['modelo'] for o in servicos.versoes_fipe(lote_id)),
+        tipo=lote.tipo,
+        edital=lote.leilao.link_edital,
+        comissao_pct=lote.leilao.comissao_pct,
     )
 
 

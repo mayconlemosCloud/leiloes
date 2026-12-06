@@ -1,13 +1,17 @@
 <script lang="ts">
-	// A análise completa: margem de revenda em duas faixas e o que a IA achou nas fotos.
+	// A análise completa: por quanto revende (4 faixas, conta do servidor) e o que a IA achou.
 	import { reaisComCentavos } from '#lib/nucleo/dinheiro.ts';
 	import { quando } from '#lib/nucleo/datas.ts';
 	import Etiqueta from '#lib/ui/Etiqueta.svelte';
+	import { conta } from '#modulos/contas';
+	import { RevendaFaixas } from '#modulos/relatorios';
 	import type { Tom } from '#lib/ui/tom.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
-	const margem = $derived(data.relatorio.margem);
+	// relatório antigo (sem faixas) ainda mostra a margem de duas faixas
+	const revenda = $derived(data.relatorio.revenda);
+	const margem = $derived(revenda ? null : data.relatorio.margem);
 
 	const TOM_DO_ACHADO: Record<string, Tom> = { bom: 'ok', aviso: 'aviso', ruim: 'ruim' };
 	const p = $derived(data.relatorio.parecer);
@@ -27,6 +31,12 @@
 <div class="tela">
 	<button type="button" class="voltar" onclick={() => history.back()}>← Voltar</button>
 	<h1>Análise do lote</h1>
+
+	{#if revenda}
+		<section class="cartao">
+			<RevendaFaixas {revenda} equipe={conta.eu.equipe} />
+		</section>
+	{/if}
 
 	{#if margem}
 		<section class="cartao" aria-label="Margem de revenda">
@@ -57,11 +67,62 @@
 	{#if p}
 		<section class="cartao" aria-label="Parecer da IA">
 			<h2>Parecer sobre o lote</h2>
-			{#if p.veredito}<Etiqueta tom={tomVeredito(p.veredito)} ponto>{p.veredito}</Etiqueta>{/if}
+			{#if p.veredito}<Etiqueta tom={tomVeredito(p.veredito)} ponto>
+					{p.veredito}{p.nota != null ? ` · nota ${p.nota.toLocaleString('pt-BR')}` : ''}
+				</Etiqueta>{/if}
 			{#if p.resumo}<p>{p.resumo}</p>{/if}
+			{#if p.nota_descontos.length}<p class="s">
+					<b>O que tirou da nota:</b>
+					{p.nota_descontos.join(' · ')}
+				</p>{/if}
+			{#if p.historico}<p class="s"><b>Histórico:</b> {p.historico}</p>{/if}
 			{#if p.ate_onde_ir}<p class="s"><b>Até onde ir:</b> {p.ate_onde_ir}</p>{/if}
 			{#if p.fonte_ia}<p class="nota">Feita por {p.fonte_ia}</p>{/if}
 		</section>
+
+		{#if p.fatos.length}
+			<section class="cartao" aria-label="Origem, documento e edital">
+				<h2>Origem, documento e edital</h2>
+				<ul class="lista">
+					{#each p.fatos as f, i (i)}
+						<li>
+							<b>{f.grupo}</b> <span>{f.texto}</span>
+							{#if f.base || f.certeza}<span class="s">
+									{[f.certeza, f.base].filter(Boolean).join(' · ')}
+								</span>{/if}
+						</li>
+					{/each}
+				</ul>
+			</section>
+		{/if}
+
+		{#if p.mercado && (p.mercado.revende || p.mercado.lacunas || p.mercado.seguro)}
+			<section class="cartao" aria-label="Mercado de revenda">
+				<h2>Mercado de revenda</h2>
+				<ul class="lista">
+					{#if p.mercado.revende}<li><b>Revende</b> <span>{p.mercado.revende}</span></li>{/if}
+					{#if p.mercado.tendencia_preco}<li>
+							<b>Preço de usado</b> <span>{p.mercado.tendencia_preco}</span>
+						</li>{/if}
+					{#if p.mercado.seguro}<li><b>Seguro</b> <span>{p.mercado.seguro}</span></li>{/if}
+					{#if p.mercado.lacunas}<li><b>Faltou</b> <span>{p.mercado.lacunas}</span></li>{/if}
+				</ul>
+				{#if p.mercado.onde_procurou}<p class="nota">
+						Procurou em {p.mercado.onde_procurou}{p.mercado.data_pesquisa
+							? ` · ${p.mercado.data_pesquisa}`
+							: ''}
+					</p>{/if}
+			</section>
+		{/if}
+
+		{#if p.pontos_fortes.length}
+			<section class="cartao" aria-label="Pontos fortes">
+				<h2>Pontos fortes</h2>
+				<ul class="lista">
+					{#each p.pontos_fortes as r, i (i)}<li>{r.titulo}</li>{/each}
+				</ul>
+			</section>
+		{/if}
 
 		{#if p.pecas.length || p.custo_reparo_estimado}
 			<section class="cartao" aria-label="Peças e conserto">

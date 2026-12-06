@@ -76,7 +76,8 @@ test('a equipe pede a análise completa, vê a IA trabalhando e pode refazer', a
 	).toBeVisible();
 	// protótipo v6: as etapas feitas com ✓, quem está fazendo e o tempo
 	const ficha = page.getByRole('complementary', { name: /Detalhe do lote/ });
-	await expect(ficha.getByText(/✓ Olhando a foto 2 de 15/)).toBeVisible();
+	// a etapa mais recente feita fica à vista (as antigas recolhem)
+	await expect(ficha.getByText(/✓ Olhando a foto \d+ de 15/).last()).toBeVisible();
 	await expect(ficha.getByText(/Fazendo: IA de teste · começou há/)).toBeVisible();
 	if (process.env.PRINTS) await page.screenshot({ path: `${process.env.PRINTS}/gerando.png` });
 	await expect(page.getByText('Análise pronta').first()).toBeVisible({ timeout: 15_000 });
@@ -84,9 +85,43 @@ test('a equipe pede a análise completa, vê a IA trabalhando e pode refazer', a
 	if (process.env.PRINTS) await page.screenshot({ path: `${process.env.PRINTS}/pronta.png` });
 	await expect(page.getByRole('button', { name: 'Refazer análise completa' })).toBeVisible();
 
+	// as 4 faixas de revenda na ficha, com a que a IA espera destacada
+	const revenda = ficha.getByRole('region', { name: 'Por quanto você revende' });
+	await expect(revenda.getByText('A IA acha que vende aqui:')).toBeVisible();
+	if (process.env.PRINTS) await page.screenshot({ path: `${process.env.PRINTS}/faixas.png` });
+
 	await page.getByRole('link', { name: 'Ver análise' }).click();
-	// FIPE 44.468 → analista de teste revende rápido por 80% = 35.574,40 → lance até (35.574,40 − 850) ÷ 1,05
-	await expect(page.getByText('lance até R$ 33.070,85')).toBeVisible();
+	// analista de teste: 6 anúncios comuns em volta da FIPE 44.468, carro limpo (−20%) →
+	// preço do meio 35.574,40 − 5% de negociação = 33.795,68 → faixa Boa revende por R$ 33.800
+	const completo = page.getByRole('region', { name: 'Por quanto você revende' });
+	await expect(completo.getByText('Estimado')).toBeVisible();
+	await expect(completo.getByText('R$ 33.800').first()).toBeVisible();
+	await expect(page.getByText('Até quanto dar de lance')).toHaveCount(0); // a margem antiga sai
+	if (process.env.PRINTS) {
+		await page.setViewportSize({ width: 1280, height: 900 });
+		await page.screenshot({
+			path: `${process.env.PRINTS}/relatorio-computador.png`,
+			fullPage: true
+		});
+	}
+});
+
+test('a equipe muda as premissas de revenda', async ({ page }) => {
+	await entrar(page);
+	await page.goto('/configuracoes');
+	await expect(page.getByRole('heading', { name: 'Premissas de revenda' })).toBeVisible();
+	if (process.env.PRINTS)
+		await page.screenshot({ path: `${process.env.PRINTS}/premissas.png`, fullPage: true });
+	const boa = page.getByRole('spinbutton', { name: /Boa/ });
+	await expect(boa).toHaveValue('5');
+	await boa.fill('6');
+	await page.getByRole('button', { name: 'Salvar premissas' }).click();
+	await expect(page.getByText('Salvo. Os relatórios já mostram')).toBeVisible();
+	await page.reload();
+	await expect(page.getByRole('spinbutton', { name: /Boa/ })).toHaveValue('6');
+	await page.getByRole('spinbutton', { name: /Boa/ }).fill('5'); // devolve (banco e2e)
+	await page.getByRole('button', { name: 'Salvar premissas' }).click();
+	await expect(page.getByText('Salvo. Os relatórios já mostram')).toBeVisible();
 });
 
 test('placar ao vivo recebe a leitura e mostra o "você pagaria"', async ({ page }) => {

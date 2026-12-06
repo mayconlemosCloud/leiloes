@@ -156,6 +156,7 @@ def relatorio_gerar(relatorio_id: int) -> None:
                 passo=0, total=0, agora=f'Ficha lida e {len(fotos)} fotos separadas. Chamando {nome_ia}'
             )
             _salvar_e_avisar(rel)
+        premissas = configuracoes.premissas_revenda()
         dados = LoteParaAnalise(
             id=lote.id,
             titulo=lote.titulo,
@@ -171,6 +172,11 @@ def relatorio_gerar(relatorio_id: int) -> None:
             pergunta=rel.pergunta,
             mercado=_mercado_para_ia(rel.lote_id),
             anterior=anterior if rel.pergunta else None,
+            tipo=lote.tipo,
+            edital=lote.edital,
+            cidade=premissas['cidade'],
+            comissao_pct=lote.comissao_pct,
+            min_anuncios=premissas['min_anuncios'],
         )
         for item in analista.analisar(dados):
             with transaction.atomic():

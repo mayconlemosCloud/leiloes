@@ -113,6 +113,56 @@
         "title": "Agenda",
         "type": "object"
       },
+      "Anuncio": {
+        "properties": {
+          "de_leilao": {
+            "default": false,
+            "title": "De Leilao",
+            "type": "boolean"
+          },
+          "km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Km"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link"
+          },
+          "local": {
+            "default": "",
+            "title": "Local",
+            "type": "string"
+          },
+          "preco": {
+            "title": "Preco",
+            "type": "number"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "titulo",
+          "preco"
+        ],
+        "title": "Anuncio",
+        "type": "object"
+      },
       "BuscaSituacao": {
         "properties": {
           "estado": {
@@ -231,6 +281,40 @@
         "title": "ConfigIASaida",
         "type": "object"
       },
+      "Conserto": {
+        "description": "fica FORA da conta: só ideia para decidir.",
+        "properties": {
+          "pecas_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pecas Max"
+          },
+          "pecas_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pecas Min"
+          },
+          "texto": {
+            "default": "",
+            "title": "Texto",
+            "type": "string"
+          }
+        },
+        "title": "Conserto",
+        "type": "object"
+      },
       "Entrada": {
         "properties": {
           "senha": {
@@ -285,6 +369,103 @@
           "token_tempo_real"
         ],
         "title": "Eu",
+        "type": "object"
+      },
+      "Faixa": {
+        "properties": {
+          "chave": {
+            "enum": [
+              "otima",
+              "boa",
+              "apertada",
+              "no_limite"
+            ],
+            "title": "Chave",
+            "type": "string"
+          },
+          "como": {
+            "title": "Como",
+            "type": "string"
+          },
+          "empata": {
+            "title": "Empata",
+            "type": "number"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "prazo": {
+            "title": "Prazo",
+            "type": "string"
+          },
+          "revenda": {
+            "title": "Revenda",
+            "type": "number"
+          },
+          "sobra_atual": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sobra Atual"
+          },
+          "sobra_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sobra Max"
+          }
+        },
+        "required": [
+          "chave",
+          "nome",
+          "como",
+          "prazo",
+          "revenda",
+          "sobra_atual",
+          "sobra_max",
+          "empata"
+        ],
+        "title": "Faixa",
+        "type": "object"
+      },
+      "Fato": {
+        "description": "origem, documento, estado e edital (pedido v2): o que a IA achou, de onde tirou e quão certa está.",
+        "properties": {
+          "base": {
+            "default": "",
+            "title": "Base",
+            "type": "string"
+          },
+          "certeza": {
+            "default": "",
+            "title": "Certeza",
+            "type": "string"
+          },
+          "grupo": {
+            "title": "Grupo",
+            "type": "string"
+          },
+          "texto": {
+            "title": "Texto",
+            "type": "string"
+          }
+        },
+        "required": [
+          "grupo",
+          "texto"
+        ],
+        "title": "Fato",
         "type": "object"
       },
       "FavoritoSaida": {
@@ -923,6 +1104,42 @@
         "title": "MercadoItem",
         "type": "object"
       },
+      "MercadoResumo": {
+        "properties": {
+          "data_pesquisa": {
+            "default": "",
+            "title": "Data Pesquisa",
+            "type": "string"
+          },
+          "lacunas": {
+            "default": "",
+            "title": "Lacunas",
+            "type": "string"
+          },
+          "onde_procurou": {
+            "default": "",
+            "title": "Onde Procurou",
+            "type": "string"
+          },
+          "revende": {
+            "default": "",
+            "title": "Revende",
+            "type": "string"
+          },
+          "seguro": {
+            "default": "",
+            "title": "Seguro",
+            "type": "string"
+          },
+          "tendencia_preco": {
+            "default": "",
+            "title": "Tendencia Preco",
+            "type": "string"
+          }
+        },
+        "title": "MercadoResumo",
+        "type": "object"
+      },
       "MercadoSaida": {
         "properties": {
           "busca": {
@@ -1005,6 +1222,14 @@
             "title": "Custo Reparo Estimado",
             "type": "string"
           },
+          "fatos": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Fato"
+            },
+            "title": "Fatos",
+            "type": "array"
+          },
           "fonte_ia": {
             "default": "",
             "title": "Fonte Ia",
@@ -1026,6 +1251,21 @@
             "title": "Fotos Vistas",
             "type": "array"
           },
+          "historico": {
+            "default": "",
+            "title": "Historico",
+            "type": "string"
+          },
+          "mercado": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MercadoResumo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "na_visita": {
             "default": [],
             "items": {
@@ -1042,12 +1282,39 @@
             "title": "Nao Deu Para Ver",
             "type": "array"
           },
+          "nota": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nota"
+          },
+          "nota_descontos": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nota Descontos",
+            "type": "array"
+          },
           "pecas": {
             "default": [],
             "items": {
               "$ref": "#/components/schemas/Peca"
             },
             "title": "Pecas",
+            "type": "array"
+          },
+          "pontos_fortes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ComLink"
+            },
+            "title": "Pontos Fortes",
             "type": "array"
           },
           "problemas_do_modelo": {
@@ -1305,6 +1572,85 @@
         "title": "PlacarSaida",
         "type": "object"
       },
+      "Premissas": {
+        "description": "Percentuais em % (20 = 20%).",
+        "properties": {
+          "chineses_alta": {
+            "title": "Chineses Alta",
+            "type": "number"
+          },
+          "chineses_media": {
+            "title": "Chineses Media",
+            "type": "number"
+          },
+          "cidade": {
+            "title": "Cidade",
+            "type": "string"
+          },
+          "desconto_grave": {
+            "title": "Desconto Grave",
+            "type": "number"
+          },
+          "desconto_limpo": {
+            "title": "Desconto Limpo",
+            "type": "number"
+          },
+          "desconto_mecanico": {
+            "title": "Desconto Mecanico",
+            "type": "number"
+          },
+          "desconto_sinistro": {
+            "title": "Desconto Sinistro",
+            "type": "number"
+          },
+          "min_anuncios": {
+            "title": "Min Anuncios",
+            "type": "integer"
+          },
+          "min_anuncios_leilao": {
+            "title": "Min Anuncios Leilao",
+            "type": "integer"
+          },
+          "neg_apertada": {
+            "title": "Neg Apertada",
+            "type": "number"
+          },
+          "neg_boa": {
+            "title": "Neg Boa",
+            "type": "number"
+          },
+          "neg_limite": {
+            "title": "Neg Limite",
+            "type": "number"
+          },
+          "neg_otima": {
+            "title": "Neg Otima",
+            "type": "number"
+          },
+          "preco_caindo": {
+            "title": "Preco Caindo",
+            "type": "number"
+          }
+        },
+        "required": [
+          "desconto_limpo",
+          "desconto_mecanico",
+          "desconto_sinistro",
+          "desconto_grave",
+          "chineses_alta",
+          "chineses_media",
+          "preco_caindo",
+          "min_anuncios_leilao",
+          "neg_otima",
+          "neg_boa",
+          "neg_apertada",
+          "neg_limite",
+          "cidade",
+          "min_anuncios"
+        ],
+        "title": "Premissas",
+        "type": "object"
+      },
       "Provedor": {
         "properties": {
           "explicacao": {
@@ -1381,6 +1727,16 @@
                 "type": "null"
               }
             ]
+          },
+          "revenda": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Revenda"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -1389,6 +1745,142 @@
           "margem"
         ],
         "title": "RelatorioCompleto",
+        "type": "object"
+      },
+      "Revenda": {
+        "description": "Por quanto você revende: 4 faixas calculadas aqui com os anúncios que a IA trouxe e as premissas.",
+        "properties": {
+          "anuncios": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Anuncio"
+            },
+            "title": "Anuncios",
+            "type": "array"
+          },
+          "comissao_pct": {
+            "title": "Comissao Pct",
+            "type": "number"
+          },
+          "conserto": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Conserto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "desconto": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Desconto"
+          },
+          "etiqueta": {
+            "title": "Etiqueta",
+            "type": "string"
+          },
+          "explicacao": {
+            "title": "Explicacao",
+            "type": "string"
+          },
+          "faixa_ia": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Faixa Ia"
+          },
+          "faixa_ia_por_que": {
+            "default": "",
+            "title": "Faixa Ia Por Que",
+            "type": "string"
+          },
+          "faixas": {
+            "items": {
+              "$ref": "#/components/schemas/Faixa"
+            },
+            "title": "Faixas",
+            "type": "array"
+          },
+          "lance_atual": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lance Atual"
+          },
+          "lance_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lance Max"
+          },
+          "so_otima_sobra": {
+            "default": false,
+            "title": "So Otima Sobra",
+            "type": "boolean"
+          },
+          "taxa": {
+            "title": "Taxa",
+            "type": "number"
+          },
+          "total_atual": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Atual"
+          },
+          "total_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Max"
+          }
+        },
+        "required": [
+          "etiqueta",
+          "explicacao",
+          "desconto",
+          "lance_atual",
+          "lance_max",
+          "total_atual",
+          "total_max",
+          "comissao_pct",
+          "taxa",
+          "faixas"
+        ],
+        "title": "Revenda",
         "type": "object"
       },
       "SaldoSaida": {
@@ -1815,6 +2307,69 @@
           }
         ],
         "summary": "Ia Modelos",
+        "tags": [
+          "configurações"
+        ]
+      }
+    },
+    "/api/configuracoes/revenda": {
+      "get": {
+        "description": "Só a equipe: os números que montam as faixas de revenda.",
+        "operationId": "modulos_configuracoes_rotas_premissas",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Premissas"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Premissas",
+        "tags": [
+          "configurações"
+        ]
+      },
+      "put": {
+        "operationId": "modulos_configuracoes_rotas_premissas_salvar",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Premissas"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Premissas"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Premissas Salvar",
         "tags": [
           "configurações"
         ]

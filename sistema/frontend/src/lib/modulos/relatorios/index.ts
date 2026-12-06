@@ -1,6 +1,7 @@
 // Fachada do módulo: quem é de fora importa só daqui (regra conferida pelo ESLint).
 export { default as StatusRelatorio } from './StatusRelatorio.svelte';
 export { default as MargemNoPlacar } from './MargemNoPlacar.svelte';
+export { default as RevendaFaixas } from './RevendaFaixas.svelte';
 export {
 	carregarRelatorio,
 	RelatoriosDosLotes,

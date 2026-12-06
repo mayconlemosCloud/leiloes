@@ -65,11 +65,35 @@ class FotoVista(Schema):
     o_que_vi: str
 
 
+class Fato(Schema):
+    """origem, documento, estado e edital (pedido v2): o que a IA achou, de onde tirou e quão certa está."""
+
+    grupo: str  # Origem | Documento | Estado | Edital
+    texto: str
+    base: str = ''  # ficha, edital, foto N, pesquisa, conta
+    certeza: str = ''  # certo | provável | suspeita
+
+
+class MercadoResumo(Schema):
+    onde_procurou: str = ''
+    data_pesquisa: str = ''
+    lacunas: str = ''
+    revende: str = ''  # rápido | normal | devagar
+    seguro: str = ''
+    tendencia_preco: str = ''
+
+
 class Parecer(Schema):
     """a análise completa como a IA escreveu (com os links), para a tela mostrar igual ao painel atual."""
 
     veredito: str = ''
+    nota: float | None = None
+    nota_descontos: list[str] = []
     resumo: str = ''
+    fatos: list[Fato] = []
+    pontos_fortes: list[ComLink] = []
+    mercado: MercadoResumo | None = None
+    historico: str = ''
     ate_onde_ir: str = ''
     riscos: list[ComLink] = []
     problemas_do_modelo: list[ComLink] = []
@@ -82,8 +106,57 @@ class Parecer(Schema):
     fonte_ia: str = ''
 
 
+class Faixa(Schema):
+    chave: Literal['otima', 'boa', 'apertada', 'no_limite']
+    nome: str
+    como: str
+    prazo: str
+    revenda: float
+    sobra_atual: float | None  # revenda − (lance + comissão + taxa) no lance de agora
+    sobra_max: float | None  # ... no lance máximo
+    empata: float  # lance em que a sobra é zero
+
+
+class Anuncio(Schema):
+    titulo: str
+    preco: float
+    km: float | None = None
+    local: str = ''
+    link: str | None = None
+    de_leilao: bool = False
+
+
+class Conserto(Schema):
+    """fica FORA da conta: só ideia para decidir."""
+
+    pecas_min: float | None = None
+    pecas_max: float | None = None
+    texto: str = ''
+
+
+class Revenda(Schema):
+    """Por quanto você revende: 4 faixas calculadas aqui com os anúncios que a IA trouxe e as premissas."""
+
+    etiqueta: str  # Medido | Medido por pares | Estimado
+    explicacao: str
+    desconto: float | None  # fração tirada do preço do comum (None = anúncios de leilão direto)
+    lance_atual: float | None
+    lance_max: float | None
+    total_atual: float | None  # o que sai do bolso no lance de agora
+    total_max: float | None
+    comissao_pct: float
+    taxa: float
+    faixas: list[Faixa]
+    faixa_ia: str | None = None  # em qual faixa a IA acha que ESTE veículo vende
+    faixa_ia_por_que: str = ''
+    conserto: Conserto | None = None
+    anuncios: list[Anuncio] = []
+    so_otima_sobra: bool = False  # alerta: só sobra vendendo na ótima
+
+
 class RelatorioCompleto(Schema):
     lote_id: int
     achados: list[AchadoSaida]
     margem: MargemSaida | None
     parecer: Parecer | None = None
+    revenda: Revenda | None = None

@@ -1,12 +1,14 @@
 """Escolha da IA (provedor, modelo, chave). Quem sabe falar com cada IA são os adaptadores em
 settings.IA_PROVEDORES; aqui só se guarda a escolha e se monta o adaptador escolhido."""
 
+from decimal import Decimal
+
 from django.conf import settings
 from django.utils.module_loading import import_string
 
 from nucleo.erros import ErroDeNegocio
 
-from .models import ConfigIA
+from .models import ConfigIA, PremissasRevenda
 
 
 def _config() -> ConfigIA:
@@ -105,3 +107,71 @@ def pesquisa_precos():
     if settings.PESQUISA_PRECOS:
         return import_string(settings.PESQUISA_PRECOS)()
     return _montar('precos')
+
+
+# ── premissas de revenda (os números das faixas; protótipo aprovado em 06/12) ──
+
+CAMPOS_PREMISSAS = (
+    'desconto_limpo',
+    'desconto_mecanico',
+    'desconto_sinistro',
+    'desconto_grave',
+    'chineses_alta',
+    'chineses_media',
+    'preco_caindo',
+    'min_anuncios_leilao',
+    'neg_otima',
+    'neg_boa',
+    'neg_apertada',
+    'neg_limite',
+    'cidade',
+    'min_anuncios',
+)
+_INTEIROS = ('min_anuncios_leilao', 'min_anuncios')
+
+
+def _premissas() -> PremissasRevenda:
+    p, _ = PremissasRevenda.objects.get_or_create(pk=1)
+    return p
+
+
+def _como_dict(p: PremissasRevenda) -> dict:
+    d = {}
+    for campo in CAMPOS_PREMISSAS:
+        v = getattr(p, campo)
+        d[campo] = v if isinstance(v, (str, int)) else float(v)
+    return d
+
+
+def premissas() -> dict:
+    """os números que a conta das faixas usa (sem checar quem pede: é leitura interna)."""
+    return _como_dict(_premissas())
+
+
+def premissas_ver(pessoa) -> dict:
+    _so_equipe(pessoa)
+    return premissas()
+
+
+def premissas_salvar(pessoa, dados: dict) -> dict:
+    _so_equipe(pessoa)
+    p = _premissas()
+    for campo in CAMPOS_PREMISSAS:
+        if campo not in dados or dados[campo] is None:
+            continue
+        v = dados[campo]
+        if campo == 'cidade':
+            v = str(v).strip()
+            if not v:
+                raise ErroDeNegocio('premissa_invalida', 'Diga a cidade do comprador.', 400)
+        elif campo in _INTEIROS:
+            v = int(v)
+            if not 1 <= v <= 50:
+                raise ErroDeNegocio('premissa_invalida', 'Quantidade de anúncios entre 1 e 50.', 400)
+        else:
+            v = Decimal(str(v))
+            if not Decimal(0) <= v <= Decimal(90):
+                raise ErroDeNegocio('premissa_invalida', 'Percentual entre 0 e 90.', 400)
+        setattr(p, campo, v)
+    p.save()
+    return premissas()

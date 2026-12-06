@@ -7,7 +7,7 @@
 	import { fotos, pedirAnalise, type LoteNaAgenda } from '#modulos/leiloes';
 	import { porcento, reais } from '#lib/nucleo/dinheiro.ts';
 	import type { DadosDoPlacar } from '#modulos/ao-vivo';
-	import type { RelatorioCompleto } from '#modulos/relatorios';
+	import { RevendaFaixas, type RelatorioCompleto } from '#modulos/relatorios';
 	import { PrecoMercado } from '#modulos/precos';
 	import type { Tom } from '#lib/ui/tom.ts';
 	import Etiqueta from '#lib/ui/Etiqueta.svelte';
@@ -273,6 +273,9 @@
 		{:else if aba === 'relatorio'}
 			{@render status()}
 			{#if relatorio}
+				{#if relatorio.revenda}
+					<div class="cartao-revenda"><RevendaFaixas revenda={relatorio.revenda} {equipe} /></div>
+				{/if}
 				<div class="achados">
 					{#each relatorio.achados as a, i (i)}
 						<div>
@@ -379,6 +382,12 @@
 		font-weight: 800;
 		color: var(--marca-t);
 		cursor: pointer;
+	}
+	.cartao-revenda {
+		background: var(--sup);
+		border-radius: var(--raio-m);
+		box-shadow: 0 0 0 1px var(--ln);
+		padding: 14px;
 	}
 	.conta,
 	.achados {

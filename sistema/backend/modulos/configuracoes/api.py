@@ -13,3 +13,8 @@ def nome_da_ia(analista_montado) -> str:
 
 def pesquisa_precos():
     return servicos.pesquisa_precos()
+
+
+def premissas_revenda() -> dict:
+    """os números das faixas de revenda (Configurações › Premissas de revenda)."""
+    return servicos.premissas()

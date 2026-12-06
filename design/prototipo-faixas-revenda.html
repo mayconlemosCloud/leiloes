@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="claro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leilões · protótipo: faixas de revenda</title>
+<style>
+/* tokens do protótipo v6 (tom B, grafite e violeta) */
+:root{--raio-s:14px;--raio-m:20px;--raio-pilula:999px}
+:root,[data-tema='claro']{--fundo:#f5f4f8;--sup:#fff;--sup2:#f0eef5;--sup3:#e8e6ef;--tx:#18161f;--tx2:#5e5a73;--tx3:#9792ad;--tx-eti:#4a4660;--ln:#e8e6ef;--ln2:#d3d0dd;--marca:#7652fa;--marca-s:#f0ecff;--marca-t:#5b3de6;--ok:#12b76a;--ok-s:#e3f8ee;--ok-t:#067647;--av:#f5a524;--av-s:#fef3dd;--av-t:#9a5b00;--rv:#f04438;--rv-s:#fee9e7;--rv-t:#b42318;--sombra:0 1px 2px rgba(24,22,31,.06),0 10px 28px rgba(24,22,31,.08);color-scheme:light}
+[data-tema='escuro']{--fundo:#0f0e13;--sup:#1a1921;--sup2:#24232c;--sup3:#22212a;--tx:#f1eff7;--tx2:#a8a4ba;--tx3:#6e6a82;--tx-eti:#c9c5d9;--ln:#2a2932;--ln2:#3b3a46;--marca:#7652fa;--marca-s:#2a2448;--marca-t:#c3b5ff;--ok:#32d583;--ok-s:#123224;--ok-t:#6ce9a6;--av:#fdb022;--av-s:#36290f;--av-t:#fec84b;--rv:#f97066;--rv-s:#3a1a1c;--rv-t:#fda29b;--sombra:0 0 0 1px rgba(255,255,255,.06),0 10px 28px rgba(0,0,0,.45);color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:#0c0b10;color:#eee;padding:28px}
+h1{font-size:24px;margin-bottom:6px}.intro{color:#aaa;max-width:960px;line-height:1.5;font-size:14px}
+.intro b{color:#fff}.topo-proto{display:flex;gap:12px;align-items:center;margin:14px 0 22px;flex-wrap:wrap}
+.topo-proto button{background:#2a2448;color:#fff;border:0;border-radius:999px;padding:8px 14px;font:inherit;font-size:13px;cursor:pointer}
+.grade{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.col h3{font-size:14px;color:#fff}.sub{font-size:12px;color:#9a94b5;max-width:360px;margin:4px 0 10px;min-height:32px}
+.fone{width:360px;height:760px;border-radius:34px;overflow:hidden;background:var(--fundo);color:var(--tx);border:8px solid #000;display:flex;flex-direction:column}
+.web{width:1080px;max-width:calc(100vw - 56px);border-radius:14px;overflow:hidden;background:var(--fundo);color:var(--tx);border:6px solid #000}
+.rolo{overflow:auto;flex:1;padding:16px}
+.cab{display:flex;align-items:center;gap:10px;padding:14px 16px;background:var(--sup);border-bottom:1px solid var(--ln)}
+.cab b{font-size:15px}.cab .v{color:var(--marca);font-weight:700;font-size:14px}
+.rot{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--tx2);font-weight:700}
+h2{font-size:20px;margin:2px 0 10px}
+.seg{display:flex;background:var(--sup2);border-radius:var(--raio-pilula);padding:4px;gap:2px;margin:10px 0 14px}
+.seg span{flex:1;text-align:center;font-size:12.5px;font-weight:700;color:var(--tx2);padding:8px 4px;border-radius:var(--raio-pilula);cursor:pointer;white-space:nowrap}
+.seg span.on{background:var(--sup);color:var(--tx);box-shadow:var(--sombra)}
+.cartao{background:var(--sup);border-radius:var(--raio-m);box-shadow:var(--sombra);padding:14px;margin-bottom:12px}
+.cartao h4{font-size:15px;margin-bottom:4px}
+.mu{font-size:12.5px;color:var(--tx2);line-height:1.45}
+.eti{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;border-radius:var(--raio-pilula);padding:4px 10px;background:var(--sup2);color:var(--tx-eti)}
+.eti.av{background:var(--av-s);color:var(--av-t)}.eti.ok{background:var(--ok-s);color:var(--ok-t)}.eti.marca{background:var(--marca-s);color:var(--marca-t)}
+.lk{color:var(--marca);font-weight:700;font-size:13px;text-decoration:none;cursor:pointer}
+.faixa{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:12px 0;border-top:1px solid var(--ln);position:relative}
+.faixa:first-of-type{border-top:0}
+.faixa .nome{font-weight:800;font-size:14.5px;display:flex;align-items:center;gap:8px}
+.faixa .como{font-size:12px;color:var(--tx2)}
+.faixa .preco{font-weight:800;font-size:15px;text-align:right;font-variant-numeric:tabular-nums}
+.faixa .sobra{font-size:12.5px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.pos{color:var(--ok-t)}.neg{color:var(--rv-t)}
+.faixa .emp{grid-column:1/-1;font-size:11.5px;color:var(--tx3)}
+.faixa.ia{background:var(--marca-s);margin:0 -14px;padding:12px 14px;border-radius:12px;border-top-color:transparent}
+.faixa.ia+.faixa{border-top-color:transparent}
+.ponto{width:10px;height:10px;border-radius:50%;flex:none}
+.p-ot{background:var(--ok)}.p-bo{background:#7bd3a5}.p-ap{background:var(--av)}.p-li{background:var(--rv)}
+.regua{display:flex;height:8px;border-radius:9px;overflow:hidden;margin:10px 0 4px}
+.regua i{display:block;height:100%}
+.legenda{display:flex;justify-content:space-between;font-size:11px;color:var(--tx3)}
+.aviso{background:var(--av-s);color:var(--av-t);border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.45;margin-top:10px}
+.alerta{background:var(--rv-s);color:var(--rv-t);border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.45;margin-top:10px}
+.anun{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:9px 0;border-top:1px solid var(--ln);font-size:12.5px}
+.anun b{font-variant-numeric:tabular-nums}.anun small{color:var(--tx2);grid-column:1/-1}
+details summary{cursor:pointer;font-weight:700;font-size:13.5px;color:var(--marca);list-style:none;margin-top:6px}
+details summary::-webkit-details-marker{display:none}
+/* premissas */
+.campo{display:grid;grid-template-columns:1fr 92px;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--ln);font-size:13.5px}
+.campo:first-of-type{border-top:0}
+.campo small{display:block;color:var(--tx2);font-size:11.5px}
+.campo input{width:92px;height:38px;border-radius:12px;border:0;box-shadow:0 0 0 1px var(--ln2);background:var(--sup2);color:var(--tx);text-align:right;padding:0 10px;font:inherit;font-weight:700}
+.campo input:focus{outline:none;box-shadow:0 0 0 2px var(--marca)}
+.bt{display:block;width:100%;text-align:center;background:var(--marca);color:#fff;font-weight:800;border-radius:var(--raio-pilula);padding:14px;margin-top:6px;border:0;font:inherit;font-weight:800;cursor:pointer}
+/* computador */
+.web .corpo{display:grid;grid-template-columns:1fr 1.25fr;gap:18px;padding:18px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--tx2);padding:8px 10px;border-bottom:1px solid var(--ln2)}
+td{white-space:nowrap;padding:11px 10px;border-bottom:1px solid var(--ln);font-variant-numeric:tabular-nums}
+td.n,th.n{text-align:right}
+tr.ia td{background:var(--marca-s)}
+.notas{max-width:1000px;margin-top:30px;color:#bbb;font-size:13.5px;line-height:1.55}
+.notas h2{color:#cfc9ea;font-size:17px;margin:18px 0 8px}.notas li{margin:4px 0 4px 18px}
+</style>
+</head>
+<body>
+<h1>Protótipo: “Por quanto você revende”</h1>
+<p class="intro">Caso real do banco: <b>lote 117 · Honda HR-V EX 2016 · Freitas 07/12</b>. FIPE R$ 80.770 · lance no site R$ 33.000 ·
+lance máximo do sistema R$ 43.583 · taxa R$ 2.700 · 50 anúncios comuns no OLX RJ, mediana <b>R$ 76.700</b> (real) ·
+nenhum anúncio de leilão achado · perfil <b>sinistro recuperado (35%)</b> · conserto estimado R$ 6–14 mil (real, da análise do painel).
+Os anúncios “mais caros/mais baratos” (R$ 82.000 e R$ 72.000) são <b>de exemplo</b>: o painel só guardou a mediana.</p>
+<div class="topo-proto"><button id="tema">Tema escuro</button><span class="mu" style="color:#9a94b5">Toque em “Lance atual / Lance máx.” para trocar a conta.</span></div>
+
+<div class="grade">
+ <div class="col"><h3>1. Celular · ficha › Relatório › Revenda</h3><p class="sub">Logo abaixo do veredito da IA. A faixa que a IA escolheu fica destacada.</p>
+  <div class="fone"><div class="cab"><span class="v">‹ Lotes</span><b>Lote 117 · HR-V EX 2016</b></div>
+   <div class="rolo">
+    <div class="seg"><span>Resumo</span><span class="on">Relatório</span><span>Fotos</span><span>Conta</span><span>Edital</span></div>
+    <div class="cartao">
+     <span class="rot">Por quanto você revende</span>
+     <div class="seg" data-lance><span class="on" data-l="atual">Lance atual 33.000</span><span data-l="max">Lance máx. 43.583</span></div>
+     <p class="mu" data-total></p>
+     <div data-faixas></div>
+     <div class="regua"><i style="flex:1;background:var(--ok)"></i><i style="flex:1;background:#7bd3a5"></i><i style="flex:1;background:var(--av)"></i><i style="flex:1;background:var(--rv)"></i></div>
+     <div class="legenda"><span>mais dinheiro, mais tempo</span><span>menos dinheiro, vende já</span></div>
+     <div class="aviso">Conserto estimado <b>R$ 6.000 a 14.000</b> fica fora da conta: sai da sobra acima.</div>
+     <div class="alerta" data-alerta></div>
+    </div>
+    <div class="cartao">
+     <span class="rot">De onde vêm esses preços</span>
+     <p class="mu" style="margin-top:6px"><span class="eti av">Estimado</span> Nenhum anúncio de HR-V de leilão achado. Base: <b>50 anúncios comuns</b> no OLX RJ (mediana R$ 76.700) <b>− 35%</b> do perfil “sinistro recuperado”.</p>
+     <details><summary>Ver os anúncios (50) ›</summary>
+      <div class="anun"><span>Honda HR-V EX 1.8 Aut. 2016 · 95.000 km</span><b>R$ 76.900</b><small>Rio de Janeiro/RJ · comum · visto em 06/12 · <a class="lk">abrir ↗</a></small></div>
+      <div class="anun"><span>… os outros anúncios, com link</span><b></b></div>
+     </details>
+     <p class="mu" style="margin-top:8px"><a class="lk">Premissas de revenda ›</a> (percentuais e prazos)</p>
+    </div>
+   </div></div></div>
+
+ <div class="col"><h3>2. Celular · Configurações › Premissas de revenda</h3><p class="sub">Só a equipe. Tudo editável; vale para as próximas contas.</p>
+  <div class="fone"><div class="cab"><span class="v">‹ Configurações</span><b>Premissas de revenda</b></div>
+   <div class="rolo">
+    <div class="cartao"><h4>Quanto carro de leilão vale menos</h4><p class="mu">Usado só quando não há anúncios de leilão suficientes do modelo.</p>
+     <label class="campo"><span>Carro limpo</span><input value="20%"></label>
+     <label class="campo"><span>Defeito mecânico/elétrico</span><input value="30%"></label>
+     <label class="campo"><span>Sinistro recuperado ou blindado</span><input value="35%"></label>
+     <label class="campo"><span>Defeito grave ou estrutural</span><input value="40%"></label>
+     <label class="campo"><span>Concorrência dos chineses alta/média<small>a mais no desconto</small></span><input value="5% / 2%"></label>
+     <label class="campo"><span>Preço de usado caindo<small>a mais no desconto</small></span><input value="3%"></label>
+     <label class="campo"><span>Anúncios de leilão mínimos<small>para usar o preço deles direto</small></span><input value="5"></label>
+    </div>
+    <div class="cartao"><h4>As 4 faixas</h4><p class="mu">Negociação = quanto sai abaixo do anúncio.</p>
+     <label class="campo"><span><span class="ponto p-ot" style="display:inline-block"></span> Ótima<small>anúncios mais caros · 45–60 dias</small></span><input value="−2%"></label>
+     <label class="campo"><span><span class="ponto p-bo" style="display:inline-block"></span> Boa<small>preço do meio · ~30 dias</small></span><input value="−5%"></label>
+     <label class="campo"><span><span class="ponto p-ap" style="display:inline-block"></span> Apertada<small>anúncios mais baratos · ~15 dias</small></span><input value="−8%"></label>
+     <label class="campo"><span><span class="ponto p-li" style="display:inline-block"></span> No limite<small>repasse para lojista · 1–3 dias</small></span><input value="−15%"></label>
+    </div>
+    <div class="cartao"><h4>Onde procurar</h4>
+     <label class="campo"><span>Cidade do comprador</span><input value="RJ"></label>
+     <label class="campo"><span>Mínimo de anúncios<small>abaixo disso, amplia a região</small></span><input value="5"></label>
+    </div>
+    <button class="bt">Salvar premissas</button>
+   </div></div></div>
+</div>
+
+<div class="col" style="margin-top:28px"><h3>3. Computador · ficha do lote (coluna da direita)</h3><p class="sub" style="max-width:none">Mesma informação, em tabela, com as duas contas lado a lado.</p>
+ <div class="web"><div class="cab"><span class="v">‹ Voltar aos lotes</span><b>Lote 117 · Honda HR-V EX 2016</b><span class="eti av" style="margin-left:auto">Com cuidado · nota 6</span></div>
+  <div class="corpo">
+   <div class="cartao"><span class="rot">Veredito da IA</span><p class="mu" style="margin-top:6px">Pancada frontal forte: capô amassado, para-choque arrebentado, farol direito quebrado (fotos 1 e 4). Traseira e interior em bom estado. Sinistro: revende mais devagar.</p>
+    <div class="faixa ia" style="margin-top:10px"><span class="nome"><span class="ponto p-ap"></span>A IA acha que vende na Apertada</span><span></span><span class="como">frente batida e sinistro no documento: comprador de HR-V pede desconto</span></div>
+    <div class="aviso">Conserto estimado <b>R$ 6.000 a 14.000</b> fica fora da conta.</div>
+   </div>
+   <div class="cartao"><span class="rot">Por quanto você revende</span>
+    <table style="margin-top:8px"><thead><tr><th>Faixa</th><th>Prazo</th><th class="n">Revende por</th><th class="n">Sobra no atual<br>R$ 33.000</th><th class="n">Sobra no máx.<br>R$ 43.583</th><th class="n">Empata com lance</th></tr></thead>
+     <tbody data-tabela></tbody></table>
+    <p class="mu" style="margin-top:10px"><span class="eti av">Estimado</span> 50 anúncios comuns no OLX RJ − 35% (sinistro recuperado). <a class="lk">Ver anúncios</a> · <a class="lk">Premissas</a></p>
+   </div>
+  </div></div></div>
+
+<div class="notas">
+ <h2>Como ler</h2>
+ <ul>
+  <li><b>Revende por</b>: preço provável de venda (anúncio menos a negociação daquela faixa).</li>
+  <li><b>Sobra</b>: revende por − (lance + 5% + taxa). Conserto fora, como na sua regra.</li>
+  <li><b>Empata com lance</b>: o maior lance que ainda não dá prejuízo naquela faixa (sem contar conserto).</li>
+  <li>A <b>faixa roxa</b> é onde a IA acha que este carro vende, com o motivo.</li>
+  <li>Se houver 5+ anúncios de leilão do modelo, a etiqueta vira <span class="eti ok">Medido</span> e o perfil não é usado.</li>
+ </ul>
+</div>
+
+<script>
+const fx=[
+ {k:'otima',nome:'Ótima',cls:'p-ot',como:'pessoa física, sem pressa · 45–60 dias',v:52234,emp:47175},
+ {k:'boa',nome:'Boa',cls:'p-bo',como:'pessoa física, normal · ~30 dias',v:47362,emp:42535},
+ {k:'apertada',nome:'Apertada',cls:'p-ap',como:'precisa vender logo · ~15 dias',v:43056,emp:38434,ia:true},
+ {k:'limite',nome:'No limite',cls:'p-li',como:'repasse para lojista · 1–3 dias',v:42377,emp:37787}];
+const tot={atual:33000*1.05+2700,max:43583*1.05+2700};
+const R=n=>'R$ '+Math.round(n).toLocaleString('pt-BR');
+const S=n=>(n>=0?'+ ':'− ')+R(Math.abs(n)).replace('R$ ','R$ ');
+function pinta(l){
+ const t=tot[l];
+ document.querySelector('[data-total]').innerHTML=`Você pagaria <b>${R(t)}</b> (lance + 5% + taxa R$ 2.700).`;
+ document.querySelector('[data-faixas]').innerHTML=fx.map(f=>`<div class="faixa${f.ia?' ia':''}">
+  <span class="nome"><span class="ponto ${f.cls}"></span>${f.nome}</span>
+  <span class="preco">${R(f.v)}</span><span class="como">${f.como}</span>
+  <span class="sobra ${f.v-t>=0?'pos':'neg'}">${f.v-t>=0?'sobra':'falta'} ${R(Math.abs(f.v-t))}</span>
+  ${f.ia?'<span class="emp" style="color:var(--marca-t);font-size:12px"><b>A IA acha que vende aqui:</b> frente batida e sinistro no documento, comprador de HR-V pede desconto.</span>':''}
+  <span class="emp">empata com lance até ${R(f.emp)}</span></div>`).join('');
+ const a=document.querySelector('[data-alerta]');
+ const ruins=fx.filter(f=>f.v-t<0);
+ a.style.display=ruins.length?'block':'none';
+ a.innerHTML=ruins.length?`No lance máximo do sistema, só a faixa <b>Ótima</b> dá lucro. Na faixa que a IA espera (Apertada), o lance para empatar é <b>${R(38434)}</b>.`:'';
+}
+document.querySelectorAll('[data-lance] span').forEach(s=>s.onclick=()=>{document.querySelectorAll('[data-lance] span').forEach(x=>x.classList.toggle('on',x===s));pinta(s.dataset.l)});
+pinta('atual');
+document.querySelector('[data-tabela]').innerHTML=fx.map(f=>`<tr class="${f.ia?'ia':''}"><td><span class="nome" style="display:flex;gap:8px;align-items:center;font-weight:800"><span class="ponto ${f.cls}"></span>${f.nome}</span></td><td class="mu">${f.como.split(' · ')[1]}</td><td class="n"><b>${R(f.v)}</b></td><td class="n ${f.v-tot.atual>=0?'pos':'neg'}">${S(f.v-tot.atual)}</td><td class="n ${f.v-tot.max>=0?'pos':'neg'}">${S(f.v-tot.max)}</td><td class="n">${R(f.emp)}</td></tr>`).join('');
+const tb=document.getElementById('tema');tb.onclick=()=>{const h=document.documentElement;const e=h.dataset.tema==='claro';h.dataset.tema=e?'escuro':'claro';tb.textContent=e?'Tema claro':'Tema escuro'};
+</script>
+</body>
+</html>

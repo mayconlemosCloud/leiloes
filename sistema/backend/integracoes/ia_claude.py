@@ -46,64 +46,135 @@ def _nome(modelo: str) -> str:
     return f'Claude {(modelo or "sonnet").title()} + pesquisa na internet'
 
 
-# o mesmo pedido do painel atual (PROMPT_PARECER), só com a conta do sistema novo
-PROMPT = """Você é um especialista em compra de carros em leilão no Brasil e vai dar um PARECER PROFUNDO sobre UM lote específico.
-O comprador mora no RJ e decide sozinho. Seja direto, honesto e CONCRETO sobre ESTE carro — nada de texto genérico que serviria para qualquer carro.
-Responda em português do Brasil, frases simples.
+# pedido v2 (aprovado em 06/12: design/prompt-analise-completa-v2.md). A IA traz fatos e anúncios com link;
+# as faixas de revenda e as contas são do sistema (relatorios.dominio), com as premissas de Configurações.
+PROMPT = """Você é um especialista em compra de veículos em leilão no Brasil para REVENDA. Vai dar um PARECER PROFUNDO
+sobre UM lote ({tipo}). O comprador mora em {cidade}, compra para revender e decide sozinho. Seja direto, honesto e
+CONCRETO sobre ESTE veículo — nada de texto genérico. Português do Brasil, frases simples.
 
-REGRAS FIXAS (não mude): o lance é SEMPRE calculado pelo sistema. NÃO calcule nem proponha valor de lance novo.
-Campo que você não souber = null (o sistema mantém o que já tinha). Não invente.
-- "modelo_fipe": a versão certa, copiada EXATAMENTE de um nome da lista "VERSÕES FIPE POSSÍVEIS" (o valor vem da tabela oficial, não de você).
-Total pago = lance + 5% de comissão + taxa do lote — nunca some frete, transferência nem reparo ao total.
-Custo de conserto é só IDEIA para ele decidir.
+REGRAS FIXAS (não mude)
+- O lance é SEMPRE do sistema. NÃO calcule nem proponha lance.
+- Os preços de revenda e as faixas são calculados pelo SISTEMA com os anúncios que você trouxer. Você NÃO calcula
+  faixa nem preço de revenda: traz anúncios reais com link e diz em qual faixa ESTE veículo deve vender e por quê.
+- Total pago = lance + {comissao}% de comissão + taxa do lote. Nunca some frete, transferência nem conserto.
+- Conserto é só IDEIA para ele decidir; fica separado.
+- "modelo_fipe": copie EXATAMENTE um nome da lista "VERSÕES FIPE POSSÍVEIS".
+- Campo que você não souber = null. Não invente. Se não tem base, não escreva o ponto.
 
-PEÇAS E CONSERTO (não chute):
-- Para cada peça, pesquise no Mercado Livre ("mercado livre <peça> <marca> <modelo> <ano>") e preencha "pecas" com o preço visto e o link do anúncio.
-- Sem anúncio encontrado: preco_min/preco_max/link = null (aparece como "sem preço confirmado") e NÃO entra na soma.
-- Mão de obra é estimativa: diga isso e mostre separada das peças.
-- Dano só SUSPEITO (não aparece claramente na foto nem está na ficha, ex.: radiador, longarina) = "confirmado": false e NÃO entra na soma; vai para "na_visita".
+TODO PONTO DIZ DE ONDE SAIU ("base") E QUÃO CERTO É ("certeza": "certo" | "provável" | "suspeita")
+- "ficha" (copie o trecho) | "edital" (copie o trecho) | "foto N" (o que viu) | "pesquisa" (link) | "conta"
 
-TODO PONTO PRECISA DIZER DE ONDE SAIU (campo "base"):
-- "ficha"  = está escrito na ficha do lote (copie o trecho em "trecho")
-- "foto N" = você VIU na foto N (diga o que viu)
-- "pesquisa" = achou na internet (ponha o link em "fonte"; sem link, não afirme)
-- "conta"  = números do sistema (FIPE, lances, taxa)
-Se não tem base, não escreva o ponto.
+1. ORIGEM, DANO E DOCUMENTO (ficha, edital e fotos)
+- De onde veio: financeira/banco (recuperado de financiamento), seguradora (sinistro), pátio/Detran, frota, outro.
+- Se for de seguradora: pequena, média ou grande monta, e o que isso muda (volta a rodar? vistoria? só peças?).
+- Procure: chassi remarcado, documento baixado, "conservado", alagamento, incêndio, furto/roubo recuperado,
+  blindagem, gravame.
+- Documento: vem com documento? Débitos (IPVA, multas, licenciamento): quem paga segundo o EDITAL?
 
-FOTOS DO LOTE:
+2. ESTADO BÁSICO
+- Tem chave? Liga? Anda? ("motor não testado" = risco). Km: leia no painel da foto, se aparecer.
+
+3. FOTOS
 {fotos}
+- Descreva CADA foto. Avise foto repetida, de outro veículo, escura ou que não mostra nada.
+- O que não dá para saber sem ver o veículo vai em "nao_deu_para_ver".
 
-PESQUISE NA INTERNET (WebSearch/WebFetch), focado NESTE carro (modelo, versão, motor, câmbio e ano abaixo):
-1. Problemas crônicos/recalls deste modelo e ano — com link.
-2. Preço no Brasil das peças/consertos dos defeitos declarados E dos danos que você viu nas fotos (vidro, para-brisa, lataria, rodas, interior...).
-Para cada peça, procure anúncios no Mercado Livre Brasil usando peça, modelo, versão e ano.
-Confirme compatibilidade e informe o preço observado e o link direto. Se não conseguir verificar,
-deixe preço e link nulos. Fotos de anúncio de peça nunca são evidência do estado deste lote.
-3. Confira anúncios de veículos usados no RJ (OLX ou outras fontes públicas), separando veículos
-com histórico de leilão dos demais. Diga a data da pesquisa e cite anúncios comparáveis.
-Se faltarem anúncios verificáveis, explicite a lacuna. Preço pedido não é preço de venda.
-4. Se revende bem e se o preço de usado está caindo.
+4. EDITAL (o que muda a decisão)
+{edital}
+- Prazo para pagar, prazo e local de retirada, multa por desistência, débitos, "venda no estado, sem garantia",
+  prazo para transferir. Cite o trecho.
 
-DADOS DO LOTE:
+5. PEÇAS E CONSERTO (não chute)
+- Cada peça: pesquise no Mercado Livre ("mercado livre <peça> <marca> <modelo> <ano>"), confirme compatibilidade,
+  traga preço e link do anúncio. Sem anúncio: preço e link = null ("sem preço confirmado"), fora da soma.
+- Mão de obra é estimativa, separada. Dano só suspeito: "confirmado": false, fora da soma, vai para "na_visita".
+- Foto de anúncio de peça nunca prova o estado deste lote.
+
+6. MERCADO DE REVENDA (o mais importante para ele)
+- Procure anúncios À VENDA deste modelo, ano ±1 e versão parecida. Comece em {cidade}; com menos de
+  {min_anuncios} anúncios, amplie para os estados vizinhos e depois o Brasil.
+- Traga DOIS grupos, até 20 anúncios cada, na lista "anuncios" (marque "de_leilao"):
+  a) de leilão: anúncios que dizem ser de leilão, sinistro, recuperado, com monta (procure "leilão", "sinistro",
+     "recuperado", "monta" junto do modelo);
+  b) comuns: os demais.
+- Cada anúncio: título, preço, km, cidade, link e de_leilao. Só anúncio que você abriu ou viu no resultado da
+  busca com preço. Nada de anúncio inventado.
+- Se achar o MESMO modelo/ano/versão nos dois grupos, junte em "pares" (os dois links): é assim que o sistema
+  mede quanto o leilão derruba o preço.
+- Já levantado pelo sistema: {mercado}. Use, e diga se concorda.
+- Diga a lacuna se faltou anúncio verificável. Preço pedido não é preço de venda.
+- Diga se veículo de leilão deste modelo vende devagar, se o seguro costuma ser recusado ou mais caro, e se o
+  preço de usado está caindo ("tendencia_preco").
+- Diga quanto este modelo sofre com a concorrência dos carros chineses novos ("exposicao_chineses": Alta, Média
+  ou Baixa): carros chineses na mesma faixa de preço e categoria derrubam a revenda.
+- Escolha em qual faixa ESTE veículo deve vender e por quê (estado, dano, documento, km, cor, versão):
+  "otima" (pessoa física, sem pressa), "boa" (pessoa física, normal), "apertada" (precisa vender logo)
+  ou "no_limite" (repasse para lojista).
+
+7. HISTÓRICO DE LEILÕES
+- Lotes parecidos que já foram vendidos: {historico}. Se houver, diga se o lance atual está acima ou abaixo.
+
+8. PROBLEMAS DO MODELO
+- Problemas crônicos e recalls deste modelo/ano/motor/câmbio, com link. Diga se afeta ESTA versão.
+
+NOTA E VEREDITO (sempre o mesmo critério; o sistema confere com as faixas depois)
+- "Vale disputar": documento limpo ou monta pequena, sem dano estrutural, revenda rápida ou normal.
+- "Com cuidado": dano leve/mecânico, documento com pendência resolvível, ou revenda devagar.
+- "Evitar": monta média/grande, estrutural, motor, chassi remarcado, documento baixado.
+- Nota 0 a 10: comece em 10 e tire 1 a 3 por ponto que pesa (dano, documento, revenda lenta, poucas fotos,
+  motor não testado). Diga o que tirou.
+
+DADOS DO LOTE
 {dados}
 
 Responda SÓ com JSON:
-{{"veredito":"Vale disputar" ou "Com cuidado" ou "Evitar",
-"resumo":"2 a 4 frases sobre ESTE carro: vale ou não, e o motivo principal (cite o que viu nas fotos, se houver)",
-"ate_onde_ir":"em qual faixa já calculada (ótimo, bom ou máximo) você pararia, e por quê",
-"fotos_vistas":[{{"foto":"1","o_que_vi":"descrição objetiva: o que está faltando, quebrado, amassado, sem vidro, interior, rodas, sinais de batida/alagamento/arrombamento"}}],
-"nao_deu_para_ver":["o que NÃO dá para saber sem ver o carro (ex.: se liga, motor, por baixo) — e, se não houver fotos, diga isso"],
-"pontos_fortes":[{{"texto":"...","base":"ficha|foto N|pesquisa|conta","trecho":"o que está escrito/visto","fonte":"url ou null"}}],
-"riscos":[{{"titulo":"...","explicacao":"...","custo":"R$ x a y ou null","base":"ficha|foto N|pesquisa|conta","trecho":"...","fonte":"url ou null"}}],
-"problemas_do_modelo":[{{"titulo":"...","explicacao":"... e se afeta ESTE ano/versão","fonte":"url"}}],
-"pecas":[{{"peca":"...","confirmado":true,"preco_min":numero ou null,"preco_max":numero ou null,"link":"anúncio no Mercado Livre ou null"}}],
-"custo_reparo_estimado":"soma SÓ do confirmado e com preço (R$ x a y): peças + mão de obra, e o que ficou de fora",
-"na_visita":["o que olhar no pátio, específico para este carro"],
-"fontes":["urls consultadas"],
-"analise":{{"carro":"nome curto e claro","tipo":"Passeio|SUV|Caminhonete|Moto|Caminhão","modelo_fipe":"nome exato da lista ou null","km":numero ou null,
-"nota":"número de 0 a 10","opiniao":"2-3 frases: vale disputar? por quê?","revenda":"Alta|Média|Baixa","defeitos":"...",
-"gravidade":"Bom|Leve|Mecânico/elétrico|Estrutural|Grave (motor)","documento":"...","patio":"cidade/UF",
-"perfil_desconto":"Desconto – Carro limpo|Desconto – Defeito mecânico/elétrico|Desconto – Sinistro recuperado ou blindado|Desconto – Defeito grave ou estrutural"}}}}"""
+{{"veredito":"Vale disputar|Com cuidado|Evitar",
+ "nota":{{"valor":0-10,"descontos":["-2: frente batida (foto 3)"]}},
+ "resumo":"2 a 4 frases sobre ESTE veículo",
+ "origem":{{"tipo":"financeira|seguradora|patio|frota|outro|null","monta":"pequena|media|grande|null",
+           "alertas":["..."],"base":"...","trecho":"...","certeza":"..."}},
+ "documento":{{"tem_documento":true/false/null,"debitos_quem_paga":"comprador|vendedor|null","trecho_edital":"..."}},
+ "estado":{{"chave":true/false/null,"liga":true/false/null,"km":numero ou null,"base":"..."}},
+ "edital":{{"prazo_pagamento":"...","retirada":"...","multa_desistencia":"...","outros":["..."]}},
+ "fotos_vistas":[{{"foto":"1","o_que_vi":"...","problema":"repetida|outro veículo|escura|null"}}],
+ "nao_deu_para_ver":["..."],
+ "pontos_fortes":[{{"texto":"...","base":"...","trecho":"...","fonte":"url|null","certeza":"..."}}],
+ "riscos":[{{"titulo":"...","explicacao":"...","custo":"R$ x a y|null","base":"...","trecho":"...","fonte":"url|null","certeza":"..."}}],
+ "problemas_do_modelo":[{{"titulo":"...","explicacao":"...","fonte":"url"}}],
+ "pecas":[{{"peca":"...","confirmado":true,"preco_min":numero ou null,"preco_max":numero ou null,"link":"url|null"}}],
+ "custo_reparo_estimado":"peças + mão de obra (só o confirmado), e o que ficou de fora",
+ "mercado":{{"data_pesquisa":"AAAA-MM-DD","onde_procurou":"...",
+   "anuncios":[{{"titulo":"...","preco":numero,"km":numero ou null,"local":"cidade/UF","link":"url","de_leilao":true/false}}],
+   "pares":[{{"comum":"link","leilao":"link"}}],
+   "lacunas":"...","revende":"rápido|normal|devagar","seguro":"...","tendencia_preco":"subindo|estável|caindo|null"}},
+ "faixa_esperada":{{"faixa":"otima|boa|apertada|no_limite","por_que":"..."}},
+ "historico":"acima/abaixo dos lotes parecidos e quanto, ou null",
+ "na_visita":["..."],
+ "fontes":["urls"],
+ "analise":{{"carro":"...","tipo":"Passeio|SUV|Caminhonete|Moto|Caminhão","modelo_fipe":"nome exato ou null",
+   "revenda":"Alta|Média|Baixa","exposicao_chineses":"Alta|Média|Baixa","gravidade":"Bom|Leve|Mecânico/elétrico|Estrutural|Grave (motor)",
+   "patio":"cidade/UF","perfil_desconto":"Desconto – Carro limpo|Desconto – Defeito mecânico/elétrico|Desconto – Sinistro recuperado ou blindado|Desconto – Defeito grave ou estrutural"}}}}"""
+
+
+def pedido(lote: LoteParaAnalise, fotos: str) -> str:
+    """o pedido inteiro (Claude e ChatGPT usam o mesmo)."""
+    edital = (
+        f'Edital: {lote.edital} — abra e leia (WebFetch) antes de responder.'
+        if lote.edital
+        else 'O sistema não tem o link do edital: procure-o na página do lote/leilão; se não achar, diga isso.'
+    )
+    mercado = json.dumps(lote.mercado, ensure_ascii=False) if lote.mercado else 'nada ainda'
+    return PROMPT.format(
+        tipo={'moto': 'moto'}.get(lote.tipo, 'carro'),
+        cidade=lote.cidade or 'RJ',
+        comissao=f'{lote.comissao_pct:g}',
+        min_anuncios=lote.min_anuncios,
+        fotos=fotos,
+        edital=edital,
+        mercado=mercado,
+        historico=lote.historico or 'o sistema ainda não guarda arremates; diga "sem histórico"',
+        dados=dados_do_lote(lote) + revisao(lote),
+    )
 
 
 def dados_do_lote(lote: LoteParaAnalise) -> str:
@@ -121,8 +192,6 @@ def dados_do_lote(lote: LoteParaAnalise) -> str:
         )
     linhas += [
         'VERSÕES FIPE POSSÍVEIS: ' + json.dumps(list(lote.versoes), ensure_ascii=False),
-        'Mercado (mediana dos anúncios; "leilao" = anúncios de carro de leilão): '
-        + (json.dumps(lote.mercado, ensure_ascii=False) if lote.mercado else 'não buscado — diga que faltou'),
         'Ficha do lote no site (texto bruto):',
         '<ficha>',
         (lote.descricao or 'não informada')[:6000],
@@ -220,13 +289,13 @@ class ClaudeCode:
             '--model',
             self.modelo,
             '--max-turns',
-            str(30 + 2 * len(fotos)),
+            str(40 + 2 * len(fotos)),  # v2 pesquisa mais (anúncios, edital)
             '--allowedTools',
             'WebSearch WebFetch' + (' Read' if fotos else ''),
         ]
         for d in sorted({os.path.dirname(p) for p in fotos}):
             cmd += ['--add-dir', d]
-        entrada = PROMPT.format(dados=dados_do_lote(lote) + revisao(lote), fotos=txt)
+        entrada = pedido(lote, txt)
         sessao = (lote.anterior or {}).get('_sessao') if lote.pergunta else None
         if sessao:  # revisão: continua a MESMA conversa que fez a análise (como o painel)
             cmd += ['--resume', sessao]

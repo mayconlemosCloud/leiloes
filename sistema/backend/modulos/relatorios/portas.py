@@ -24,6 +24,12 @@ class LoteParaAnalise:
     pergunta: str = ''  # revisão pedida ao refazer
     mercado: dict = field(default_factory=dict)  # preço de mercado (OLX/pesquisa): comum e de leilão
     anterior: dict | None = None  # o parecer anterior (para a revisão continuar a mesma conversa)
+    tipo: str = 'carro'  # carro | moto
+    edital: str = ''  # link do edital
+    cidade: str = 'RJ'  # onde o comprador revende (premissas)
+    comissao_pct: Decimal = Decimal(5)
+    min_anuncios: int = 5  # com menos, a IA amplia a busca
+    historico: str = ''  # arremates parecidos (o sistema ainda não guarda)
 
 
 @dataclass(frozen=True)

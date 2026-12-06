@@ -54,3 +54,33 @@ def ia_salvar(request, corpo: ConfigIAEntrada):
 def ia_modelos(request, corpo: PedidoModelos):
     """Os modelos que a IA oferece agora (POST para a chave não ir no endereço)."""
     return servicos.ia_modelos(request.user, corpo.provedor, corpo.chave)
+
+
+class Premissas(Schema):
+    """Percentuais em % (20 = 20%)."""
+
+    desconto_limpo: float
+    desconto_mecanico: float
+    desconto_sinistro: float
+    desconto_grave: float
+    chineses_alta: float
+    chineses_media: float
+    preco_caindo: float
+    min_anuncios_leilao: int
+    neg_otima: float
+    neg_boa: float
+    neg_apertada: float
+    neg_limite: float
+    cidade: str
+    min_anuncios: int
+
+
+@rotas.get('/revenda', response=Premissas, auth=django_auth)
+def premissas(request):
+    """Só a equipe: os números que montam as faixas de revenda."""
+    return servicos.premissas_ver(request.user)
+
+
+@rotas.put('/revenda', response=Premissas, auth=django_auth)
+def premissas_salvar(request, corpo: Premissas):
+    return servicos.premissas_salvar(request.user, corpo.dict())

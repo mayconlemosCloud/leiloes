@@ -101,6 +101,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/configuracoes/revenda": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Premissas
+         * @description Só a equipe: os números que montam as faixas de revenda.
+         */
+        get: operations["modulos_configuracoes_rotas_premissas"];
+        /** Premissas Salvar */
+        put: operations["modulos_configuracoes_rotas_premissas_salvar"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/contas/entrar": {
         parameters: {
             query?: never;
@@ -525,6 +546,27 @@ export interface components {
             /** Taxa Padrao */
             taxa_padrao: number;
         };
+        /** Anuncio */
+        Anuncio: {
+            /**
+             * De Leilao
+             * @default false
+             */
+            de_leilao: boolean;
+            /** Km */
+            km?: number | null;
+            /** Link */
+            link?: string | null;
+            /**
+             * Local
+             * @default
+             */
+            local: string;
+            /** Preco */
+            preco: number;
+            /** Titulo */
+            titulo: string;
+        };
         /** BuscaSituacao */
         BuscaSituacao: {
             /** Estado */
@@ -569,6 +611,21 @@ export interface components {
             /** Provedores */
             provedores: components["schemas"]["Provedor"][];
         };
+        /**
+         * Conserto
+         * @description fica FORA da conta: só ideia para decidir.
+         */
+        Conserto: {
+            /** Pecas Max */
+            pecas_max?: number | null;
+            /** Pecas Min */
+            pecas_min?: number | null;
+            /**
+             * Texto
+             * @default
+             */
+            texto: string;
+        };
         /** Entrada */
         Entrada: {
             /** Senha */
@@ -593,6 +650,48 @@ export interface components {
             saldo: number;
             /** Token Tempo Real */
             token_tempo_real: string;
+        };
+        /** Faixa */
+        Faixa: {
+            /**
+             * Chave
+             * @enum {string}
+             */
+            chave: "otima" | "boa" | "apertada" | "no_limite";
+            /** Como */
+            como: string;
+            /** Empata */
+            empata: number;
+            /** Nome */
+            nome: string;
+            /** Prazo */
+            prazo: string;
+            /** Revenda */
+            revenda: number;
+            /** Sobra Atual */
+            sobra_atual: number | null;
+            /** Sobra Max */
+            sobra_max: number | null;
+        };
+        /**
+         * Fato
+         * @description origem, documento, estado e edital (pedido v2): o que a IA achou, de onde tirou e quão certa está.
+         */
+        Fato: {
+            /**
+             * Base
+             * @default
+             */
+            base: string;
+            /**
+             * Certeza
+             * @default
+             */
+            certeza: string;
+            /** Grupo */
+            grupo: string;
+            /** Texto */
+            texto: string;
         };
         /** FavoritoSaida */
         FavoritoSaida: {
@@ -830,6 +929,39 @@ export interface components {
              */
             quando: string;
         };
+        /** MercadoResumo */
+        MercadoResumo: {
+            /**
+             * Data Pesquisa
+             * @default
+             */
+            data_pesquisa: string;
+            /**
+             * Lacunas
+             * @default
+             */
+            lacunas: string;
+            /**
+             * Onde Procurou
+             * @default
+             */
+            onde_procurou: string;
+            /**
+             * Revende
+             * @default
+             */
+            revende: string;
+            /**
+             * Seguro
+             * @default
+             */
+            seguro: string;
+            /**
+             * Tendencia Preco
+             * @default
+             */
+            tendencia_preco: string;
+        };
         /** MercadoSaida */
         MercadoSaida: {
             busca: components["schemas"]["BuscaSituacao"] | null;
@@ -869,6 +1001,11 @@ export interface components {
              */
             custo_reparo_estimado: string;
             /**
+             * Fatos
+             * @default []
+             */
+            fatos: components["schemas"]["Fato"][];
+            /**
              * Fonte Ia
              * @default
              */
@@ -884,6 +1021,12 @@ export interface components {
              */
             fotos_vistas: components["schemas"]["FotoVista"][];
             /**
+             * Historico
+             * @default
+             */
+            historico: string;
+            mercado?: components["schemas"]["MercadoResumo"] | null;
+            /**
              * Na Visita
              * @default []
              */
@@ -893,11 +1036,23 @@ export interface components {
              * @default []
              */
             nao_deu_para_ver: string[];
+            /** Nota */
+            nota?: number | null;
+            /**
+             * Nota Descontos
+             * @default []
+             */
+            nota_descontos: string[];
             /**
              * Pecas
              * @default []
              */
             pecas: components["schemas"]["Peca"][];
+            /**
+             * Pontos Fortes
+             * @default []
+             */
+            pontos_fortes: components["schemas"]["ComLink"][];
             /**
              * Problemas Do Modelo
              * @default []
@@ -981,6 +1136,40 @@ export interface components {
             /** Video T */
             video_t: number | null;
         };
+        /**
+         * Premissas
+         * @description Percentuais em % (20 = 20%).
+         */
+        Premissas: {
+            /** Chineses Alta */
+            chineses_alta: number;
+            /** Chineses Media */
+            chineses_media: number;
+            /** Cidade */
+            cidade: string;
+            /** Desconto Grave */
+            desconto_grave: number;
+            /** Desconto Limpo */
+            desconto_limpo: number;
+            /** Desconto Mecanico */
+            desconto_mecanico: number;
+            /** Desconto Sinistro */
+            desconto_sinistro: number;
+            /** Min Anuncios */
+            min_anuncios: number;
+            /** Min Anuncios Leilao */
+            min_anuncios_leilao: number;
+            /** Neg Apertada */
+            neg_apertada: number;
+            /** Neg Boa */
+            neg_boa: number;
+            /** Neg Limite */
+            neg_limite: number;
+            /** Neg Otima */
+            neg_otima: number;
+            /** Preco Caindo */
+            preco_caindo: number;
+        };
         /** Provedor */
         Provedor: {
             /** Explicacao */
@@ -1010,6 +1199,51 @@ export interface components {
             lote_id: number;
             margem: components["schemas"]["MargemSaida"] | null;
             parecer?: components["schemas"]["Parecer"] | null;
+            revenda?: components["schemas"]["Revenda"] | null;
+        };
+        /**
+         * Revenda
+         * @description Por quanto você revende: 4 faixas calculadas aqui com os anúncios que a IA trouxe e as premissas.
+         */
+        Revenda: {
+            /**
+             * Anuncios
+             * @default []
+             */
+            anuncios: components["schemas"]["Anuncio"][];
+            /** Comissao Pct */
+            comissao_pct: number;
+            conserto?: components["schemas"]["Conserto"] | null;
+            /** Desconto */
+            desconto: number | null;
+            /** Etiqueta */
+            etiqueta: string;
+            /** Explicacao */
+            explicacao: string;
+            /** Faixa Ia */
+            faixa_ia?: string | null;
+            /**
+             * Faixa Ia Por Que
+             * @default
+             */
+            faixa_ia_por_que: string;
+            /** Faixas */
+            faixas: components["schemas"]["Faixa"][];
+            /** Lance Atual */
+            lance_atual: number | null;
+            /** Lance Max */
+            lance_max: number | null;
+            /**
+             * So Otima Sobra
+             * @default false
+             */
+            so_otima_sobra: boolean;
+            /** Taxa */
+            taxa: number;
+            /** Total Atual */
+            total_atual: number | null;
+            /** Total Max */
+            total_max: number | null;
         };
         /** SaldoSaida */
         SaldoSaida: {
@@ -1249,6 +1483,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Modelo"][];
+                };
+            };
+        };
+    };
+    modulos_configuracoes_rotas_premissas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Premissas"];
+                };
+            };
+        };
+    };
+    modulos_configuracoes_rotas_premissas_salvar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Premissas"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Premissas"];
                 };
             };
         };
