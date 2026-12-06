@@ -82,6 +82,24 @@ def test_relatorio_antigo_usa_o_mercado_do_painel():
     assert _base(anuncios=None, painel={}) is None
 
 
+def test_repasse_nunca_empata_com_vender_logo():
+    """anúncios de preço parecido (C3 2015 do Freitas 04/12): o repasse ficava igual ao "vender logo"."""
+    f = dominio.faixas_de_revenda(
+        precos=[p * 0.8 for p in (28900, 30000, 35900, 36850, 36900, 39900, 39900)],
+        premissas=PREMISSAS,
+        comissao_pct=5,
+        taxa=2940,
+        lance_atual=20500,
+        lance_max=None,
+    )
+    revendas = [x['revenda'] for x in f]
+    assert revendas == sorted(revendas, reverse=True) and len(set(revendas)) == 4
+    # vender logo = P25 − 8% ≈ 24.300; repasse = 7% abaixo dele (15% − 8%) ≈ 22.600
+    assert revendas[2:] == [24300, 22600]
+    cortes = dominio.cortes_de_lance(f, lucro_pct=10, comissao_pct=5, taxa=2940)
+    assert cortes['otimo'] < cortes['bom'] < cortes['apertado']
+
+
 def test_quatro_faixas_sobra_e_lance_para_empatar():
     f = dominio.faixas_de_revenda(
         precos=[24000, 25600, 27200, 28800, 30400],

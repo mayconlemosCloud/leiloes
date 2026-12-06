@@ -261,8 +261,11 @@ def faixas_de_revenda(
         revenda = percentil(precos, pct) * (1 - premissas[neg] / 100)
         if chave == 'apertada':
             apertada = revenda
-        if chave == 'no_limite' and apertada is not None:
-            revenda = min(revenda, apertada)
+        if chave == 'no_limite' and apertada is not None and revenda >= apertada:
+            # anúncios com preço parecido (06/12, C3 2015): a mediana − 15% passava do "vender logo" e as
+            # duas empatavam (e as faixas de lance ótimo e bom também). O repasse fica abaixo do "vender
+            # logo" pela diferença de negociação das premissas (15% − 8% = 7%).
+            revenda = apertada * (1 - max(premissas[neg] - premissas['neg_apertada'], 1) / 100)
         revenda = float(round(revenda, -2))  # anúncio não tem centavo: arredonda para a centena
         out.append(
             {
