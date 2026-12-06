@@ -90,7 +90,9 @@ switch ($acao) {
             # versão pronta (build) numa pasta só do sistema: a tela não muda com código em edição
             $env:SAIDA_TELA = '.svelte-kit-sistema'
             Write-Host 'Preparando a tela (1 minuto)...'
+            Push-Location $front
             & $npx vite build *> (Join-Path $logs 'tela-build.log')
+            Pop-Location
             if ($LASTEXITCODE -ne 0) { Write-Host 'A tela não compilou. Veja logs\tela-build.log' -ForegroundColor Red; Get-Content (Join-Path $logs 'tela-build.log') -Tail 15; exit 1 }
             Start-Escondido 'tela' $npx @('vite', 'preview', '--host', '127.0.0.1', '--port', $portaTela, '--strictPort') $front
         }
