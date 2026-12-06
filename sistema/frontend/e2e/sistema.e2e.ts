@@ -107,6 +107,8 @@ test('a equipe pede a análise completa, vê a IA trabalhando e pode refazer', a
 	}
 
 	// perguntar sobre cada bloco (protótipo design/prototipo-perguntar-analise.html)
+	// no computador a conversa fica ao lado: dá para trocar de bloco sem fechar
+	await page.setViewportSize({ width: 1280, height: 900 });
 	await page.getByRole('button', { name: 'Perguntar sobre até quanto dar de lance' }).click();
 	const conversa = page.getByRole('complementary', { name: 'Perguntar sobre a análise' });
 	await expect(conversa.getByText('sobre: Até quanto dar de lance')).toBeVisible();
