@@ -20,7 +20,14 @@ from urllib.parse import urlsplit
 from modulos.relatorios.dominio import achados_do_parecer
 from modulos.relatorios.portas import Achado, Andamento, LoteParaAnalise, PerguntaParaIA, Resposta, Resultado
 
-from .ia_claude import PROMPT_PRECO, baixar_fotos, pedido, pedido_conversa, resposta_do_texto
+from .ia_claude import (
+    PROMPT_PRECO,
+    baixar_fotos,
+    midias_da_conversa,
+    pedido,
+    pedido_conversa,
+    resposta_do_texto,
+)
 
 PASTA_CODEX = Path(os.environ.get('CODEX_HOME') or Path.home() / '.codex')
 API = 'https://api.openai.com/v1'
@@ -462,7 +469,7 @@ def _responder(rodar: Iterator[tuple[str, str]], quem: str) -> Iterator[Andament
 
 
 class ConversaCodex:
-    """porta ConversaIA com o Codex do PC (conta do ChatGPT). Sem pesquisa, a resposta sai em uns 20 s."""
+    """porta ConversaIA com o Codex do PC (conta do ChatGPT): internet, fotos e quadros do vídeo."""
 
     def __init__(self, modelo: str = '', chave: str = '') -> None:
         self.exe = _exe_codex()
@@ -471,9 +478,10 @@ class ConversaCodex:
     def responder(self, pergunta: PerguntaParaIA) -> Iterator[Andamento | Resposta]:
         if not self.exe:
             raise RuntimeError('o app Codex não está instalado neste PC')
-        rodar = _rodar_codex(
-            self.exe, self.modelo, pedido_conversa(pergunta), [], pesquisa=pergunta.pesquisar
-        )
+        yield Andamento(passo=0, total=0, agora='Separando as fotos (e o vídeo, se veio link)')
+        imagens, midias = midias_da_conversa(pergunta)
+        yield Andamento(passo=0, total=0, agora=f'O ChatGPT está investigando ({len(imagens)} imagens)')
+        rodar = _rodar_codex(self.exe, self.modelo, pedido_conversa(pergunta, midias), imagens)
         yield from _responder(rodar, 'o ChatGPT')
 
 
@@ -486,7 +494,6 @@ class ConversaChave:
     def responder(self, pergunta: PerguntaParaIA) -> Iterator[Andamento | Resposta]:
         if not self.chave:
             raise RuntimeError('falta a chave da OpenAI em Configurações da IA')
-        rodar = _rodar_api(
-            self.chave, self.modelo, pedido_conversa(pergunta), [], pesquisa=pergunta.pesquisar
-        )
+        imagens, midias = midias_da_conversa(pergunta)
+        rodar = _rodar_api(self.chave, self.modelo, pedido_conversa(pergunta, midias), imagens)
         yield from _responder(rodar, 'a OpenAI')

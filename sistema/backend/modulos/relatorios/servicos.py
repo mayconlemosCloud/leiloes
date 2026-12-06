@@ -407,7 +407,9 @@ def pergunta_responder(pergunta_id: int) -> None:
             parecer=parecer,
             sistema=_sistema_para_conversa(rel.lote_id, parecer),
             historico=tuple((a.texto, a.resposta) for a in reversed(anteriores)),
-            pesquisar=dominio.quer_pesquisar(p.texto),
+            lote_id=rel.lote_id,
+            fotos=leiloes.fotos_para_analise(rel.lote_id, lote.fotos),
+            links=tuple(x for x in (lote.link, lote.edital) if x),
         )
         for item in ia.responder(pedido):
             if isinstance(item, Andamento):

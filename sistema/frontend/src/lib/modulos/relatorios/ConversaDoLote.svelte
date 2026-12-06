@@ -150,8 +150,8 @@
 			{/if}
 		{:else}
 			<p class="vazio">
-				Pergunte o que quiser sobre “{atual.nome}”. A IA responde com o que a análise levantou e diz
-				de onde tirou.
+				Pergunte o que quiser sobre “{atual.nome}”. Ela pode pesquisar, olhar as fotos de novo e ver
+				um vídeo do YouTube (cole o link), e diz de onde tirou cada coisa.
 			</p>
 		{/each}
 	</div>
@@ -182,7 +182,7 @@
 	</form>
 	<p class="rodape">
 		{#if conversa.perguntas.at(-1)?.ia}Responde: {conversa.perguntas.at(-1)?.ia}.{/if}
-		Usa o que a análise levantou (pesquisa só se você pedir); não muda a análise sozinha.
+		Tem internet, as fotos do lote e lê vídeo do YouTube (cole o link). Não muda a análise sozinha.
 	</p>
 </aside>
 

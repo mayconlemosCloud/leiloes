@@ -459,19 +459,26 @@ class PesquisaPrecos:
 
 # ── conversa sobre a análise (protótipo design/prototipo-perguntar-analise.html) ──
 
-PROMPT_CONVERSA = """Você fez a análise completa de um veículo de leilão para um comprador que REVENDE. Agora ele pergunta
-sobre UM bloco dessa análise. Responda em português do Brasil, curto (2 a 5 frases), direto e simples.
+PROMPT_CONVERSA = """Você fez a análise completa de um veículo de leilão para um comprador que REVENDE. Agora ele
+conversa com você sobre essa análise, começando pelo bloco indicado. Aja como uma IA normal, com todas as suas
+ferramentas: você TEM internet, as fotos do lote{video} junto desta mensagem. Português do Brasil, simples.
 
-REGRAS
-- Responda com o que está na ANÁLISE e nas CONTAS DO SISTEMA abaixo. Toda afirmação diz de onde saiu.
-- Números de revenda, lance máximo e lucro são do SISTEMA: explique como ele chegou neles; NÃO invente outro valor.
+COMO RESPONDER
+- Faça o que ele pedir. "Investigue", "olha de novo", "confere", "por quê?": abra a página do lote e o edital, olhe
+  as fotos de novo, pesquise o modelo, a monta, o leiloeiro, o que precisar, e traga o que achou com o link.
+- Não responda "não sei" sem antes tentar descobrir. Se mesmo assim não der, diga o que tentou e o que falta.
+- Diga de onde saiu cada coisa: foto N, vídeo m:ss, ficha, edital, link, conta do sistema.
+- Números de revenda, lance máximo e lucro vêm das CONTAS DO SISTEMA: explique como ele chegou neles; se achar que
+  estão errados, diga por quê (e marque corrigir), mas não troque por um número seu.
 - A conta do comprador é lance + comissão + taxa. Nunca some frete, transferência nem conserto na conta.
-- Se a resposta não está na análise, diga "não sei" e o que conferir na visita. {pesquisa}
-- Se a pergunta mostrar que a análise ERROU (anúncio de outro modelo, foto mal lida, peça errada), diga qual foi o
-  erro e marque "corrigir": true. Se não houve erro, "corrigir": false.
+- Se descobrir que a análise ERROU (dado, foto mal lida, anúncio de outro modelo, peça errada), diga o erro e marque
+  "corrigir": true.
+- Tamanho: o necessário. Pergunta simples, resposta curta; investigação, conte o que achou.
 
 VEÍCULO: {veiculo}
-BLOCO PERGUNTADO: {bloco}
+BLOCO: {bloco}
+LINKS DO LOTE: {links}
+{fotos}
 
 ANÁLISE (como você escreveu):
 {parecer}
@@ -485,27 +492,49 @@ CONVERSA ATÉ AGORA:
 PERGUNTA: {texto}
 
 Responda SÓ com JSON:
-{{"resposta":"...","base":"foto 3 · ficha · edital · link · conta do sistema · não sei","corrigir":false}}"""
+{{"resposta":"...","base":"foto 3 · vídeo 0:20 · ficha · edital · link · conta do sistema","corrigir":false}}"""
 
-_FORA_DA_CONVERSA = ('_fotos', '_antes', 'fotos_vistas')
+_FORA_DA_CONVERSA = ('_fotos', '_antes', '_sessao')
 
 
-def pedido_conversa(p: PerguntaParaIA) -> str:
+def midias_da_conversa(p: PerguntaParaIA) -> tuple[list[str], str]:
+    """as fotos do lote (as mesmas da análise) e os quadros dos vídeos do YouTube que vieram na pergunta.
+    Devolve (arquivos, texto que diz à IA o que é cada imagem)."""
+    from types import SimpleNamespace
+
+    from .youtube_quadros import links_do_youtube, quadros
+
+    fotos = baixar_fotos(SimpleNamespace(id=p.lote_id, fotos=p.fotos)) if p.fotos else []
+    linhas = [f'foto {i}: {c}' for i, c in enumerate(fotos, start=1)]
+    imagens = list(fotos)
+    for link in links_do_youtube(p.texto)[:2]:
+        try:
+            q, desc = quadros(link, PASTA_FOTOS / 'video')
+        except RuntimeError as erro:
+            linhas.append(f'VÍDEO {link}: {erro}. Diga isso a ele.')
+            continue
+        linhas.append(f'QUADROS DO {desc}:')
+        linhas += [f'  quadro {i}: {c}' for i, c in enumerate(q, start=1)]
+        imagens += q
+    return imagens, '\n'.join(linhas)
+
+
+def pedido_conversa(p: PerguntaParaIA, midias: str = '') -> str:
     """o pedido da conversa (Claude, Codex e OpenAI usam o mesmo)."""
     parecer = {k: v for k, v in (p.parecer or {}).items() if k not in _FORA_DA_CONVERSA}
-    if p.parecer.get('fotos_vistas'):  # as fotos vão como texto (o que a IA viu), sem abrir de novo
-        parecer['fotos_vistas'] = p.parecer['fotos_vistas']
     historico = '\n'.join(f'- Ele: {q}\n  Você: {r}' for q, r in p.historico) or 'nenhuma pergunta antes'
     return PROMPT_CONVERSA.format(
         veiculo=p.veiculo,
         bloco=p.bloco,
+        links=' · '.join(p.links) or 'não informados',
+        video=' e os quadros do vídeo que ele mandou' if 'QUADROS DO' in midias else ' estão',
+        fotos=('IMAGENS JUNTO DESTA MENSAGEM (na ordem):\n' + midias)
+        if midias
+        else 'Este lote não tem fotos.',
         parecer=json.dumps(parecer, ensure_ascii=False, default=str)[:24000],
         sistema=json.dumps(p.sistema, ensure_ascii=False, default=str),
         historico=historico,
         texto=p.texto,
-        pesquisa='Ele pediu para pesquisar: pesquise na internet e traga o link.'
-        if p.pesquisar
-        else 'NÃO pesquise na internet: ele não pediu.',
     )
 
 
@@ -517,17 +546,17 @@ def resposta_do_texto(texto: str, quem: str) -> Resposta:
         j = None
     if not isinstance(j, dict) or not str(j.get('resposta') or '').strip():
         if (texto or '').strip():  # respondeu em texto solto: vale como resposta, sem base
-            return Resposta(texto=texto.strip()[:3000], base='')
+            return Resposta(texto=texto.strip()[:6000], base='')
         raise RuntimeError(f'{quem} não respondeu')
     return Resposta(
-        texto=str(j['resposta']).strip()[:3000],
+        texto=str(j['resposta']).strip()[:6000],
         base=str(j.get('base') or '').strip(),
         corrigir=j.get('corrigir') is True,
     )
 
 
 class ConversaClaude:
-    """porta ConversaIA com o `claude` do PC. Sem pesquisa, a resposta sai em uns 20 s."""
+    """porta ConversaIA com o `claude` do PC: internet e as fotos/quadros do vídeo, como numa conversa normal."""
 
     def __init__(self, modelo: str = '', chave: str = '', exe: str | None = None) -> None:
         self.exe = exe or _exe_claude()
@@ -536,29 +565,33 @@ class ConversaClaude:
     def responder(self, pergunta: PerguntaParaIA) -> Iterator[Andamento | Resposta]:
         if not self.exe:
             raise RuntimeError('o Claude Code não está instalado neste PC')
-        yield Andamento(
-            passo=0,
-            total=0,
-            agora='Pesquisando na internet' if pergunta.pesquisar else 'Relendo a análise para responder',
+        yield Andamento(passo=0, total=0, agora='Separando as fotos (e o vídeo, se veio link)')
+        imagens, midias = midias_da_conversa(pergunta)
+        yield Andamento(passo=0, total=0, agora='O Claude está investigando para responder')
+        cmd = [
+            self.exe,
+            '-p',
+            '--output-format',
+            'json',
+            '--model',
+            self.modelo,
+            '--max-turns',
+            str(30 + len(imagens)),
+            '--allowedTools',
+            'WebSearch WebFetch Read',
+        ]
+        for d in sorted({os.path.dirname(c) for c in imagens}):
+            cmd += ['--add-dir', d]
+        aviso = (
+            '\nAbra com a ferramenta Read as imagens que precisar (são arquivos no PC).' if imagens else ''
         )
         r = subprocess.run(
-            [
-                self.exe,
-                '-p',
-                '--output-format',
-                'json',
-                '--model',
-                self.modelo,
-                '--max-turns',
-                '12' if pergunta.pesquisar else '2',
-                '--allowedTools',
-                'WebSearch WebFetch' if pergunta.pesquisar else '',
-            ],
-            input=pedido_conversa(pergunta),
+            cmd,
+            input=pedido_conversa(pergunta, midias) + aviso,
             capture_output=True,
             text=True,
             encoding='utf-8',
-            timeout=300,
+            timeout=900,
             cwd=os.environ.get('TEMP') or None,
             creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0),
         )

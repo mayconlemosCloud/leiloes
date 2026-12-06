@@ -410,9 +410,3 @@ BLOCOS = {
     'visita': 'Na visita ao pátio',
     'fontes': 'Fontes que a IA consultou',
 }
-
-
-def quer_pesquisar(texto: str) -> bool:
-    """a conversa só pesquisa na internet quando a pessoa pede (mais lenta e gasta mais)."""
-    t = texto.lower()
-    return any(p in t for p in ('pesquis', 'procura', 'busca de novo', 'busque', 'olha na internet'))

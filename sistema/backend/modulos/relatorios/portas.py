@@ -78,7 +78,9 @@ class PerguntaParaIA:
     parecer: dict  # a análise completa como a IA escreveu
     sistema: dict  # as contas do sistema (faixas de revenda, cortes, lance de agora): a IA explica, não refaz
     historico: tuple[tuple[str, str], ...] = ()  # (pergunta, resposta) anteriores da mesma pessoa
-    pesquisar: bool = False  # só quando a pessoa pede ("pesquisa de novo")
+    lote_id: int = 0
+    fotos: tuple[str, ...] = ()  # as fotos do lote: a IA olha de novo quando a pergunta pede
+    links: tuple[str, ...] = ()  # página do lote e edital, para a IA abrir e conferir
 
 
 @dataclass(frozen=True)
