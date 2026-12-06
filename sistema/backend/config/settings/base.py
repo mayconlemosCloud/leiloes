@@ -130,6 +130,11 @@ IA_TRABALHADORES = int(env('IA_TRABALHADORES', '3'))
 # Só para testes: fixa um analista/pesquisa e ignora a escolha da tela.
 IA_ANALISTA = env('IA_ANALISTA', '')
 PESQUISA_PRECOS = env('PESQUISA_PRECOS', '')
+# Chrome do comprador com a ponte do Tampermonkey (ponte/mercado-livre.user.js): o site bloqueia robô, então a
+# página é aberta no Chrome dele e o script devolve os anúncios. Vazio = não usa (testes, servidor sem Chrome).
+NAVEGADOR_PONTE = env('NAVEGADOR_PONTE', 'integracoes.chrome.ChromeDoPc')
+PORTA_API = int(env('PORTA_API', '8000'))
+PONTE_ESPERA_S = int(env('PONTE_ESPERA_S', '45'))
 
 # Chave que o processo leitor da live manda em cada leitura.
 LEITOR_CHAVE = env('LEITOR_CHAVE', 'leitor-do-pc')

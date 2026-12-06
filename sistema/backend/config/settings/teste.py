@@ -10,3 +10,6 @@ IA_ANALISTA = 'integracoes.tests.analista_de_teste.AnalistaDeTeste'
 IA_TESTE_PAUSA = 0.0
 LEITOR_CHAVE = 'chave-de-teste'
 PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
+
+NAVEGADOR_PONTE = ''  # nos testes nada abre o Chrome
+PONTE_ESPERA_S = 2

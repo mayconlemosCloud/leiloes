@@ -60,3 +60,9 @@ class Resultado:
 
 class AnalistaIA(Protocol):
     def analisar(self, lote: LoteParaAnalise) -> Iterator[Andamento | Resultado]: ...
+
+
+class NavegadorDoComprador(Protocol):
+    """Abre uma página no Chrome do comprador (onde a ponte do Tampermonkey lê o que o site mostra)."""
+
+    def abrir(self, url: str) -> bool: ...

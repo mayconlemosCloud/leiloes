@@ -103,6 +103,11 @@ def nome_da_ia(analista_montado) -> str:
     return f'{nome} · {modelo}' if modelo else nome
 
 
+def navegador():
+    """o Chrome do comprador (ponte do Tampermonkey) ou None quando não há (testes, servidor)."""
+    return import_string(settings.NAVEGADOR_PONTE)() if settings.NAVEGADOR_PONTE else None
+
+
 def pesquisa_precos():
     if settings.PESQUISA_PRECOS:
         return import_string(settings.PESQUISA_PRECOS)()

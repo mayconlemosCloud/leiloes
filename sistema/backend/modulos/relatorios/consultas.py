@@ -297,6 +297,7 @@ def _parecer(conteudo: dict) -> dict | None:
                 'preco_min': numero(x.get('preco_min')),
                 'preco_max': numero(x.get('preco_max')),
                 'link': x.get('link') and str(x['link']),
+                'obs': str(x.get('obs') or ''),
             }
             for x in _lista(p.get('pecas'))
             if isinstance(x, dict) and x.get('peca')

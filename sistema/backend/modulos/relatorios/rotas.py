@@ -20,6 +20,24 @@ def revenda(request, lote_id: int, lance: float | None = None):
     return consultas.revenda_do_lote(pessoa=request.user, lote_id=lote_id, lance=lance)
 
 
+class AnuncioDaPonte(Schema):
+    titulo: str = ''
+    preco: float | None = None
+    link: str = ''
+
+
+class PonteMercadoLivre(Schema):
+    token: str
+    anuncios: list[AnuncioDaPonte] = []
+
+
+@rotas.post('/ponte/mercado-livre', auth=None)
+def ponte_mercado_livre(request, corpo: PonteMercadoLivre):
+    """A ponte do Tampermonkey (ponte/mercado-livre.user.js) devolve os anúncios da busca que o sistema abriu."""
+    lidos = servicos.ponte_pecas_receber(token=corpo.token, anuncios=[a.dict() for a in corpo.anuncios])
+    return {'lidos': lidos}
+
+
 @rotas.post('/{lote_id}/pedir', response=StatusRelatorio, auth=django_auth)
 def pedir(request, lote_id: int):
     return servicos.relatorio_pedir(pessoa=request.user, lote_id=lote_id)

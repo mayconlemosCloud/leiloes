@@ -447,6 +447,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/relatorios/ponte/mercado-livre": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ponte Mercado Livre
+         * @description A ponte do Tampermonkey (ponte/mercado-livre.user.js) devolve os anúncios da busca que o sistema abriu.
+         */
+        post: operations["modulos_relatorios_rotas_ponte_mercado_livre"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/relatorios/revenda/{lote_id}": {
         parameters: {
             query?: never;
@@ -613,6 +633,21 @@ export interface components {
             /** Preco */
             preco: number;
             /** Titulo */
+            titulo: string;
+        };
+        /** AnuncioDaPonte */
+        AnuncioDaPonte: {
+            /**
+             * Link
+             * @default
+             */
+            link: string;
+            /** Preco */
+            preco?: number | null;
+            /**
+             * Titulo
+             * @default
+             */
             titulo: string;
         };
         /** BuscaSituacao */
@@ -1165,6 +1200,11 @@ export interface components {
             confirmado: boolean;
             /** Link */
             link?: string | null;
+            /**
+             * Obs
+             * @default
+             */
+            obs: string;
             /** Peca */
             peca: string;
             /** Preco Max */
@@ -1217,6 +1257,16 @@ export interface components {
             versao: number;
             /** Video T */
             video_t: number | null;
+        };
+        /** PonteMercadoLivre */
+        PonteMercadoLivre: {
+            /**
+             * Anuncios
+             * @default []
+             */
+            anuncios: components["schemas"]["AnuncioDaPonte"][];
+            /** Token */
+            token: string;
         };
         /**
          * Premissas
@@ -2094,6 +2144,28 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MercadoSaida"];
                 };
+            };
+        };
+    };
+    modulos_relatorios_rotas_ponte_mercado_livre: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PonteMercadoLivre"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

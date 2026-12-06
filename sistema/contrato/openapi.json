@@ -180,6 +180,33 @@
         "title": "Anuncio",
         "type": "object"
       },
+      "AnuncioDaPonte": {
+        "properties": {
+          "link": {
+            "default": "",
+            "title": "Link",
+            "type": "string"
+          },
+          "preco": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preco"
+          },
+          "titulo": {
+            "default": "",
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "title": "AnuncioDaPonte",
+        "type": "object"
+      },
       "BuscaSituacao": {
         "properties": {
           "estado": {
@@ -1491,6 +1518,11 @@
             ],
             "title": "Link"
           },
+          "obs": {
+            "default": "",
+            "title": "Obs",
+            "type": "string"
+          },
           "peca": {
             "title": "Peca",
             "type": "string"
@@ -1696,6 +1728,27 @@
           "atualizado_em"
         ],
         "title": "PlacarSaida",
+        "type": "object"
+      },
+      "PonteMercadoLivre": {
+        "properties": {
+          "anuncios": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/AnuncioDaPonte"
+            },
+            "title": "Anuncios",
+            "type": "array"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "PonteMercadoLivre",
         "type": "object"
       },
       "Premissas": {
@@ -3364,6 +3417,32 @@
         "summary": "Mercado",
         "tags": [
           "preços"
+        ]
+      }
+    },
+    "/api/relatorios/ponte/mercado-livre": {
+      "post": {
+        "description": "A ponte do Tampermonkey (ponte/mercado-livre.user.js) devolve os anúncios da busca que o sistema abriu.",
+        "operationId": "modulos_relatorios_rotas_ponte_mercado_livre",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PonteMercadoLivre"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "summary": "Ponte Mercado Livre",
+        "tags": [
+          "relatórios"
         ]
       }
     },

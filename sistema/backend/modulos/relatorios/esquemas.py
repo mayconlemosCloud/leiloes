@@ -51,6 +51,7 @@ class Peca(Schema):
     preco_min: float | None = None
     preco_max: float | None = None
     link: str | None = None
+    obs: str = ''  # "conferir compatibilidade", "a ponte do Chrome não respondeu"...
 
 
 class ComLink(Schema):

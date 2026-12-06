@@ -63,6 +63,14 @@ def achados_do_parecer(p: dict) -> list[dict]:
             out.append(item('aviso', f'Peça: {x["peca"]}', det))
     if p.get('custo_reparo_estimado'):
         out.append(item('aviso', 'Custo de reparo estimado', p['custo_reparo_estimado']))
+    if pecas_sem_pesquisa(p):
+        out.append(
+            item(
+                'aviso',
+                'Conserto sem pesquisa de peças',
+                'A IA não listou peças nem disse que não há dano visível. Use "Refazer" pedindo o preço das peças.',
+            )
+        )
     if p.get('nao_deu_para_ver'):
         out.append(item('aviso', 'Não deu para ver', ' · '.join(map(str, p['nao_deu_para_ver']))))
     if p.get('na_visita'):
@@ -358,4 +366,32 @@ def simular(lance: float, faixas: list[dict], cortes: dict, *, comissao_pct: flo
         'zona': z,
         'zona_texto': ZONAS[z],
         'vendas': vendas,
+    }
+
+
+def pecas_sem_pesquisa(p: dict) -> bool:
+    """a IA deixou o conserto em branco: sem peças e sem dizer "Sem dano visível" (o pedido obriga um dos dois).
+    Só vale para o pedido com "busca" (a partir de 06/12); análises antigas não são cobradas."""
+    if 'pecas' not in p or p.get('pecas'):
+        return False
+    texto = str(p.get('custo_reparo_estimado') or '').strip().lower()
+    return not texto.startswith('sem dano')
+
+
+def preco_da_peca(anuncios: list[dict], limite: int = 10) -> dict | None:
+    """os primeiros anúncios da busca do Mercado Livre (a ordem do site é a de relevância): menor e maior preço
+    sem os absurdos (menos de 1/3 ou mais de 3x a mediana: acessório, kit, outra peça) e o link do mais barato."""
+    validos = [
+        a for a in anuncios[:limite] if isinstance(a, dict) and numero(a.get('preco')) and a.get('link')
+    ]
+    if not validos:
+        return None
+    meio = percentil([numero(a['preco']) for a in validos], 50)
+    bons = [a for a in validos if meio / 3 <= numero(a['preco']) <= meio * 3] or validos
+    bons.sort(key=lambda a: numero(a['preco']))
+    return {
+        'preco_min': round(numero(bons[0]['preco']), 2),
+        'preco_max': round(numero(bons[-1]['preco']), 2),
+        'link': str(bons[0]['link']),
+        'anuncios_ml': len(bons),
     }

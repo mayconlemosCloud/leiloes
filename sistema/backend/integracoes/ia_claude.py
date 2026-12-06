@@ -57,7 +57,7 @@ REGRAS FIXAS (não mude)
 - Os preços de revenda e as faixas são calculados pelo SISTEMA com os anúncios que você trouxer. Você NÃO calcula
   faixa nem preço de revenda: traz anúncios reais com link e diz em qual faixa ESTE veículo deve vender e por quê.
 - Total pago = lance + {comissao}% de comissão + taxa do lote. Nunca some frete, transferência nem conserto.
-- Conserto é só IDEIA para ele decidir; fica separado.
+- Conserto fica separado da conta, mas PESQUISE o preço das peças (item 5).
 - "modelo_fipe": copie EXATAMENTE um nome da lista "VERSÕES FIPE POSSÍVEIS".
 - Campo que você não souber = null. Não invente. Se não tem base, não escreva o ponto.
 
@@ -84,10 +84,18 @@ TODO PONTO DIZ DE ONDE SAIU ("base") E QUÃO CERTO É ("certeza": "certo" | "pro
 - Prazo para pagar, prazo e local de retirada, multa por desistência, débitos, "venda no estado, sem garantia",
   prazo para transferir. Cite o trecho.
 
-5. PEÇAS E CONSERTO (não chute)
-- Cada peça: pesquise no Mercado Livre ("mercado livre <peça> <marca> <modelo> <ano>"), confirme compatibilidade,
-  traga preço e link do anúncio. Sem anúncio: preço e link = null ("sem preço confirmado"), fora da soma.
-- Mão de obra é estimativa, separada. Dano só suspeito: "confirmado": false, fora da soma, vai para "na_visita".
+5. PEÇAS E CONSERTO (OBRIGATÓRIO: pesquise, não deixe em branco)
+- Liste em "pecas" CADA peça que aparece quebrada, amassada, faltando, queimada ou com defeito nas fotos/ficha,
+  mesmo se for só suspeita (aí "confirmado": false). Não diga "não dá para orçar": orce o que dá.
+- Para CADA peça, FAÇA a busca no Mercado Livre ("mercado livre <peça> <marca> <modelo> <ano>") e traga de 1 a 3
+  anúncios: menor e maior preço achados e o link do anúncio mais barato que serve. Escreva em "busca" o texto
+  exato que você pesquisou (o sistema refaz a busca pelo Chrome do comprador se o site bloquear você).
+- Compatibilidade: anúncio do mesmo modelo e geração (ano ±2) serve; se não tiver certeza, traga mesmo assim e
+  escreva em "obs" "conferir compatibilidade". Só deixe preço e link null se a busca não mostrou NENHUM anúncio,
+  e diga isso em "obs".
+- Mão de obra: faixa estimada separada (R$ X a R$ Y), dentro de "custo_reparo_estimado", com o que entra nela.
+- Sem nenhum dano visível nas fotos: "pecas": [] e "custo_reparo_estimado" começando com "Sem dano visível".
+- O conserto NUNCA entra na conta do lance; é informação para ele decidir.
 - Foto de anúncio de peça nunca prova o estado deste lote.
 
 6. MERCADO DE REVENDA (o mais importante para ele)
@@ -141,8 +149,9 @@ Responda SÓ com JSON:
  "pontos_fortes":[{{"texto":"...","base":"...","trecho":"...","fonte":"url|null","certeza":"..."}}],
  "riscos":[{{"titulo":"...","explicacao":"...","custo":"R$ x a y|null","base":"...","trecho":"...","fonte":"url|null","certeza":"..."}}],
  "problemas_do_modelo":[{{"titulo":"...","explicacao":"...","fonte":"url"}}],
- "pecas":[{{"peca":"...","confirmado":true,"preco_min":numero ou null,"preco_max":numero ou null,"link":"url|null"}}],
- "custo_reparo_estimado":"peças + mão de obra (só o confirmado), e o que ficou de fora",
+ "pecas":[{{"peca":"...","confirmado":true,"busca":"texto pesquisado no Mercado Livre","preco_min":numero ou null,
+   "preco_max":numero ou null,"link":"url|null","obs":"conferir compatibilidade|null"}}],
+ "custo_reparo_estimado":"peças R$ x a y + mão de obra R$ x a y (o que entra), e o que ficou de fora | Sem dano visível",
  "mercado":{{"data_pesquisa":"AAAA-MM-DD","onde_procurou":"...",
    "anuncios":[{{"titulo":"...","preco":numero,"km":numero ou null,"local":"cidade/UF","link":"url","de_leilao":true/false}}],
    "pares":[{{"comum":"link","leilao":"link"}}],

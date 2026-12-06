@@ -11,6 +11,11 @@ def nome_da_ia(analista_montado) -> str:
     return servicos.nome_da_ia(analista_montado)
 
 
+def navegador():
+    """o Chrome do comprador com a ponte do Tampermonkey, ou None."""
+    return servicos.navegador()
+
+
 def pesquisa_precos():
     return servicos.pesquisa_precos()
 

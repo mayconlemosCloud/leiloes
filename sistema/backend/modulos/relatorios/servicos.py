@@ -1,8 +1,11 @@
 import logging
+import secrets
+import time
 from dataclasses import asdict
 from functools import partial
 from typing import Any
 
+from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
@@ -13,9 +16,9 @@ from modulos.precos import api as precos
 from nucleo.erros import ErroDeNegocio
 from nucleo.tempo_real import canal_pessoal, publicar_apos_commit
 
-from . import consultas
-from .models import Acesso, Relatorio
-from .portas import AnalistaIA, Andamento, LoteParaAnalise
+from . import consultas, dominio
+from .models import Acesso, BuscaPeca, Relatorio
+from .portas import AnalistaIA, Andamento, LoteParaAnalise, NavegadorDoComprador
 from .tarefas import gerar_relatorio
 
 logger = logging.getLogger(__name__)
@@ -179,6 +182,11 @@ def relatorio_gerar(relatorio_id: int) -> None:
             min_anuncios=premissas['min_anuncios'],
         )
         for item in analista.analisar(dados):
+            parecer = None if isinstance(item, Andamento) else item.parecer
+            if parecer:  # peça sem preço: a busca no Mercado Livre pelo Chrome do comprador (fora da trava)
+                parecer = _pecas_pelo_chrome(
+                    relatorio_id, minha, dict(parecer), f'{lote.titulo} {lote.ano or ""}'
+                )
             with transaction.atomic():
                 rel = Relatorio.objects.select_for_update().get(pk=relatorio_id)
                 if rel.tentativa != minha or rel.estado != Estado.GERANDO:
@@ -195,9 +203,11 @@ def relatorio_gerar(relatorio_id: int) -> None:
                             fonte=item.fonte,
                         )
                     conteudo = {'achados': [asdict(a) for a in item.achados], 'fonte': item.fonte}
-                    if item.parecer:
-                        conteudo['parecer'] = item.parecer
-                        ia = item.parecer.get('analise') or {}
+                    if parecer:
+                        conteudo['parecer'] = parecer
+                        if parecer is not item.parecer:  # a ponte trouxe preços: os achados saem de novo
+                            conteudo['achados'] = dominio.achados_do_parecer(parecer)
+                        ia = parecer.get('analise') or {}
                         # a versão FIPE que a IA viu nas fotos/ficha: o valor vem da tabela oficial, a faixa da regra
                         aviso = leiloes.aplicar_versao_da_ia(
                             rel.lote_id,
@@ -219,3 +229,95 @@ def relatorio_gerar(relatorio_id: int) -> None:
                 rel.falhar(motivo=f'Não deu para terminar: {erro}'[:200])
                 _devolver(rel)
                 _salvar_e_avisar(rel)
+
+
+# ── ponte do Mercado Livre (o site bloqueia robô: a busca abre no Chrome do comprador) ──
+
+MAX_PECAS_PONTE = 6
+
+
+def _avisar_passo(relatorio_id: int, minha: int, agora: str) -> bool:
+    with transaction.atomic():
+        rel = Relatorio.objects.select_for_update().get(pk=relatorio_id)
+        if rel.tentativa != minha or rel.estado != Estado.GERANDO:
+            return False
+        rel.avancar(passo=rel.passo, total=rel.total, agora=agora)
+        _salvar_e_avisar(rel)
+    return True
+
+
+def _pecas_pelo_chrome(relatorio_id: int, minha: int, parecer: dict, veiculo: str) -> dict:
+    """Cada peça que a IA listou sem preço ou sem link: abre a busca do Mercado Livre no Chrome do comprador;
+    a ponte do Tampermonkey devolve os anúncios e o sistema põe menor/maior preço e o link do mais barato.
+    Sem Chrome/ponte (ou sem resposta), a peça fica como a IA deixou, com o motivo em "obs"."""
+    pecas = [dict(x) if isinstance(x, dict) else x for x in parecer.get('pecas') or []]
+    faltam = [
+        i
+        for i, x in enumerate(pecas)
+        if isinstance(x, dict)
+        and x.get('peca')
+        and (not x.get('link') or dominio.numero(x.get('preco_min')) is None)
+    ][:MAX_PECAS_PONTE]
+    navegador: NavegadorDoComprador | None = configuracoes.navegador()
+    if not faltam or navegador is None:
+        return parecer
+    from urllib.parse import quote
+
+    for n, i in enumerate(faltam, 1):
+        peca = pecas[i]
+        busca = (
+            str(peca.get('busca') or f'{peca["peca"]} {veiculo}').replace('mercado livre', '').strip()[:150]
+        )
+        if not _avisar_passo(
+            relatorio_id,
+            minha,
+            f'Preço no Mercado Livre pelo seu Chrome: {peca["peca"]} ({n} de {len(faltam)})',
+        ):
+            break
+        b = BuscaPeca.objects.create(
+            relatorio_id=relatorio_id, indice=i, busca=busca, token=secrets.token_hex(12)
+        )
+        url = f'https://lista.mercadolivre.com.br/{quote(busca.replace(" ", "-"))}#sistema-ml={b.token}-{settings.PORTA_API}'
+        if not navegador.abrir(url):
+            peca['obs'] = 'sem preço: não achei o Chrome neste PC'
+            break
+        fim = time.monotonic() + settings.PONTE_ESPERA_S
+        while time.monotonic() < fim:
+            b.refresh_from_db()
+            if b.respondido_em:
+                break
+            time.sleep(1)
+        achado = dominio.preco_da_peca(b.anuncios or []) if b.respondido_em else None
+        if achado:
+            peca.update(achado)
+            peca['obs'] = 'preço do Mercado Livre pelo seu Chrome: conferir compatibilidade'
+        elif b.respondido_em:
+            peca['obs'] = 'a busca no Mercado Livre não mostrou anúncio'
+        else:  # sem resposta: a ponte não está instalada ou o Chrome não abriu; não adianta tentar as outras
+            peca['obs'] = (
+                'sem preço: a ponte do Chrome não respondeu (Tampermonkey com o script do Mercado Livre?)'
+            )
+            break
+    return {**parecer, 'pecas': pecas}
+
+
+def ponte_pecas_receber(*, token: str, anuncios: list[dict]) -> int:
+    """a ponte do Tampermonkey devolve o que a busca do Mercado Livre mostrou. Só vale para busca aberta pelo
+    sistema (token) e ainda não respondida."""
+    limpos = [
+        {
+            'titulo': str(a.get('titulo') or '')[:200],
+            'preco': dominio.numero(a.get('preco')),
+            'link': str(a.get('link') or '')[:500],
+        }
+        for a in anuncios[:30]
+        if isinstance(a, dict)
+    ]
+    n = BuscaPeca.objects.filter(token=token, respondido_em__isnull=True).update(
+        anuncios=limpos, respondido_em=timezone.now()
+    )
+    if not n:
+        raise ErroDeNegocio(
+            'busca_desconhecida', 'Essa busca não foi aberta pelo sistema (ou já foi respondida).', status=404
+        )
+    return len(limpos)

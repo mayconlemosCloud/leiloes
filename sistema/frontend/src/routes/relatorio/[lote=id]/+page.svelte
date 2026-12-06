@@ -140,6 +140,7 @@
 									: 'sem preço confirmado'}
 							</b>
 							{#if !x.confirmado}<span class="s">só suspeita: conferir na visita</span>{/if}
+							{#if x.obs}<span class="s">{x.obs}</span>{/if}
 							{#if seguro(x.link)}<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- anúncio externo -->
 								<a href={seguro(x.link)} target="_blank" rel="noopener noreferrer">
 									ver anúncio ({host(x.link ?? '')}) ↗

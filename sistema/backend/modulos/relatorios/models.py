@@ -94,3 +94,18 @@ class Acesso(ModeloBase):
 
     def __str__(self) -> str:
         return f'{self.pessoa_id} → {self.relatorio_id} ({self.credito})'
+
+
+class BuscaPeca(ModeloBase):
+    """Uma busca de peça no Mercado Livre feita pelo Chrome do comprador (o site bloqueia a IA e o servidor).
+    O sistema abre a busca com o token; a ponte do Tampermonkey devolve os anúncios que a página mostrou."""
+
+    relatorio = models.ForeignKey(Relatorio, on_delete=models.CASCADE, related_name='+')
+    indice = models.PositiveSmallIntegerField()  # posição da peça em parecer.pecas
+    busca = models.CharField(max_length=200)
+    token = models.CharField(max_length=40, unique=True)
+    anuncios = models.JSONField(null=True, blank=True)
+    respondido_em = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self) -> str:
+        return f'{self.busca} ({"respondida" if self.respondido_em else "esperando"})'
