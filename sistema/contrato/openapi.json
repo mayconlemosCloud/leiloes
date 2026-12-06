@@ -1196,9 +1196,31 @@
             ],
             "title": "Link"
           },
+          "maximo": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximo"
+          },
           "mediana": {
             "title": "Mediana",
             "type": "number"
+          },
+          "minimo": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimo"
           }
         },
         "required": [
@@ -2098,8 +2120,16 @@
       "Simulacao": {
         "description": "se comprar neste lance (o da live ou o \"e se eu der\").",
         "properties": {
+          "comissao": {
+            "title": "Comissao",
+            "type": "number"
+          },
           "lance": {
             "title": "Lance",
+            "type": "number"
+          },
+          "taxa": {
+            "title": "Taxa",
             "type": "number"
           },
           "total": {
@@ -2130,6 +2160,8 @@
         },
         "required": [
           "lance",
+          "comissao",
+          "taxa",
           "total",
           "zona",
           "zona_texto",

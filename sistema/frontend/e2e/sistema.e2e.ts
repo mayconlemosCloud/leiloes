@@ -106,38 +106,6 @@ test('a equipe pede a análise completa, vê a IA trabalhando e pode refazer', a
 	}
 });
 
-test('calculadora ao vivo: régua do lance, simulador e comparativo da OLX', async ({ page }) => {
-	await entrar(page);
-	const leilao = await leilaoDeTeste(page);
-	await page.goto(`/leilao/${leilao}`);
-	// o Gol (lote 30) já tem a análise completa do teste anterior: 6 anúncios comuns da OLX
-	for (let i = 0; i < 2; i++) {
-		await page.request.post(`${API}/api/ao-vivo/${leilao}/leituras`, {
-			headers: { 'X-Leitor-Chave': 'leitor-do-pc' },
-			data: { lote: 30, lance: 20000, fase: 'disputa' }
-		});
-	}
-	const placar = page.getByRole('region', { name: 'Placar ao vivo' });
-	await expect(placar.getByText('R$ 20.000').first()).toBeVisible({ timeout: 5_000 });
-	await expect(
-		placar.getByRole('img', { name: /Lance R\$ 20\.000: (Ótimo|Bom|Apertado|Ultrapassou)/ })
-	).toBeVisible();
-	const compra = page.getByRole('region', { name: 'Se comprar nesse lance' });
-	await expect(compra.getByText('Se comprar por R$ 20.000')).toBeVisible();
-	await compra.getByLabel('Lance para simular').fill('30.000');
-	await expect(compra.getByRole('status')).toContainText('Pagaria R$ 32.350'); // 30.000 + 5% + 850
-	if (process.env.PRINTS)
-		await page.screenshot({ path: `${process.env.PRINTS}/ao-vivo.png`, fullPage: true });
-
-	await abrirLote(page, 'gol 2016');
-	await page.getByRole('radio', { name: 'Conta' }).click();
-	const comp = page.getByRole('region', { name: 'Contra quem você disputa na OLX' });
-	await expect(comp.getByText('O seu precisa sair por cerca de')).toBeVisible();
-	await expect(comp.getByText('Lucro mínimo considerado')).toBeVisible();
-	if (process.env.PRINTS)
-		await page.screenshot({ path: `${process.env.PRINTS}/conta.png`, fullPage: true });
-});
-
 test('a equipe muda as premissas de revenda', async ({ page }) => {
 	await entrar(page);
 	await page.goto('/configuracoes');
@@ -244,4 +212,43 @@ test('atualizar os lances da lista marca quem subiu até abrir a ficha', async (
 	await item.click();
 	await page.keyboard.press('Escape');
 	await expect(page.getByText('↑ subiu')).toHaveCount(0);
+});
+
+// por último: deixa o placar no lote 30 (os outros testes esperam o placar vazio)
+test('calculadora ao vivo: régua do lance, simulador e comparativo da OLX', async ({ page }) => {
+	await entrar(page);
+	const leilao = await leilaoDeTeste(page);
+	await page.goto(`/leilao/${leilao}`);
+	// o Gol (lote 30) já tem a análise completa do teste anterior: 6 anúncios comuns da OLX
+	for (let i = 0; i < 2; i++) {
+		await page.request.post(`${API}/api/ao-vivo/${leilao}/leituras`, {
+			headers: { 'X-Leitor-Chave': 'leitor-do-pc' },
+			data: { lote: 30, lance: 20000, fase: 'disputa' }
+		});
+	}
+	const placar = page.getByRole('region', { name: 'Placar ao vivo' });
+	await expect(placar.getByText('R$ 20.000').first()).toBeVisible({ timeout: 5_000 });
+	await expect(
+		placar.getByRole('img', { name: /Lance R\$ 20\.000: (Ótimo|Bom|Apertado|Ultrapassou)/ })
+	).toBeVisible();
+	const compra = page.getByRole('region', { name: 'Se comprar nesse lance' });
+	// a tabela que o usuário pediu: conta do que pagaria e vende por / pagou / lucro
+	await expect(compra).toContainText(
+		'R$ 20.000 de lance + R$ 1.000 de comissão + R$ 850 de taxa = R$ 21.850'
+	);
+	await expect(compra.getByRole('columnheader', { name: 'Lucro' })).toBeVisible();
+	await expect(compra.getByRole('row')).toHaveCount(5); // cabeçalho + 4 formas de vender
+	await expect(compra).toContainText('Resumo:');
+	await compra.getByLabel('Lance para simular').fill('30.000');
+	await expect(compra.getByRole('status')).toContainText('Pagaria R$ 32.350'); // 30.000 + 5% + 850
+	if (process.env.PRINTS)
+		await page.screenshot({ path: `${process.env.PRINTS}/ao-vivo.png`, fullPage: true });
+
+	await abrirLote(page, 'gol 2016');
+	await page.getByRole('radio', { name: 'Conta' }).click();
+	const comp = page.getByRole('region', { name: 'Contra quem você disputa na OLX' });
+	await expect(comp.getByText('O seu precisa sair por cerca de')).toBeVisible();
+	await expect(comp.getByText('Lucro mínimo considerado')).toBeVisible();
+	if (process.env.PRINTS)
+		await page.screenshot({ path: `${process.env.PRINTS}/conta.png`, fullPage: true });
 });

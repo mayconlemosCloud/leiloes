@@ -210,6 +210,8 @@ def _mercado_de(anuncios: list[dict], de_leilao: bool, painel: dict | None) -> d
     if precos_:
         return {
             'mediana': float(round(dominio.percentil(precos_, 50))),
+            'minimo': float(min(precos_)),
+            'maximo': float(max(precos_)),
             'anuncios': len(precos_),
             'link': None,
         }

@@ -144,6 +144,8 @@ class CortesDeLance(Schema):
 
 class MercadoOlx(Schema):
     mediana: float
+    minimo: float | None = None  # do mais barato ao mais caro (só com os anúncios da IA)
+    maximo: float | None = None
     anuncios: int
     link: str | None = None
 
@@ -161,6 +163,8 @@ class Simulacao(Schema):
     """se comprar neste lance (o da live ou o "e se eu der")."""
 
     lance: float
+    comissao: float
+    taxa: float
     total: float
     zona: Literal['otimo', 'bom', 'apertado', 'ultrapassou']
     zona_texto: str

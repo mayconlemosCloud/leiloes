@@ -349,4 +349,13 @@ def simular(lance: float, faixas: list[dict], cortes: dict, *, comissao_pct: flo
             }
         )
     z = zona(lance, cortes)
-    return {'lance': lance, 'total': total, 'zona': z, 'zona_texto': ZONAS[z], 'vendas': vendas}
+    comissao = round(lance * comissao_pct / 100, 2)
+    return {
+        'lance': lance,
+        'comissao': comissao,
+        'taxa': taxa,
+        'total': total,
+        'zona': z,
+        'zona_texto': ZONAS[z],
+        'vendas': vendas,
+    }

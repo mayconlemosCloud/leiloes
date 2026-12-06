@@ -1004,8 +1004,12 @@ export interface components {
             anuncios: number;
             /** Link */
             link?: string | null;
+            /** Maximo */
+            maximo?: number | null;
             /** Mediana */
             mediana: number;
+            /** Minimo */
+            minimo?: number | null;
         };
         /** MercadoResumo */
         MercadoResumo: {
@@ -1353,8 +1357,12 @@ export interface components {
          * @description se comprar neste lance (o da live ou o "e se eu der").
          */
         Simulacao: {
+            /** Comissao */
+            comissao: number;
             /** Lance */
             lance: number;
+            /** Taxa */
+            taxa: number;
             /** Total */
             total: number;
             /** Vendas */

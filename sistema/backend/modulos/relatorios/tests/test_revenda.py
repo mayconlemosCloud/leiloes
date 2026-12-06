@@ -238,6 +238,7 @@ def test_faixas_de_lance_garantem_o_lucro_minimo():
     ]
     s = dominio.simular(19000, faixas, c, comissao_pct=5, taxa=850)
     assert s['total'] == 20800 and s['zona'] == 'bom'
+    assert s['comissao'] == 950 and s['taxa'] == 850  # 19.000 + 950 + 850 = 20.800, a conta que a tela mostra
     assert [v['chave'] for v in s['vendas']] == ['no_limite', 'apertada', 'boa', 'otima']  # do mais rápido
     assert s['vendas'][0]['sobra'] == 2300
 
