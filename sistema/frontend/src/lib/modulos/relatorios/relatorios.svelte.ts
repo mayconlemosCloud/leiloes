@@ -125,6 +125,8 @@ export async function carregarRevenda(
 /** Acompanha um lote: busca de novo quando o lance muda (espera um instante para juntar lances seguidos). */
 export class RevendaAoVivo {
 	dados = $state.raw<Revenda | null>(null);
+	/** já respondeu para este lote (dados null = o lote não tem preço de mercado). */
+	carregado = $state(false);
 	#pedido = 0;
 	#timer: ReturnType<typeof setTimeout> | undefined;
 	#chave = '';
@@ -135,14 +137,19 @@ export class RevendaAoVivo {
 		const trocouLote = !this.#chave.startsWith(`${loteId ?? ''}:`);
 		this.#chave = chave;
 		clearTimeout(this.#timer);
-		if (trocouLote) this.dados = null;
+		if (trocouLote) {
+			this.dados = null;
+			this.carregado = false;
+		}
 		if (!loteId) return;
 		const n = ++this.#pedido;
 		this.#timer = setTimeout(
 			() => {
 				carregarRevenda(loteId, lance)
 					.then((r) => {
-						if (n === this.#pedido) this.dados = r;
+						if (n !== this.#pedido) return;
+						this.dados = r;
+						this.carregado = true;
 					})
 					.catch(() => {});
 			},

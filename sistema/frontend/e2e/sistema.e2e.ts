@@ -246,6 +246,9 @@ test('calculadora ao vivo: régua do lance, simulador e comparativo da OLX', asy
 
 	await abrirLote(page, 'gol 2016');
 	await page.getByRole('radio', { name: 'Conta' }).click();
+	// a tabela de lucro também fica na ficha (vale antes do leilão, com o lance do site)
+	const naFicha = page.getByRole('region', { name: 'Se comprar nesse lance' }).last();
+	await expect(naFicha.getByRole('columnheader', { name: 'Lucro' })).toBeVisible();
 	const comp = page.getByRole('region', { name: 'Contra quem você disputa na OLX' });
 	await expect(comp.getByText('O seu precisa sair por cerca de')).toBeVisible();
 	await expect(comp.getByText('Lucro mínimo considerado')).toBeVisible();

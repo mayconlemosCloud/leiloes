@@ -9,6 +9,7 @@
 	import type { DadosDoPlacar } from '#modulos/ao-vivo';
 	import {
 		ComparativoOlx,
+		SeComprar,
 		RevendaAoVivo,
 		RevendaFaixas,
 		type RelatorioCompleto
@@ -302,36 +303,49 @@
 			{/if}
 		{:else if aba === 'conta'}
 			{@const lance = placar?.lance ?? lote.lance_inicial}
-			<div class="conta">
-				{#if placar?.pagaria != null}
-					<p class="lin"><span>Lance agora</span><b class="numero">{reais(placar.lance)}</b></p>
-					<p class="lin">
-						<span>{porcento(placar.comissao_pct)} do leiloeiro</span><b class="numero">
-							{reais(placar.comissao)}
-						</b>
-					</p>
-					<p class="lin"><span>Taxa do lote</span><b class="numero">{reais(placar.taxa)}</b></p>
-					<p class="lin total"><b>Você pagaria</b><b class="numero">{reais(placar.pagaria)}</b></p>
-				{:else if lance != null && lote.pagaria_inicial != null}
-					<p class="lin">
-						<span>{lote.ja_tem_lance ? 'Lance atual no site' : 'Lance inicial'}</span><b
-							class="numero"
-						>
-							{reais(lance)}
-						</b>
-					</p>
-					<p class="lin">
-						<span>Comissão + taxa</span><b class="numero">{reais(lote.pagaria_inicial - lance)}</b>
-					</p>
-					<p class="lin total">
-						<b>Você pagaria</b><b class="numero">{reais(lote.pagaria_inicial)}</b>
-					</p>
-				{:else}
-					<p class="s">O site não mostra lance para este lote.</p>
-				{/if}
-			</div>
+			<!-- a tabela vale antes do leilão também: usa o lance do site; com o vídeo rodando, o de agora -->
+			{#if revenda.dados}
+				<div class="cartao-revenda"><SeComprar loteId={lote.id} revenda={revenda.dados} /></div>
+			{/if}
+			{#if !revenda.dados?.simulacao}<div class="conta">
+					{#if placar?.pagaria != null}
+						<p class="lin"><span>Lance agora</span><b class="numero">{reais(placar.lance)}</b></p>
+						<p class="lin">
+							<span>{porcento(placar.comissao_pct)} do leiloeiro</span><b class="numero">
+								{reais(placar.comissao)}
+							</b>
+						</p>
+						<p class="lin"><span>Taxa do lote</span><b class="numero">{reais(placar.taxa)}</b></p>
+						<p class="lin total">
+							<b>Você pagaria</b><b class="numero">{reais(placar.pagaria)}</b>
+						</p>
+					{:else if lance != null && lote.pagaria_inicial != null}
+						<p class="lin">
+							<span>{lote.ja_tem_lance ? 'Lance atual no site' : 'Lance inicial'}</span><b
+								class="numero"
+							>
+								{reais(lance)}
+							</b>
+						</p>
+						<p class="lin">
+							<span>Comissão + taxa</span><b class="numero">
+								{reais(lote.pagaria_inicial - lance)}
+							</b>
+						</p>
+						<p class="lin total">
+							<b>Você pagaria</b><b class="numero">{reais(lote.pagaria_inicial)}</b>
+						</p>
+					{:else}
+						<p class="s">O site não mostra lance para este lote.</p>
+					{/if}
+				</div>{/if}
 			{#if revenda.dados}
 				<div class="cartao-revenda"><ComparativoOlx revenda={revenda.dados} {equipe} /></div>
+			{:else if revenda.carregado}
+				<p class="s sem-preco">
+					Sem preço da OLX para este lote, então não dá para calcular o lucro. Peça a análise
+					completa (ela pesquisa os anúncios){equipe ? ' ou busque o preço na aba Resumo' : ''}.
+				</p>
 			{/if}
 		{:else}
 			<p class="s">
