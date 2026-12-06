@@ -1,6 +1,8 @@
 ﻿# Liga / desliga o SISTEMA NOVO (branch sistema-novo) no PC: API (porta 8000), fila e tela (porta 5173).
 # Uso:  .\sistema.ps1 ligar | desligar | status    (ou clique em "Ligar sistema novo.bat" / "Desligar sistema novo.bat")
 # Roda escondido: fechar o terminal ou o navegador não desliga. Os registros ficam em logs\.
+# Tela e API se atualizam sozinhas quando o código muda. As filas NÃO (cortariam uma análise da IA no meio):
+# mudança na análise ou nas filas só vale ao desligar e ligar.
 # NUNCA mexe no painel atual (portas 8765, 8766 e 8767).
 param([ValidateSet('ligar', 'desligar', 'status')][string]$acao = 'status')
 
@@ -65,9 +67,9 @@ switch ($acao) {
 
         if (-not (Get-PidDaPorta $portaApi)) {
             # 127.0.0.1 e não localhost: no Windows o localhost tenta IPv6 antes e perde 2 s por pedido
-            # sem recarregar sozinho: código salvo no meio de uma mudança (ex.: coluna nova sem
-            # migração) derrubava a API e o leitor da live junto (06/12). Código novo só ao desligar e ligar.
-            Start-Escondido 'api' $py @('manage.py', 'runserver', "127.0.0.1:$portaApi", '--noreload') $back
+            # recarrega sozinha quando o código muda (1 a 2 s). Cuidado de quem mexe: migração ANTES do código
+            # que usa a coluna nova (06/12 o placar travou por isso). O leitor da live espera a API voltar.
+            Start-Escondido 'api' $py @('manage.py', 'runserver', "127.0.0.1:$portaApi") $back
         }
         $filas = @(Get-Fila)
         if (-not ($filas | Where-Object { $_.CommandLine -notmatch 'queue-name\s+ia' })) {
@@ -87,14 +89,10 @@ switch ($acao) {
         if (-not (Get-PidDaPorta $portaTela)) {
             $npx = (Get-Command npx.cmd -ErrorAction SilentlyContinue).Source
             if (-not $npx) { Write-Host 'Node (npx) não encontrado no PATH.' -ForegroundColor Red; exit 1 }
-            # versão pronta (build) numa pasta só do sistema: a tela não muda com código em edição
+            # modo dev: mudança na tela aparece na hora, sem recarregar a página. Pasta só do sistema: os
+            # testes (que compilam a tela) não mexem na tela aberta.
             $env:SAIDA_TELA = '.svelte-kit-sistema'
-            Write-Host 'Preparando a tela (1 minuto)...'
-            Push-Location $front
-            & $npx vite build *> (Join-Path $logs 'tela-build.log')
-            Pop-Location
-            if ($LASTEXITCODE -ne 0) { Write-Host 'A tela não compilou. Veja logs\tela-build.log' -ForegroundColor Red; Get-Content (Join-Path $logs 'tela-build.log') -Tail 15; exit 1 }
-            Start-Escondido 'tela' $npx @('vite', 'preview', '--host', '127.0.0.1', '--port', $portaTela, '--strictPort', '--bypass-lock') $front
+            Start-Escondido 'tela' $npx @('vite', 'dev', '--host', '127.0.0.1', '--port', $portaTela, '--strictPort') $front
         }
         $okApi = Wait-Porta $portaApi 60
         $okTela = Wait-Porta $portaTela 60
@@ -109,6 +107,11 @@ switch ($acao) {
         }
     }
     'desligar' {
+        # a API com recarga automática são 2 processos (o vigia e o que atende): fecha o vigia primeiro,
+        # senão ele sobe outro
+        Get-CimInstance Win32_Process -Filter "Name='python.exe'" -ErrorAction SilentlyContinue |
+            Where-Object { $_.CommandLine -match "manage\.py\s+runserver\s+127\.0\.0\.1:$portaApi" -and $_.CommandLine -notmatch 'noreload' } |
+            ForEach-Object { & taskkill /PID $_.ProcessId /T /F 2>$null | Out-Null }
         foreach ($porta in $portaApi, $portaTela) {
             $p = Get-PidDaPorta $porta
             if ($p) { & taskkill /PID $p /T /F | Out-Null }
