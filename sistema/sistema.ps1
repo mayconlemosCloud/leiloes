@@ -94,7 +94,7 @@ switch ($acao) {
             & $npx vite build *> (Join-Path $logs 'tela-build.log')
             Pop-Location
             if ($LASTEXITCODE -ne 0) { Write-Host 'A tela não compilou. Veja logs\tela-build.log' -ForegroundColor Red; Get-Content (Join-Path $logs 'tela-build.log') -Tail 15; exit 1 }
-            Start-Escondido 'tela' $npx @('vite', 'preview', '--host', '127.0.0.1', '--port', $portaTela, '--strictPort') $front
+            Start-Escondido 'tela' $npx @('vite', 'preview', '--host', '127.0.0.1', '--port', $portaTela, '--strictPort', '--bypass-lock') $front
         }
         $okApi = Wait-Porta $portaApi 60
         $okTela = Wait-Porta $portaTela 60

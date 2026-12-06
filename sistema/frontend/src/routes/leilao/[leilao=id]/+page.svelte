@@ -203,6 +203,7 @@
 						leilaoId={agenda.leilao_id}
 						lancesEm={agenda.lances_em}
 						pode={agenda.atualiza_lances}
+						leiloeiro={agenda.leiloeiro}
 						aoAtualizar={lancesAtualizados}
 					/>
 				{/snippet}

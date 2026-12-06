@@ -48,7 +48,7 @@ export default defineConfig({
 		},
 		{
 			name: 'Tela',
-			command: 'npm run build && npm run preview -- --host 127.0.0.1 --port 4180 --strictPort',
+			command: 'npm run build && npm run preview -- --host 127.0.0.1 --port 4180 --strictPort --bypass-lock',
 			url: TELA,
 			env: { API_URL: API },
 			reuseExistingServer: false,

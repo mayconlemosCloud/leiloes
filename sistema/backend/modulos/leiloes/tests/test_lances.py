@@ -68,3 +68,12 @@ def test_sodre_nao_le(client, site):
     assert client.get(f'/api/leiloes/{site.id}/agenda').json()['atualiza_lances'] is False
     r = client.post(f'/api/leiloes/{site.id}/lances')
     assert r.status_code == 409 and 'Sodré' in r.json()['mensagem']
+
+
+def test_leilao_do_painel_sem_link_usa_o_codigo(client, site):
+    """o Freitas 04/12 veio do painel atual só com o código 8211, sem link: mostrava o aviso da Sodré."""
+    site.link_site = ''
+    site.codigo = '8220'
+    site.save()
+    assert client.get(f'/api/leiloes/{site.id}/agenda').json()['atualiza_lances'] is True
+    assert client.post(f'/api/leiloes/{site.id}/lances').json()['leu'] is True

@@ -9,12 +9,15 @@
 		leilaoId,
 		lancesEm,
 		pode,
+		leiloeiro = '',
 		aoAtualizar
 	}: {
 		leilaoId: number;
 		lancesEm: string | null | undefined;
 		/** a Sodré bloqueia leitura por robô: lá não dá para atualizar. */
 		pode: boolean;
+		/** o aviso de "bloqueia leitura" é só da Sodré (antes aparecia em todo leilão sem link). */
+		leiloeiro?: string;
 		/** lotes cujo lance subiu; a página recarrega a lista. */
 		aoAtualizar: (novos: number[]) => Promise<void> | void;
 	} = $props();
@@ -56,10 +59,10 @@
 
 {#if !pode}
 	<p class="frescor"><span>Lances de quando o leilão foi importado</span></p>
-	<p class="aviso" role="note">
-		A Sodré bloqueia leitura automática, então a lista não atualiza sozinha. O lance do lote que
-		está passando aparece no placar ao vivo.
-	</p>
+	{#if /sodr/i.test(leiloeiro)}<p class="aviso" role="note">
+			A Sodré bloqueia leitura automática, então a lista não atualiza sozinha. O lance do lote que
+			está passando aparece no placar ao vivo.
+		</p>{/if}
 {:else}
 	<div class="frescor">
 		<span role="status">

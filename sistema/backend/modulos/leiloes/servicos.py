@@ -502,14 +502,14 @@ def lances_atualizar(*, leilao_id: int) -> dict[str, Any]:
     from django.db.models import Q
     from django.utils import timezone
 
-    from .portas import NaoDaParaLer
+    from .portas import LeilaoNoSite, NaoDaParaLer
 
     leilao = Leilao.objects.select_related('leiloeiro').filter(pk=leilao_id).first()
     if leilao is None:
         raise ErroDeNegocio('leilao_inexistente', 'Leilão não encontrado.', 404)
     from . import dominio
 
-    if not dominio.pode_atualizar_lances(leilao.link_site, leilao.leiloeiro.slug):
+    if not dominio.pode_atualizar_lances(leilao.link_site, leilao.leiloeiro.slug, leilao.codigo):
         raise ErroDeNegocio(
             'sem_atualizacao',
             'A Sodré bloqueia leitura automática: o lance do lote que está passando aparece no placar.'
@@ -529,7 +529,11 @@ def lances_atualizar(*, leilao_id: int) -> dict[str, Any]:
         return {'lances_em': antes, 'novos': [], 'leu': False}
     site = _site()
     try:
-        achado = site.reconhecer(leilao.link_site)
+        achado = (
+            site.reconhecer(leilao.link_site)
+            if leilao.link_site
+            else LeilaoNoSite(leilao.leiloeiro.slug, leilao.leiloeiro.nome, leilao.codigo)
+        )
         if not achado:
             raise NaoDaParaLer('não reconheci o link do leilão')
         do_site = site.lotes(achado)

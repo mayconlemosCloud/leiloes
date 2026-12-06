@@ -52,7 +52,9 @@ def agenda_do_leilao(*, leilao_id: int, pessoa: Any = None) -> dict[str, Any]:
         'importacao': leilao.importacao,
         'importando': leilao.importando,
         'lances_em': leilao.lances_em,
-        'atualiza_lances': dominio.pode_atualizar_lances(leilao.link_site, leilao.leiloeiro.slug),
+        'atualiza_lances': dominio.pode_atualizar_lances(
+            leilao.link_site, leilao.leiloeiro.slug, leilao.codigo
+        ),
         'comissao_pct': leilao.comissao_pct,
         'taxa_padrao': leilao.taxa_padrao,
         'lotes': [

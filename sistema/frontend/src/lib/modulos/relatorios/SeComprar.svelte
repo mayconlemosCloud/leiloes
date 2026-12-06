@@ -37,6 +37,16 @@
 </script>
 
 <section class="se-comprar" aria-label="Se comprar nesse lance">
+	{#if revenda.comum}
+		<p class="olx">
+			<span>Usado na OLX (sem leilão)</span>
+			<b class="numero">{reais(revenda.comum.mediana)}</b>
+			<small>
+				preço do meio de {revenda.comum.anuncios} anúncios{#if revenda.vantagem}
+					· o seu precisa sair por <b class="numero">{reais(revenda.preco_alvo)}</b>{/if}
+			</small>
+		</p>
+	{/if}
 	{#if s}
 		<h3 class="rot">Se comprar por {reais(s.lance)}</h3>
 		<p class="s">Você pagaria <b class="numero">{reais(s.total)}</b> (lance + comissão + taxa).</p>
@@ -46,8 +56,8 @@
 					<span>{v.como} · {v.prazo}</span>
 					<b class="numero">{reais(v.revenda)}</b>
 					<small class:pos={v.sobra >= 0} class:neg={v.sobra < 0}>
-						{v.sobra >= 0 ? 'sobra' : 'falta'}
-						{reais(Math.abs(v.sobra))} ({Math.round(v.sobra_pct)}% da venda)
+						{v.sobra >= 0 ? 'você lucra' : 'você perde'}
+						{reais(Math.abs(v.sobra))}
 					</small>
 				</li>
 			{/each}
@@ -70,7 +80,7 @@
 			Pagaria <b class="numero">{reais(simulado.simulacao.total)}</b>.
 			{#if boa}Vendendo normal ({reais(boa.revenda)}):
 				<b class:pos={boa.sobra >= 0} class:neg={boa.sobra < 0}>
-					{boa.sobra >= 0 ? 'sobra' : 'falta'}
+					{boa.sobra >= 0 ? 'você lucra' : 'você perde'}
 					{reais(Math.abs(boa.sobra))}
 				</b>.{/if}
 		</p>
@@ -83,6 +93,21 @@
 		display: flex;
 		flex-direction: column;
 		gap: 6px;
+	}
+	.olx {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		gap: 0 10px;
+		padding: 10px 12px;
+		border-radius: 12px;
+		background: var(--sup2);
+		font-size: 14px;
+		margin: 0 0 4px;
+	}
+	.olx small {
+		grid-column: 1 / -1;
+		font-size: 12.5px;
+		color: var(--tx2);
 	}
 	.rot {
 		font-size: 11px;
