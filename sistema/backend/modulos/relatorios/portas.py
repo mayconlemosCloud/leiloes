@@ -66,3 +66,27 @@ class NavegadorDoComprador(Protocol):
     """Abre uma página no Chrome do comprador (onde a ponte do Tampermonkey lê o que o site mostra)."""
 
     def abrir(self, url: str) -> bool: ...
+
+
+@dataclass(frozen=True)
+class PerguntaParaIA:
+    """Uma pergunta da conversa sobre um bloco da análise: a IA responde com o que a análise já levantou."""
+
+    veiculo: str
+    bloco: str  # nome do bloco ("Mercado de revenda")
+    texto: str
+    parecer: dict  # a análise completa como a IA escreveu
+    sistema: dict  # as contas do sistema (faixas de revenda, cortes, lance de agora): a IA explica, não refaz
+    historico: tuple[tuple[str, str], ...] = ()  # (pergunta, resposta) anteriores da mesma pessoa
+    pesquisar: bool = False  # só quando a pessoa pede ("pesquisa de novo")
+
+
+@dataclass(frozen=True)
+class Resposta:
+    texto: str
+    base: str  # de onde saiu: foto N, ficha, edital, link, conta do sistema, ou "não sei"
+    corrigir: bool = False  # a resposta mostra um erro na análise
+
+
+class ConversaIA(Protocol):
+    def responder(self, pergunta: PerguntaParaIA) -> Iterator[Andamento | Resposta]: ...

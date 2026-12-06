@@ -211,3 +211,21 @@ class RelatorioCompleto(Schema):
     margem: MargemSaida | None
     parecer: Parecer | None = None
     revenda: Revenda | None = None
+
+
+class PerguntaDaConversa(Schema):
+    id: int
+    bloco: str
+    texto: str
+    estado: Literal['na_fila', 'respondendo', 'pronta', 'falhou']
+    agora: str
+    resposta: str
+    base: str
+    corrigir: bool
+    ia: str
+    criado_em: datetime
+
+
+class PerguntaNova(Schema):
+    bloco: str
+    texto: str

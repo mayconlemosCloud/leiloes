@@ -395,3 +395,24 @@ def preco_da_peca(anuncios: list[dict], limite: int = 10) -> dict | None:
         'link': str(bons[0]['link']),
         'anuncios_ml': len(bons),
     }
+
+
+# blocos do relatório em que dá para perguntar (as chaves vêm da tela; o nome vai para a IA)
+BLOCOS = {
+    'margem': 'Até quanto dar de lance',
+    'parecer': 'Parecer sobre o lote',
+    'origem': 'Origem, documento e edital',
+    'mercado': 'Mercado de revenda',
+    'fortes': 'Pontos fortes',
+    'pecas': 'Peças e conserto',
+    'riscos': 'Riscos e problemas conhecidos',
+    'fotos': 'O que a IA viu nas fotos',
+    'visita': 'Na visita ao pátio',
+    'fontes': 'Fontes que a IA consultou',
+}
+
+
+def quer_pesquisar(texto: str) -> bool:
+    """a conversa só pesquisa na internet quando a pessoa pede (mais lenta e gasta mais)."""
+    t = texto.lower()
+    return any(p in t for p in ('pesquis', 'procura', 'busca de novo', 'busque', 'olha na internet'))

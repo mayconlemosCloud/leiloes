@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="claro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leilões · protótipo: perguntar sobre cada parte da análise</title>
+<style>
+:root{--raio-m:20px}
+:root,[data-tema='claro']{--fundo:#f5f4f8;--sup:#fff;--sup2:#f0eef5;--tx:#18161f;--tx2:#5e5a73;--tx3:#9792ad;--ln:#e8e6ef;--ln2:#d3d0dd;--marca:#7652fa;--marca-s:#f0ecff;--marca-t:#5b3de6;--ok-s:#e3f8ee;--ok-t:#067647;--av-s:#fef3dd;--av-t:#9a5b00;--rv-s:#fee9e7;--rv-t:#b42318;--sombra:0 1px 2px rgba(24,22,31,.06),0 10px 28px rgba(24,22,31,.08)}
+*{box-sizing:border-box;margin:0}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:#0c0b10;color:#eee;padding:28px}
+h1{font-size:24px;margin-bottom:6px}.intro{color:#aaa;max-width:1000px;line-height:1.55;font-size:14px}.intro b{color:#fff}
+.grade{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start;margin-top:22px}
+.col h3{font-size:14px;color:#fff;margin-bottom:8px}
+/* computador */
+.pc{width:1040px;height:720px;border-radius:14px;overflow:hidden;background:var(--fundo);color:var(--tx);border:6px solid #000;display:flex}
+.pc .rel{flex:1;overflow:auto;padding:18px}
+.pc .chat{width:380px;border-left:1px solid var(--ln);background:var(--sup);display:flex;flex-direction:column}
+/* celular */
+.fone{width:360px;height:740px;border-radius:34px;overflow:hidden;background:var(--fundo);color:var(--tx);border:8px solid #000;position:relative}
+.fone .rel{height:100%;overflow:auto;padding:14px}
+.fone .chat{position:absolute;left:0;right:0;bottom:0;height:78%;background:var(--sup);border-radius:22px 22px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.25);display:flex;flex-direction:column}
+.fone .veu{position:absolute;inset:0;background:rgba(10,8,20,.35)}
+.puxador{width:40px;height:5px;border-radius:9px;background:var(--ln2);margin:8px auto 0}
+.cartao{background:var(--sup);border-radius:var(--raio-m);box-shadow:var(--sombra);padding:14px;margin-bottom:12px}
+.cartao.foco{box-shadow:0 0 0 2px var(--marca),var(--sombra)}
+.cab{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.cab h2{font-size:15px}
+.perg{border:0;background:var(--marca-s);color:var(--marca-t);font:inherit;font-weight:800;font-size:12px;border-radius:999px;padding:6px 11px;cursor:pointer;white-space:nowrap}
+.mu{font-size:13px;color:var(--tx2);line-height:1.5}
+.eti{display:inline-flex;font-size:12.5px;font-weight:800;border-radius:999px;padding:4px 10px;background:var(--av-s);color:var(--av-t)}
+table{width:100%;border-collapse:collapse;font-size:12.5px}td{padding:6px 0;border-top:1px solid var(--ln)}td:last-child{text-align:right;font-weight:800}
+.lista{padding-left:18px;font-size:13px;line-height:1.6}
+/* chat */
+.chat-cab{padding:12px 14px;border-bottom:1px solid var(--ln)}
+.chat-cab b{font-size:14px}
+.sobre{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;font-weight:700;background:var(--sup2);border-radius:999px;padding:4px 10px;color:var(--tx2)}
+.sobre i{font-style:normal;color:var(--marca-t)}
+.fechar{float:right;border:0;background:none;font-size:18px;cursor:pointer;color:var(--tx2)}
+.msgs{flex:1;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.eu{align-self:flex-end;background:var(--marca);color:#fff;border-radius:16px 16px 4px 16px;padding:9px 12px;font-size:13px;max-width:85%}
+.ia{align-self:flex-start;background:var(--sup2);border-radius:16px 16px 16px 4px;padding:10px 12px;font-size:13px;line-height:1.5;max-width:92%}
+.ia .base{display:block;margin-top:6px;font-size:11.5px;color:var(--tx3)}
+.ia a{color:var(--marca-t);font-weight:700}
+.marcador{font-size:11px;font-weight:700;color:var(--tx3);text-align:center}
+.corrigir{align-self:flex-start;border:0;background:var(--av-s);color:var(--av-t);font:inherit;font-weight:800;font-size:12px;border-radius:999px;padding:7px 12px;cursor:pointer}
+.sugest{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 8px}
+.sugest button{border:1px solid var(--ln2);background:var(--sup);color:var(--tx);font:inherit;font-size:12px;border-radius:999px;padding:6px 10px;cursor:pointer}
+.caixa{display:flex;gap:6px;padding:10px 14px;border-top:1px solid var(--ln)}
+.caixa input{flex:1;height:42px;border-radius:12px;border:0;box-shadow:0 0 0 1px var(--ln2);background:var(--sup2);padding:0 12px;font:inherit;font-size:14px}
+.caixa button{border:0;background:var(--marca);color:#fff;font:inherit;font-weight:800;border-radius:12px;padding:0 14px}
+.rodape-chat{font-size:11px;color:var(--tx3);padding:0 14px 10px}
+.pensando{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--tx2)}
+.pensando i{width:10px;height:10px;border:2px solid var(--marca);border-right-color:transparent;border-radius:50%;animation:g .8s linear infinite}
+@keyframes g{to{transform:rotate(360deg)}}
+.notas{max-width:1000px;margin-top:26px;font-size:13.5px;color:#cfcbe0;line-height:1.6}
+.notas h3{color:#fff;margin:16px 0 6px;font-size:15px}
+.notas li{margin-bottom:4px}
+</style>
+</head>
+<body>
+<h1>Perguntar sobre cada parte da análise</h1>
+<p class="intro">Cada bloco do relatório ganha um botão <b>“Perguntar”</b>. Ele abre a conversa <b>ao lado</b> (no computador) ou <b>de baixo para cima</b> (no celular), já dizendo <b>sobre qual bloco</b> é a pergunta. A IA responde com o que ela viu (foto N, trecho do edital, link do anúncio). Se a resposta mostrar um erro, o botão <b>“Corrigir a análise com isso”</b> refaz o relatório. Exemplo com o lote 97 (C3 2015) do Freitas 04/12. <b>Clique nos botões “Perguntar”</b> para trocar o bloco.</p>
+
+<div class="grade">
+<div class="col">
+<h3>Computador: conversa ao lado do relatório</h3>
+<div class="pc">
+  <div class="rel" id="rel-pc"></div>
+  <div class="chat" id="chat-pc"></div>
+</div>
+</div>
+<div class="col">
+<h3>Celular: a conversa sobe por cima</h3>
+<div class="fone">
+  <div class="rel" id="rel-fone"></div>
+  <div class="veu"></div>
+  <div class="chat" id="chat-fone"><div class="puxador"></div></div>
+</div>
+</div>
+</div>
+
+<div class="notas">
+<h3>Como funciona</h3>
+<ul>
+<li><b>Uma conversa por lote.</b> Cada pergunta leva a etiqueta do bloco (“sobre: Mercado de revenda”). Trocar de bloco não apaga a conversa: aparece um separador “agora sobre: Peças”.</li>
+<li><b>Sugestões prontas por bloco</b> para não precisar digitar: Parecer → “Por que ‘Com cuidado’?”, “O que tirou nota?”; Revenda → “Quais anúncios você usou?”, “Por que vende abaixo da OLX?”; Peças → “Quanto fica o conserto todo?”.</li>
+<li><b>Toda resposta diz de onde saiu</b> (foto, ficha, edital ou link). Se não estiver nas fotos nem na pesquisa, ela diz “não sei” e o que conferir na visita. Estudos mostram que explicação bonita aumenta a confiança mesmo quando a IA erra, por isso a base é obrigatória.</li>
+<li><b>A conversa não muda a análise sozinha.</b> Só o botão “Corrigir a análise com isso” refaz o relatório (é o “Refazer” que já existe, com a pergunta e a resposta).</li>
+<li><b>Os números de revenda e lance são do sistema</b>, não da IA. Quando você pergunta “por quanto revende?”, ela explica a conta do sistema (anúncios, desconto de leilão, faixa) e não inventa outro valor.</li>
+<li><b>Custo:</b> cada pergunta usa a IA da Configuração (ChatGPT/Codex). A resposta leva de 20 s a 1 min, com o “pensando…” mostrando o que ela está fazendo. Rodapé avisa qual IA está respondendo.</li>
+</ul>
+<h3>Pontos para você decidir</h3>
+<ul>
+<li>Quem pode perguntar: <b>só quem tem acesso ao relatório</b> (sugestão) ou só a equipe?</li>
+<li>A conversa fica <b>salva</b> no lote (sugestão: sim, para você reler no dia do leilão) ou some ao fechar?</li>
+<li>A IA pode <b>pesquisar na internet</b> na resposta (mais lenta e gasta mais) ou só usa o que a análise já levantou? Sugestão: só o que já tem, e pesquisa quando você pedir (“pesquisa de novo”).</li>
+</ul>
+</div>
+
+<script>
+const BLOCOS = {
+  parecer:{nome:'Parecer sobre o lote',html:`<span class="eti">Com cuidado · nota 6</span><p class="mu" style="margin-top:8px">C3 Attraction 1.5 manual 2015, recuperado de financiamento, sem sinal de batida estrutural. Grade do para-choque quebrada, cofre sujo de óleo e chicote com isolamento estragado. Motor não testado e km desconhecido.</p>`,
+    sug:['Por que “Com cuidado”?','O que tirou nota?','Vale mais que o lote 104?']},
+  revenda:{nome:'Mercado de revenda',html:`<p class="mu">OLX carro comum: de R$ 28.900 a R$ 39.900 · preço do meio R$ 36.850 (7 anúncios)</p><table><tr><td>Sem pressa</td><td>R$ 30.100</td></tr><tr><td>Normal</td><td>R$ 28.000</td></tr><tr><td>Logo</td><td>R$ 24.300</td></tr><tr><td>Para lojista</td><td>R$ 22.600</td></tr></table>`,
+    sug:['Por quanto você revende?','Quais anúncios você usou?','Por que vende abaixo da OLX?']},
+  pecas:{nome:'Peças e conserto',html:`<ul class="lista"><li>Grade inferior do para-choque · R$ 89 a R$ 160 · <a href="#">ver anúncio</a></li><li>Polimento dos faróis · R$ 120 a R$ 200</li></ul><p class="mu" style="margin-top:6px">Mão de obra R$ 80 a R$ 150. Não entra na conta do lance.</p>`,
+    sug:['Quanto fica o conserto todo?','Essa grade serve no 2015?','E se o motor tiver problema?']},
+  riscos:{nome:'Riscos',html:`<ul class="lista"><li>Motor não testado</li><li>Chicote com isolamento danificado (foto 12)</li><li>Pátio em Santo André/SP</li></ul>`,
+    sug:['O chicote é grave?','Como confiro o motor na visita?']}
+};
+const RESP = {
+  'Por quanto você revende?':{r:'Vendendo normal, uns <b>R$ 28.000</b>. Essa conta é do sistema: o preço do meio na OLX é R$ 36.850 (7 anúncios de C3 2015 no RJ). Carro de leilão vende cerca de 20% abaixo, então o alvo fica em R$ 29.500, e vendendo normal entra mais uns 5% de negociação.',b:'base: conta do sistema · 7 anúncios da OLX',corrigir:false},
+  'Por que “Com cuidado”?':{r:'Três coisas: o motor não foi testado (nada na ficha diz que liga), o cofre está sujo de óleo (foto 9 e 13) e o chicote tem o isolamento desfiado (foto 12). Não tem dano de batida, por isso não é “Evitar”.',b:'base: ficha, fotos 9, 12 e 13',corrigir:false},
+  'Essa grade serve no 2015?':{r:'O anúncio que usei é de “C3 2013 a 2016”, então deve servir. Mas eu não abri a ficha técnica do anúncio: confira o código da peça antes de comprar.',b:'base: <a href="#">anúncio no Mercado Livre</a>',corrigir:false},
+  'Quais anúncios você usou?':{r:'7 anúncios: Niterói R$ 36.900 e R$ 28.900, Barra R$ 36.850, Volta Redonda R$ 35.900, Olaria R$ 30.000, e dois de R$ 39.900 (iCarros e Webmotors). <b>Atenção:</b> o de Volta Redonda é com GNV, que costuma valer menos.',b:'base: links na pesquisa de mercado',corrigir:true},
+};
+let atual='revenda', conversa=[{tipo:'marca',t:'sobre: Mercado de revenda'},{tipo:'eu',t:'Por quanto você revende?'},{tipo:'ia',...RESP['Por quanto você revende?']}];
+function montarRel(id){
+  const el=document.getElementById(id);
+  el.innerHTML=`<p class="mu" style="margin-bottom:4px">Lote 97 · Freitas 04/12</p><h2 style="font-size:19px;margin-bottom:12px">Citroën C3 Attraction 1.5 2015</h2>`+
+  Object.entries(BLOCOS).map(([k,b])=>`<section class="cartao ${k===atual?'foco':''}"><div class="cab"><h2>${b.nome}</h2><button class="perg" onclick="abrir('${k}')">💬 Perguntar</button></div>${b.html}</section>`).join('');
+}
+function montarChat(id){
+  const el=document.getElementById(id); const puxa=id==='chat-fone'?'<div class="puxador"></div>':'';
+  const b=BLOCOS[atual];
+  el.innerHTML=puxa+`<div class="chat-cab"><button class="fechar" title="Fechar">✕</button><b>Perguntar sobre o lote 97</b><br><span class="sobre">sobre: <i>${b.nome}</i></span></div>
+  <div class="msgs">${conversa.map(m=>m.tipo==='marca'?`<p class="marcador">— ${m.t} —</p>`:m.tipo==='eu'?`<div class="eu">${m.t}</div>`:m.tipo==='pensa'?`<div class="pensando"><i></i> Pensando: relendo a pesquisa de mercado…</div>`:`<div class="ia">${m.r}<span class="base">${m.b}</span></div>${m.corrigir?'<button class="corrigir">↻ Corrigir a análise com isso</button>':''}`).join('')}</div>
+  <div class="sugest">${b.sug.map(s=>`<button onclick="perguntar(this.textContent)">${s}</button>`).join('')}</div>
+  <div class="caixa"><input placeholder="Pergunte sobre ${b.nome.toLowerCase()}…"><button>Enviar</button></div>
+  <p class="rodape-chat">Responde: ChatGPT / Codex · gpt-6-luna. Usa o que a análise levantou; não muda a análise sozinha.</p>`;
+  const m=el.querySelector('.msgs'); m.scrollTop=m.scrollHeight;
+}
+function tudo(){montarRel('rel-pc');montarRel('rel-fone');montarChat('chat-pc');montarChat('chat-fone');}
+function abrir(k){ if(k!==atual){atual=k;conversa.push({tipo:'marca',t:'agora sobre: '+BLOCOS[k].nome});} tudo(); }
+function perguntar(q){
+  conversa.push({tipo:'eu',t:q},{tipo:'pensa'}); tudo();
+  setTimeout(()=>{conversa=conversa.filter(m=>m.tipo!=='pensa');conversa.push({tipo:'ia',...(RESP[q]||{r:'Isso não está nas fotos nem na pesquisa que fiz. Na visita, confira com o vistoriador.',b:'base: nada encontrado — “não sei”'})});tudo();},1200);
+}
+tudo();
+</script>
+</body>
+</html>

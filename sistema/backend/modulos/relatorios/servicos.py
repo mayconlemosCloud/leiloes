@@ -17,9 +17,16 @@ from nucleo.erros import ErroDeNegocio
 from nucleo.tempo_real import canal_pessoal, publicar_apos_commit
 
 from . import consultas, dominio
-from .models import Acesso, BuscaPeca, Relatorio
-from .portas import AnalistaIA, Andamento, LoteParaAnalise, NavegadorDoComprador
-from .tarefas import gerar_relatorio
+from .models import Acesso, BuscaPeca, Pergunta, Relatorio
+from .portas import (
+    AnalistaIA,
+    Andamento,
+    ConversaIA,
+    LoteParaAnalise,
+    NavegadorDoComprador,
+    PerguntaParaIA,
+)
+from .tarefas import gerar_relatorio, responder_pergunta
 
 logger = logging.getLogger(__name__)
 Estado = Relatorio.Estado
@@ -321,3 +328,101 @@ def ponte_pecas_receber(*, token: str, anuncios: list[dict]) -> int:
             'busca_desconhecida', 'Essa busca não foi aberta pelo sistema (ou já foi respondida).', status=404
         )
     return len(limpos)
+
+
+# ── conversa sobre a análise (protótipo design/prototipo-perguntar-analise.html) ──
+
+HISTORICO_CONVERSA = 6
+
+
+def pergunta_fazer(*, pessoa: Any, lote_id: int, bloco: str, texto: str) -> dict[str, Any]:
+    """Quem tem o relatório pronto pergunta sobre um bloco dele. Uma pergunta por vez (a IA leva até 1 min)."""
+    texto = texto.strip()[:1000]
+    if not texto:
+        raise ErroDeNegocio('pergunta_vazia', 'Escreva a pergunta.')
+    if bloco not in dominio.BLOCOS:
+        raise ErroDeNegocio('bloco_desconhecido', 'Esse bloco do relatório não existe.')
+    acesso = (
+        Acesso.objects.select_related('relatorio').filter(pessoa=pessoa, relatorio__lote_id=lote_id).first()
+    )
+    if acesso is None or acesso.relatorio.estado != Estado.PRONTO:
+        raise ErroDeNegocio('relatorio_indisponivel', 'Este relatório ainda não está com você.', 404)
+    rel = acesso.relatorio
+    pendentes = (Pergunta.Estado.NA_FILA, Pergunta.Estado.RESPONDENDO)
+    if Pergunta.objects.filter(relatorio=rel, pessoa=pessoa, estado__in=pendentes).exists():
+        raise ErroDeNegocio('pergunta_em_andamento', 'Espere a resposta da pergunta anterior.', 409)
+    p = Pergunta.objects.create(relatorio=rel, pessoa=pessoa, bloco=bloco, texto=texto)
+    transaction.on_commit(partial(responder_pergunta.enqueue, pergunta_id=p.pk))
+    return consultas.pergunta_json(p)
+
+
+def _sistema_para_conversa(lote_id: int, parecer: dict) -> dict:
+    """as contas do sistema que a IA precisa explicar (sem os anúncios: esses já estão no parecer)."""
+    r = consultas.revenda(lote_id, parecer) or {}
+    s = r.get('simulacao') or {}
+    return {
+        'olx_carro_comum': r.get('comum'),
+        'preco_alvo_carro_de_leilao': r.get('preco_alvo'),
+        'desconto_de_leilao_pct': r.get('vantagem_pct'),
+        'como_chegou_no_preco': r.get('explicacao'),
+        'vende_por': {f['chave']: f.get('revenda') for f in r.get('faixas') or []},
+        'lance_maximo_para_lucrar': r.get('cortes'),
+        'lucro_minimo_pct': r.get('lucro_minimo_pct'),
+        'lance_de_agora': s.get('lance'),
+        'pagaria_no_lance_de_agora': s.get('total'),
+        'comissao_pct': r.get('comissao_pct'),
+        'taxa': r.get('taxa'),
+        'regra_da_conta': 'total = lance + comissão + taxa; nunca frete, transferência nem conserto',
+    }
+
+
+def _gravar_pergunta(p: Pergunta, **campos) -> None:
+    for k, v in campos.items():
+        setattr(p, k, v)
+    p.save()
+
+
+def pergunta_responder(pergunta_id: int) -> None:
+    """Roda na fila da IA. A IA responde com o que a análise já levantou (pesquisa só se a pessoa pedir)."""
+    p = Pergunta.objects.select_related('relatorio').get(pk=pergunta_id)
+    if p.estado != Pergunta.Estado.NA_FILA:
+        return
+    try:
+        ia: ConversaIA = configuracoes.conversa()
+        _gravar_pergunta(
+            p, estado=Pergunta.Estado.RESPONDENDO, ia=configuracoes.nome_da_ia(ia), agora='Lendo a análise'
+        )
+        rel = p.relatorio
+        parecer = (rel.conteudo or {}).get('parecer') or {}
+        lote = leiloes.lote_para_ia(rel.lote_id)
+        anteriores = list(
+            Pergunta.objects.filter(relatorio=rel, pessoa_id=p.pessoa_id, estado=Pergunta.Estado.PRONTA)
+            .exclude(pk=p.pk)
+            .order_by('-criado_em')[:HISTORICO_CONVERSA]
+        )
+        pedido = PerguntaParaIA(
+            veiculo=f'Lote {lote.numero}: {lote.titulo} {lote.ano or ""}'.strip(),
+            bloco=dominio.BLOCOS.get(p.bloco, p.bloco),
+            texto=p.texto,
+            parecer=parecer,
+            sistema=_sistema_para_conversa(rel.lote_id, parecer),
+            historico=tuple((a.texto, a.resposta) for a in reversed(anteriores)),
+            pesquisar=dominio.quer_pesquisar(p.texto),
+        )
+        for item in ia.responder(pedido):
+            if isinstance(item, Andamento):
+                _gravar_pergunta(p, agora=item.agora[:200])
+            else:
+                _gravar_pergunta(
+                    p,
+                    estado=Pergunta.Estado.PRONTA,
+                    resposta=item.texto,
+                    base=item.base[:500],
+                    corrigir=item.corrigir,
+                    agora='',
+                )
+        if p.estado != Pergunta.Estado.PRONTA:
+            raise RuntimeError('a IA terminou sem responder')
+    except Exception as erro:
+        logger.exception('Pergunta %s falhou', pergunta_id)
+        _gravar_pergunta(p, estado=Pergunta.Estado.FALHOU, agora=f'Não deu para responder: {erro}'[:200])

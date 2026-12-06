@@ -109,3 +109,31 @@ class BuscaPeca(ModeloBase):
 
     def __str__(self) -> str:
         return f'{self.busca} ({"respondida" if self.respondido_em else "esperando"})'
+
+
+class Pergunta(ModeloBase):
+    """A conversa sobre a análise (protótipo design/prototipo-perguntar-analise.html): cada pergunta é sobre um
+    bloco do relatório. Fica salva no lote, por pessoa. Não muda a análise: corrigir é o "Refazer"."""
+
+    class Estado(models.TextChoices):
+        NA_FILA = 'na_fila', 'Na fila'
+        RESPONDENDO = 'respondendo', 'Respondendo'
+        PRONTA = 'pronta', 'Pronta'
+        FALHOU = 'falhou', 'Falhou'
+
+    relatorio = models.ForeignKey(Relatorio, on_delete=models.CASCADE, related_name='perguntas')
+    pessoa = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='+')
+    bloco = models.CharField(max_length=40)
+    texto = models.CharField(max_length=1000)
+    estado = models.CharField(max_length=12, choices=Estado.choices, default=Estado.NA_FILA)
+    agora = models.CharField(max_length=200, blank=True)
+    resposta = models.TextField(blank=True)
+    base = models.CharField(max_length=500, blank=True)
+    corrigir = models.BooleanField(default=False)
+    ia = models.CharField(max_length=120, blank=True)
+
+    class Meta:
+        ordering = ['criado_em']
+
+    def __str__(self) -> str:
+        return self.texto[:60]

@@ -8,6 +8,7 @@ const TELA = 'http://127.0.0.1:4180';
 const BANCO = {
 	DATABASE_URL: 'sqlite:///e2e.sqlite3',
 	IA_ANALISTA: 'integracoes.tests.analista_de_teste.AnalistaDeTeste',
+	IA_CONVERSA: 'integracoes.tests.analista_de_teste.ConversaDeTeste',
 	IA_TESTE_PAUSA: '0.15'
 };
 const naCI = !!process.env.CI;
@@ -48,7 +49,8 @@ export default defineConfig({
 		},
 		{
 			name: 'Tela',
-			command: 'npm run build && npm run preview -- --host 127.0.0.1 --port 4180 --strictPort --bypass-lock',
+			command:
+				'npm run build && npm run preview -- --host 127.0.0.1 --port 4180 --strictPort --bypass-lock',
 			url: TELA,
 			env: { API_URL: API },
 			reuseExistingServer: false,

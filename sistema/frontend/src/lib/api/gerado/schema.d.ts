@@ -525,6 +525,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/relatorios/{lote_id}/conversa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Conversa
+         * @description As perguntas que a pessoa fez sobre a análise deste lote (com as respostas).
+         */
+        get: operations["modulos_relatorios_rotas_conversa"];
+        put?: never;
+        /**
+         * Perguntar
+         * @description Pergunta sobre um bloco da análise. A IA responde na fila (20 s a 1 min); a tela consulta a conversa.
+         */
+        post: operations["modulos_relatorios_rotas_perguntar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/relatorios/{lote_id}/pedir": {
         parameters: {
             query?: never;
@@ -1221,6 +1245,42 @@ export interface components {
             chave: string;
             /** Provedor */
             provedor: string;
+        };
+        /** PerguntaDaConversa */
+        PerguntaDaConversa: {
+            /** Agora */
+            agora: string;
+            /** Base */
+            base: string;
+            /** Bloco */
+            bloco: string;
+            /** Corrigir */
+            corrigir: boolean;
+            /**
+             * Criado Em
+             * Format: date-time
+             */
+            criado_em: string;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            estado: "na_fila" | "respondendo" | "pronta" | "falhou";
+            /** Ia */
+            ia: string;
+            /** Id */
+            id: number;
+            /** Resposta */
+            resposta: string;
+            /** Texto */
+            texto: string;
+        };
+        /** PerguntaNova */
+        PerguntaNova: {
+            /** Bloco */
+            bloco: string;
+            /** Texto */
+            texto: string;
         };
         /**
          * PlacarSaida
@@ -2233,6 +2293,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RelatorioCompleto"];
+                };
+            };
+        };
+    };
+    modulos_relatorios_rotas_conversa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lote_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerguntaDaConversa"][];
+                };
+            };
+        };
+    };
+    modulos_relatorios_rotas_perguntar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lote_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PerguntaNova"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerguntaDaConversa"];
                 };
             };
         };

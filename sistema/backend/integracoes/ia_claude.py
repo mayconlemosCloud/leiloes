@@ -18,7 +18,14 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from modulos.relatorios.dominio import achados_do_parecer
-from modulos.relatorios.portas import Achado, Andamento, LoteParaAnalise, Resultado
+from modulos.relatorios.portas import (
+    Achado,
+    Andamento,
+    LoteParaAnalise,
+    PerguntaParaIA,
+    Resposta,
+    Resultado,
+)
 
 PASTA_FOTOS = Path(os.environ.get('LOCALAPPDATA') or tempfile.gettempdir()) / 'leiloes' / 'fotos_ia'
 MODELOS = [
@@ -448,3 +455,117 @@ class PesquisaPrecos:
             raise RuntimeError('a IA não devolveu a lista de anúncios')
         j = json.loads(m.group(0))
         return j.get('anuncios') or [], j.get('obs') or ''
+
+
+# ── conversa sobre a análise (protótipo design/prototipo-perguntar-analise.html) ──
+
+PROMPT_CONVERSA = """Você fez a análise completa de um veículo de leilão para um comprador que REVENDE. Agora ele pergunta
+sobre UM bloco dessa análise. Responda em português do Brasil, curto (2 a 5 frases), direto e simples.
+
+REGRAS
+- Responda com o que está na ANÁLISE e nas CONTAS DO SISTEMA abaixo. Toda afirmação diz de onde saiu.
+- Números de revenda, lance máximo e lucro são do SISTEMA: explique como ele chegou neles; NÃO invente outro valor.
+- A conta do comprador é lance + comissão + taxa. Nunca some frete, transferência nem conserto na conta.
+- Se a resposta não está na análise, diga "não sei" e o que conferir na visita. {pesquisa}
+- Se a pergunta mostrar que a análise ERROU (anúncio de outro modelo, foto mal lida, peça errada), diga qual foi o
+  erro e marque "corrigir": true. Se não houve erro, "corrigir": false.
+
+VEÍCULO: {veiculo}
+BLOCO PERGUNTADO: {bloco}
+
+ANÁLISE (como você escreveu):
+{parecer}
+
+CONTAS DO SISTEMA:
+{sistema}
+
+CONVERSA ATÉ AGORA:
+{historico}
+
+PERGUNTA: {texto}
+
+Responda SÓ com JSON:
+{{"resposta":"...","base":"foto 3 · ficha · edital · link · conta do sistema · não sei","corrigir":false}}"""
+
+_FORA_DA_CONVERSA = ('_fotos', '_antes', 'fotos_vistas')
+
+
+def pedido_conversa(p: PerguntaParaIA) -> str:
+    """o pedido da conversa (Claude, Codex e OpenAI usam o mesmo)."""
+    parecer = {k: v for k, v in (p.parecer or {}).items() if k not in _FORA_DA_CONVERSA}
+    if p.parecer.get('fotos_vistas'):  # as fotos vão como texto (o que a IA viu), sem abrir de novo
+        parecer['fotos_vistas'] = p.parecer['fotos_vistas']
+    historico = '\n'.join(f'- Ele: {q}\n  Você: {r}' for q, r in p.historico) or 'nenhuma pergunta antes'
+    return PROMPT_CONVERSA.format(
+        veiculo=p.veiculo,
+        bloco=p.bloco,
+        parecer=json.dumps(parecer, ensure_ascii=False, default=str)[:24000],
+        sistema=json.dumps(p.sistema, ensure_ascii=False, default=str),
+        historico=historico,
+        texto=p.texto,
+        pesquisa='Ele pediu para pesquisar: pesquise na internet e traga o link.'
+        if p.pesquisar
+        else 'NÃO pesquise na internet: ele não pediu.',
+    )
+
+
+def resposta_do_texto(texto: str, quem: str) -> Resposta:
+    m = re.search(r'\{.*\}', texto or '', re.S)
+    try:
+        j = json.loads(m.group(0)) if m else None
+    except ValueError:
+        j = None
+    if not isinstance(j, dict) or not str(j.get('resposta') or '').strip():
+        if (texto or '').strip():  # respondeu em texto solto: vale como resposta, sem base
+            return Resposta(texto=texto.strip()[:3000], base='')
+        raise RuntimeError(f'{quem} não respondeu')
+    return Resposta(
+        texto=str(j['resposta']).strip()[:3000],
+        base=str(j.get('base') or '').strip(),
+        corrigir=j.get('corrigir') is True,
+    )
+
+
+class ConversaClaude:
+    """porta ConversaIA com o `claude` do PC. Sem pesquisa, a resposta sai em uns 20 s."""
+
+    def __init__(self, modelo: str = '', chave: str = '', exe: str | None = None) -> None:
+        self.exe = exe or _exe_claude()
+        self.modelo = modelo or 'sonnet'
+
+    def responder(self, pergunta: PerguntaParaIA) -> Iterator[Andamento | Resposta]:
+        if not self.exe:
+            raise RuntimeError('o Claude Code não está instalado neste PC')
+        yield Andamento(
+            passo=0,
+            total=0,
+            agora='Pesquisando na internet' if pergunta.pesquisar else 'Relendo a análise para responder',
+        )
+        r = subprocess.run(
+            [
+                self.exe,
+                '-p',
+                '--output-format',
+                'json',
+                '--model',
+                self.modelo,
+                '--max-turns',
+                '12' if pergunta.pesquisar else '2',
+                '--allowedTools',
+                'WebSearch WebFetch' if pergunta.pesquisar else '',
+            ],
+            input=pedido_conversa(pergunta),
+            capture_output=True,
+            text=True,
+            encoding='utf-8',
+            timeout=300,
+            cwd=os.environ.get('TEMP') or None,
+            creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0),
+        )
+        try:
+            d = json.loads(r.stdout)
+        except ValueError:
+            raise RuntimeError(f'resposta inválida do Claude: {(r.stdout or r.stderr)[:150]}') from None
+        if d.get('is_error'):
+            raise RuntimeError(str(d.get('result') or 'o Claude não respondeu')[:200])
+        yield resposta_do_texto(d.get('result') or '', 'o Claude')

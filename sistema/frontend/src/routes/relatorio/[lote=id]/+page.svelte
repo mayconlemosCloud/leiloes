@@ -4,7 +4,7 @@
 	import { quando } from '#lib/nucleo/datas.ts';
 	import Etiqueta from '#lib/ui/Etiqueta.svelte';
 	import { conta } from '#modulos/contas';
-	import { RevendaFaixas } from '#modulos/relatorios';
+	import { ConversaDoLote, RevendaFaixas } from '#modulos/relatorios';
 	import type { Tom } from '#lib/ui/tom.ts';
 	import type { PageProps } from './$types';
 
@@ -26,21 +26,40 @@
 		}
 	};
 	const seguro = (u: string | null | undefined) => (u && /^https?:\/\//.test(u) ? u : null);
+
+	// "Perguntar" em cada bloco (protótipo design/prototipo-perguntar-analise.html)
+	let bloco = $state<string | null>(null);
 </script>
 
-<div class="tela">
+{#snippet perg(chave: string, nome: string)}
+	<button
+		type="button"
+		class="perg"
+		class:on={bloco === chave}
+		aria-label="Perguntar sobre {nome}"
+		onclick={() => (bloco = chave)}
+	>
+		💬 Perguntar
+	</button>
+{/snippet}
+
+<div class="tela" class:com-conversa={bloco}>
 	<button type="button" class="voltar" onclick={() => history.back()}>← Voltar</button>
 	<h1>Análise do lote</h1>
 
 	{#if revenda}
-		<section class="cartao">
+		<section class="cartao" class:foco={bloco === 'margem'}>
+			<div class="cab">{@render perg('margem', 'até quanto dar de lance')}</div>
 			<RevendaFaixas {revenda} equipe={conta.eu.equipe} />
 		</section>
 	{/if}
 
 	{#if margem}
-		<section class="cartao" aria-label="Margem de revenda">
-			<h2>Até quanto dar de lance</h2>
+		<section class="cartao" aria-label="Margem de revenda" class:foco={bloco === 'margem'}>
+			<div class="cab">
+				<h2>Até quanto dar de lance</h2>
+				{@render perg('margem', 'até quanto dar de lance')}
+			</div>
 			<div class="faixa ok">
 				<p class="rot">Vendendo rápido</p>
 				<p class="valor numero">lance até {reaisComCentavos(margem.corte_rapido)}</p>
@@ -65,8 +84,11 @@
 	{/if}
 
 	{#if p}
-		<section class="cartao" aria-label="Parecer da IA">
-			<h2>Parecer sobre o lote</h2>
+		<section class="cartao" aria-label="Parecer da IA" class:foco={bloco === 'parecer'}>
+			<div class="cab">
+				<h2>Parecer sobre o lote</h2>
+				{@render perg('parecer', 'parecer sobre o lote')}
+			</div>
 			{#if p.veredito}<Etiqueta tom={tomVeredito(p.veredito)} ponto>
 					{p.veredito}{p.nota != null ? ` · nota ${p.nota.toLocaleString('pt-BR')}` : ''}
 				</Etiqueta>{/if}
@@ -81,8 +103,15 @@
 		</section>
 
 		{#if p.fatos.length}
-			<section class="cartao" aria-label="Origem, documento e edital">
-				<h2>Origem, documento e edital</h2>
+			<section
+				class="cartao"
+				aria-label="Origem, documento e edital"
+				class:foco={bloco === 'origem'}
+			>
+				<div class="cab">
+					<h2>Origem, documento e edital</h2>
+					{@render perg('origem', 'origem, documento e edital')}
+				</div>
 				<ul class="lista">
 					{#each p.fatos as f, i (i)}
 						<li>
@@ -97,8 +126,11 @@
 		{/if}
 
 		{#if p.mercado && (p.mercado.revende || p.mercado.lacunas || p.mercado.seguro)}
-			<section class="cartao" aria-label="Mercado de revenda">
-				<h2>Mercado de revenda</h2>
+			<section class="cartao" aria-label="Mercado de revenda" class:foco={bloco === 'mercado'}>
+				<div class="cab">
+					<h2>Mercado de revenda</h2>
+					{@render perg('mercado', 'mercado de revenda')}
+				</div>
 				<ul class="lista">
 					{#if p.mercado.revende}<li><b>Revende</b> <span>{p.mercado.revende}</span></li>{/if}
 					{#if p.mercado.tendencia_preco}<li>
@@ -116,8 +148,11 @@
 		{/if}
 
 		{#if p.pontos_fortes.length}
-			<section class="cartao" aria-label="Pontos fortes">
-				<h2>Pontos fortes</h2>
+			<section class="cartao" aria-label="Pontos fortes" class:foco={bloco === 'fortes'}>
+				<div class="cab">
+					<h2>Pontos fortes</h2>
+					{@render perg('fortes', 'pontos fortes')}
+				</div>
 				<ul class="lista">
 					{#each p.pontos_fortes as r, i (i)}<li>{r.titulo}</li>{/each}
 				</ul>
@@ -125,8 +160,11 @@
 		{/if}
 
 		{#if p.pecas.length || p.custo_reparo_estimado}
-			<section class="cartao" aria-label="Peças e conserto">
-				<h2>Peças e conserto (preço no Mercado Livre)</h2>
+			<section class="cartao" aria-label="Peças e conserto" class:foco={bloco === 'pecas'}>
+				<div class="cab">
+					<h2>Peças e conserto (preço no Mercado Livre)</h2>
+					{@render perg('pecas', 'peças e conserto (preço no mercado livre)')}
+				</div>
 				<ul class="lista">
 					{#each p.pecas as x, i (i)}
 						<li class:fraco={!x.confirmado || x.preco_min == null}>
@@ -156,8 +194,11 @@
 		{/if}
 
 		{#if p.riscos.length || p.problemas_do_modelo.length}
-			<section class="cartao" aria-label="Riscos">
-				<h2>Riscos e problemas conhecidos</h2>
+			<section class="cartao" aria-label="Riscos" class:foco={bloco === 'riscos'}>
+				<div class="cab">
+					<h2>Riscos e problemas conhecidos</h2>
+					{@render perg('riscos', 'riscos e problemas conhecidos')}
+				</div>
 				<ul class="lista">
 					{#each [...p.riscos, ...p.problemas_do_modelo] as r, i (i)}
 						<li>
@@ -175,8 +216,11 @@
 		{/if}
 
 		{#if p.fotos_vistas.length || p.nao_deu_para_ver.length}
-			<section class="cartao" aria-label="Fotos">
-				<h2>O que a IA viu nas fotos</h2>
+			<section class="cartao" aria-label="Fotos" class:foco={bloco === 'fotos'}>
+				<div class="cab">
+					<h2>O que a IA viu nas fotos</h2>
+					{@render perg('fotos', 'o que a ia viu nas fotos')}
+				</div>
 				<ul class="lista">
 					{#each p.fotos_vistas as f, i (i)}<li>
 							<b>Foto {f.foto}</b> <span class="s">{f.o_que_vi}</span>
@@ -190,8 +234,11 @@
 		{/if}
 
 		{#if p.na_visita.length}
-			<section class="cartao" aria-label="Na visita">
-				<h2>Na visita ao pátio, confira</h2>
+			<section class="cartao" aria-label="Na visita" class:foco={bloco === 'visita'}>
+				<div class="cab">
+					<h2>Na visita ao pátio, confira</h2>
+					{@render perg('visita', 'na visita ao pátio, confira')}
+				</div>
 				<ul class="lista">
 					{#each p.na_visita as v, i (i)}<li>{v}</li>{/each}
 				</ul>
@@ -199,8 +246,11 @@
 		{/if}
 
 		{#if p.fontes.length}
-			<section class="cartao" aria-label="Fontes">
-				<h2>Fontes que a IA consultou</h2>
+			<section class="cartao" aria-label="Fontes" class:foco={bloco === 'fontes'}>
+				<div class="cab">
+					<h2>Fontes que a IA consultou</h2>
+					{@render perg('fontes', 'fontes que a ia consultou')}
+				</div>
 				<p class="fontes">
 					{#each p.fontes.slice(0, 12) as u, i (i)}<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- fonte externa -->
 						<a href={u} target="_blank" rel="noopener noreferrer">{host(u)}</a>{/each}
@@ -225,7 +275,52 @@
 	{/if}
 </div>
 
+{#if bloco}
+	<ConversaDoLote
+		loteId={data.relatorio.lote_id}
+		{bloco}
+		equipe={conta.eu.equipe}
+		aoFechar={() => (bloco = null)}
+	/>
+{/if}
+
 <style>
+	.cab {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+	}
+	.cab:only-child,
+	.cartao > .cab:first-child:not(:has(h2)) {
+		justify-content: flex-end;
+		margin-bottom: -6px;
+	}
+	.perg {
+		flex: none;
+		border: 0;
+		background: var(--marca-s);
+		color: var(--marca-t);
+		font: inherit;
+		font-weight: 800;
+		font-size: 12px;
+		border-radius: 999px;
+		padding: 6px 11px;
+		cursor: pointer;
+		white-space: nowrap;
+	}
+	.perg.on {
+		background: var(--marca);
+		color: #fff;
+	}
+	.cartao.foco {
+		box-shadow: 0 0 0 2px var(--marca);
+	}
+	@media (min-width: 1024px) {
+		.tela.com-conversa {
+			padding-right: 416px;
+		}
+	}
 	.tela {
 		padding: calc(16px + env(safe-area-inset-top)) 16px 16px;
 		display: flex;

@@ -18,9 +18,9 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from modulos.relatorios.dominio import achados_do_parecer
-from modulos.relatorios.portas import Achado, Andamento, LoteParaAnalise, Resultado
+from modulos.relatorios.portas import Achado, Andamento, LoteParaAnalise, PerguntaParaIA, Resposta, Resultado
 
-from .ia_claude import PROMPT_PRECO, baixar_fotos, pedido
+from .ia_claude import PROMPT_PRECO, baixar_fotos, pedido, pedido_conversa, resposta_do_texto
 
 PASTA_CODEX = Path(os.environ.get('CODEX_HOME') or Path.home() / '.codex')
 API = 'https://api.openai.com/v1'
@@ -171,11 +171,13 @@ def _modelos_codex(chave: str = '') -> list[dict]:
     return saida
 
 
-def _rodar_codex(exe: str, modelo: str, entrada: str, imagens: list[str]) -> Iterator[tuple[str, str]]:
+def _rodar_codex(
+    exe: str, modelo: str, entrada: str, imagens: list[str], pesquisa: bool = True
+) -> Iterator[tuple[str, str]]:
     """roda o `codex exec` e devolve ('passo', frase) a cada coisa que ele faz e ('fim', última mensagem)."""
     cmd = [
         exe,
-        '--search',  # pesquisa na internet
+        *(['--search'] if pesquisa else []),  # pesquisa na internet
         'exec',
         '--json',
         '--ephemeral',  # não enche o histórico do app Codex
@@ -349,14 +351,16 @@ def _foto_base64(caminho: str) -> str:
     return f'data:{tipo};base64,' + base64.b64encode(Path(caminho).read_bytes()).decode()
 
 
-def _rodar_api(chave: str, modelo: str, texto: str, fotos: list[str]) -> Iterator[tuple[str, str]]:
+def _rodar_api(
+    chave: str, modelo: str, texto: str, fotos: list[str], pesquisa: bool = True
+) -> Iterator[tuple[str, str]]:
     """Responses API com a pesquisa na internet, em fluxo: ('passo', frase) a cada busca e ('fim', texto)."""
     conteudo = [{'type': 'input_text', 'text': texto}]
     conteudo += [{'type': 'input_image', 'image_url': _foto_base64(f), 'detail': 'auto'} for f in fotos]
     corpo = {
         'model': modelo,
         'input': [{'role': 'user', 'content': conteudo}],
-        'tools': [{'type': 'web_search'}],
+        'tools': [{'type': 'web_search'}] if pesquisa else [],
         'stream': True,
     }
     final = None
@@ -443,3 +447,46 @@ class PesquisaPrecosChave:
                 texto = t
         j = _json_do_texto(texto, 'a OpenAI')
         return j.get('anuncios') or [], j.get('obs') or ''
+
+
+# ---------------- conversa sobre a análise ----------------
+
+
+def _responder(rodar: Iterator[tuple[str, str]], quem: str) -> Iterator[Andamento | Resposta]:
+    for tipo, texto in rodar:
+        if tipo == 'passo':
+            frase = 'Escrevendo a resposta' if texto.startswith(('Escrevendo', '{')) else texto
+            yield Andamento(passo=0, total=0, agora=frase[:150])
+        else:
+            yield resposta_do_texto(texto, quem)
+
+
+class ConversaCodex:
+    """porta ConversaIA com o Codex do PC (conta do ChatGPT). Sem pesquisa, a resposta sai em uns 20 s."""
+
+    def __init__(self, modelo: str = '', chave: str = '') -> None:
+        self.exe = _exe_codex()
+        self.modelo = modelo or _modelo_padrao_codex()
+
+    def responder(self, pergunta: PerguntaParaIA) -> Iterator[Andamento | Resposta]:
+        if not self.exe:
+            raise RuntimeError('o app Codex não está instalado neste PC')
+        rodar = _rodar_codex(
+            self.exe, self.modelo, pedido_conversa(pergunta), [], pesquisa=pergunta.pesquisar
+        )
+        yield from _responder(rodar, 'o ChatGPT')
+
+
+class ConversaChave:
+    """porta ConversaIA com a API da OpenAI (chave)."""
+
+    def __init__(self, modelo: str = '', chave: str = '') -> None:
+        self.modelo, self.chave = modelo, chave
+
+    def responder(self, pergunta: PerguntaParaIA) -> Iterator[Andamento | Resposta]:
+        if not self.chave:
+            raise RuntimeError('falta a chave da OpenAI em Configurações da IA')
+        rodar = _rodar_api(
+            self.chave, self.modelo, pedido_conversa(pergunta), [], pesquisa=pergunta.pesquisar
+        )
+        yield from _responder(rodar, 'a OpenAI')

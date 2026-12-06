@@ -110,12 +110,14 @@ IA_PROVEDORES = {
         'explicacao': 'O mesmo do painel atual. Usa o Claude já logado no PC; não precisa de chave.',
         'analista': 'integracoes.ia_claude.ClaudeCode',
         'precos': 'integracoes.ia_claude.PesquisaPrecos',
+        'conversa': 'integracoes.ia_claude.ConversaClaude',
     },
     'codex': {
         'nome': 'ChatGPT / Codex (assinatura ChatGPT Plus, neste PC)',
         'explicacao': 'Usa o app Codex logado com a sua conta do ChatGPT; gasta o limite do Plus, sem chave.',
         'analista': 'integracoes.ia_openai.Codex',
         'precos': 'integracoes.ia_openai.PesquisaPrecosCodex',
+        'conversa': 'integracoes.ia_openai.ConversaCodex',
     },
     'openai': {
         'nome': 'OpenAI com chave (API, paga por uso)',
@@ -123,6 +125,7 @@ IA_PROVEDORES = {
         'precisa_chave': True,
         'analista': 'integracoes.ia_openai.OpenAIChave',
         'precos': 'integracoes.ia_openai.PesquisaPrecosChave',
+        'conversa': 'integracoes.ia_openai.ConversaChave',
     },
 }
 # Quantas análises completas rodam ao mesmo tempo (trabalhadores da fila 'ia' que o sistema.ps1 liga).
@@ -130,6 +133,7 @@ IA_TRABALHADORES = int(env('IA_TRABALHADORES', '3'))
 # Só para testes: fixa um analista/pesquisa e ignora a escolha da tela.
 IA_ANALISTA = env('IA_ANALISTA', '')
 PESQUISA_PRECOS = env('PESQUISA_PRECOS', '')
+IA_CONVERSA = env('IA_CONVERSA', '')
 # Chrome do comprador com a ponte do Tampermonkey (ponte/mercado-livre.user.js): o site bloqueia robô, então a
 # página é aberta no Chrome dele e o script devolve os anúncios. Vazio = não usa (testes, servidor sem Chrome).
 NAVEGADOR_PONTE = env('NAVEGADOR_PONTE', 'integracoes.chrome.ChromeDoPc')

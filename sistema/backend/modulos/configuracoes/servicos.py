@@ -95,12 +95,19 @@ def analista():
 
 def nome_da_ia(analista_montado) -> str:
     """'ChatGPT / Codex · gpt-6.2-sol': o que a tela mostra como "quem está fazendo" a análise."""
-    if settings.IA_ANALISTA:
+    if settings.IA_ANALISTA or settings.IA_CONVERSA:
         return 'IA de teste'
     c = _config()
     nome = settings.IA_PROVEDORES[c.provedor]['nome'].split(' (')[0]
     modelo = getattr(analista_montado, 'modelo', '') or c.modelo
     return f'{nome} · {modelo}' if modelo else nome
+
+
+def conversa():
+    """a IA que responde as perguntas sobre a análise (a mesma escolhida em Configurações)."""
+    if settings.IA_CONVERSA:
+        return import_string(settings.IA_CONVERSA)()
+    return _montar('conversa')
 
 
 def navegador():

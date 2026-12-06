@@ -11,6 +11,11 @@ def nome_da_ia(analista_montado) -> str:
     return servicos.nome_da_ia(analista_montado)
 
 
+def conversa():
+    """a IA que responde as perguntas sobre a análise."""
+    return servicos.conversa()
+
+
 def navegador():
     """o Chrome do comprador com a ponte do Tampermonkey, ou None."""
     return servicos.navegador()

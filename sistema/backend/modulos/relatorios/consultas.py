@@ -109,6 +109,28 @@ def status_dos_lotes(*, pessoa: Any, lote_ids: list[int]) -> list[dict[str, Any]
     return [andamento(meus[i]) | {'meu': True} if i in meus else {'lote_id': i} | vazio for i in lote_ids]
 
 
+def pergunta_json(p) -> dict[str, Any]:
+    return {
+        'id': p.pk,
+        'bloco': p.bloco,
+        'texto': p.texto,
+        'estado': p.estado,
+        'agora': p.agora,
+        'resposta': p.resposta,
+        'base': p.base,
+        'corrigir': p.corrigir,
+        'ia': p.ia,
+        'criado_em': p.criado_em,
+    }
+
+
+def conversa(*, pessoa: Any, lote_id: int) -> list[dict[str, Any]]:
+    """as perguntas desta pessoa sobre a análise do lote, da mais velha para a mais nova."""
+    from .models import Pergunta
+
+    return [pergunta_json(p) for p in Pergunta.objects.filter(pessoa=pessoa, relatorio__lote_id=lote_id)]
+
+
 def relatorio_completo(*, pessoa: Any, lote_id: int) -> dict[str, Any]:
     acesso = (
         Acesso.objects.select_related('relatorio').filter(pessoa=pessoa, relatorio__lote_id=lote_id).first()

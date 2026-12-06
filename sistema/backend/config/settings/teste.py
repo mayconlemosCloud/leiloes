@@ -13,3 +13,4 @@ PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
 
 NAVEGADOR_PONTE = ''  # nos testes nada abre o Chrome
 PONTE_ESPERA_S = 2
+IA_CONVERSA = 'integracoes.tests.analista_de_teste.ConversaDeTeste'

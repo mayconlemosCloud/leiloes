@@ -5,6 +5,7 @@ export { default as RevendaFaixas } from './RevendaFaixas.svelte';
 export { default as ReguaDeLance } from './ReguaDeLance.svelte';
 export { default as SeComprar } from './SeComprar.svelte';
 export { default as ComparativoOlx } from './ComparativoOlx.svelte';
+export { default as ConversaDoLote } from './ConversaDoLote.svelte';
 export {
 	carregarRelatorio,
 	carregarRevenda,

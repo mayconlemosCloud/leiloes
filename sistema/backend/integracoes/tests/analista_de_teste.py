@@ -7,7 +7,7 @@ from decimal import Decimal
 
 from django.conf import settings
 
-from modulos.relatorios.portas import Achado, Andamento, LoteParaAnalise, Resultado
+from modulos.relatorios.portas import Achado, Andamento, LoteParaAnalise, PerguntaParaIA, Resposta, Resultado
 from nucleo.dinheiro import reais
 
 FOTOS = 15
@@ -69,3 +69,16 @@ def _parecer(base: Decimal) -> dict:
         'faixa_esperada': {'faixa': 'boa', 'por_que': 'Carro limpo, documento ok (teste).'},
         'analise': {'perfil_desconto': 'Desconto – Carro limpo', 'exposicao_chineses': 'Baixa'},
     }
+
+
+class ConversaDeTeste:
+    """responde na hora repetindo o que recebeu (para os testes conferirem o pedido)."""
+
+    def responder(self, pergunta: PerguntaParaIA) -> Iterator[Andamento | Resposta]:
+        yield Andamento(passo=0, total=0, agora='Relendo a análise para responder')
+        vende = pergunta.sistema.get('vende_por', {}).get('boa')
+        yield Resposta(
+            texto=f'Sobre {pergunta.bloco}: vendendo normal, {vende}. Perguntas antes: {len(pergunta.historico)}.',
+            base='conta do sistema',
+            corrigir='errado' in pergunta.texto.lower(),
+        )

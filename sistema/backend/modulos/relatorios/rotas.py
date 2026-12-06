@@ -2,7 +2,7 @@ from ninja import Query, Router, Schema
 from ninja.security import django_auth
 
 from . import consultas, servicos
-from .esquemas import RelatorioCompleto, RevendaDoLote, StatusRelatorio
+from .esquemas import PerguntaDaConversa, PerguntaNova, RelatorioCompleto, RevendaDoLote, StatusRelatorio
 
 rotas = Router(tags=['relatórios'])
 
@@ -51,6 +51,18 @@ class Refazer(Schema):
 def refazer(request, lote_id: int, corpo: Refazer):
     """Só a equipe. Refaz a análise completa; a pergunta (opcional) pede para conferir algo de novo."""
     return servicos.relatorio_refazer(pessoa=request.user, lote_id=lote_id, pergunta=corpo.pergunta)
+
+
+@rotas.get('/{lote_id}/conversa', response=list[PerguntaDaConversa], auth=django_auth)
+def conversa(request, lote_id: int):
+    """As perguntas que a pessoa fez sobre a análise deste lote (com as respostas)."""
+    return consultas.conversa(pessoa=request.user, lote_id=lote_id)
+
+
+@rotas.post('/{lote_id}/conversa', response=PerguntaDaConversa, auth=django_auth)
+def perguntar(request, lote_id: int, corpo: PerguntaNova):
+    """Pergunta sobre um bloco da análise. A IA responde na fila (20 s a 1 min); a tela consulta a conversa."""
+    return servicos.pergunta_fazer(pessoa=request.user, lote_id=lote_id, bloco=corpo.bloco, texto=corpo.texto)
 
 
 @rotas.get('/{lote_id}', response=RelatorioCompleto, auth=django_auth)

@@ -104,6 +104,36 @@ test('a equipe pede a análise completa, vê a IA trabalhando e pode refazer', a
 			fullPage: true
 		});
 	}
+
+	// perguntar sobre cada bloco (protótipo design/prototipo-perguntar-analise.html)
+	await page.getByRole('button', { name: 'Perguntar sobre até quanto dar de lance' }).click();
+	const conversa = page.getByRole('complementary', { name: 'Perguntar sobre a análise' });
+	await expect(conversa.getByText('sobre: Até quanto dar de lance')).toBeVisible();
+	await conversa.getByRole('button', { name: 'Por que esse lance máximo?' }).click();
+	// a IA recebe o bloco e o "vende por" do sistema (IA de teste repete o que recebeu)
+	await expect(
+		conversa.getByText(/Sobre Até quanto dar de lance: vendendo normal, 33/)
+	).toBeVisible({
+		timeout: 15_000
+	});
+	await expect(conversa.getByText('base: conta do sistema')).toBeVisible();
+	// trocou de bloco: a conversa continua, com um separador
+	await page.getByRole('button', { name: 'Perguntar sobre parecer sobre o lote' }).click();
+	await conversa.getByLabel('Sua pergunta').fill('Esse veredito está errado?');
+	await conversa.getByRole('button', { name: 'Enviar' }).click();
+	await expect(conversa.getByText('— sobre: Parecer sobre o lote —')).toBeVisible();
+	await expect(conversa.getByRole('button', { name: '↻ Corrigir a análise com isso' })).toBeVisible(
+		{
+			timeout: 15_000
+		}
+	);
+	if (process.env.PRINTS)
+		await page.screenshot({ path: `${process.env.PRINTS}/conversa-computador.png` });
+	await page.setViewportSize({ width: 390, height: 844 });
+	if (process.env.PRINTS)
+		await page.screenshot({ path: `${process.env.PRINTS}/conversa-celular.png` });
+	await conversa.getByRole('button', { name: 'Fechar', exact: true }).click();
+	await expect(conversa).toHaveCount(0);
 });
 
 test('a equipe muda as premissas de revenda', async ({ page }) => {

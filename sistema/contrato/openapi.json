@@ -1574,6 +1574,89 @@
         "title": "PedidoModelos",
         "type": "object"
       },
+      "PerguntaDaConversa": {
+        "properties": {
+          "agora": {
+            "title": "Agora",
+            "type": "string"
+          },
+          "base": {
+            "title": "Base",
+            "type": "string"
+          },
+          "bloco": {
+            "title": "Bloco",
+            "type": "string"
+          },
+          "corrigir": {
+            "title": "Corrigir",
+            "type": "boolean"
+          },
+          "criado_em": {
+            "format": "date-time",
+            "title": "Criado Em",
+            "type": "string"
+          },
+          "estado": {
+            "enum": [
+              "na_fila",
+              "respondendo",
+              "pronta",
+              "falhou"
+            ],
+            "title": "Estado",
+            "type": "string"
+          },
+          "ia": {
+            "title": "Ia",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "resposta": {
+            "title": "Resposta",
+            "type": "string"
+          },
+          "texto": {
+            "title": "Texto",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "bloco",
+          "texto",
+          "estado",
+          "agora",
+          "resposta",
+          "base",
+          "corrigir",
+          "ia",
+          "criado_em"
+        ],
+        "title": "PerguntaDaConversa",
+        "type": "object"
+      },
+      "PerguntaNova": {
+        "properties": {
+          "bloco": {
+            "title": "Bloco",
+            "type": "string"
+          },
+          "texto": {
+            "title": "Texto",
+            "type": "string"
+          }
+        },
+        "required": [
+          "bloco",
+          "texto"
+        ],
+        "title": "PerguntaNova",
+        "type": "object"
+      },
       "PlacarSaida": {
         "description": "O MESMO formato vai pela API e pelo tempo real: a tela trata os dois igual.",
         "properties": {
@@ -3567,6 +3650,94 @@
           }
         ],
         "summary": "Ver",
+        "tags": [
+          "relatórios"
+        ]
+      }
+    },
+    "/api/relatorios/{lote_id}/conversa": {
+      "get": {
+        "description": "As perguntas que a pessoa fez sobre a análise deste lote (com as respostas).",
+        "operationId": "modulos_relatorios_rotas_conversa",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lote_id",
+            "required": true,
+            "schema": {
+              "title": "Lote Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PerguntaDaConversa"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Conversa",
+        "tags": [
+          "relatórios"
+        ]
+      },
+      "post": {
+        "description": "Pergunta sobre um bloco da análise. A IA responde na fila (20 s a 1 min); a tela consulta a conversa.",
+        "operationId": "modulos_relatorios_rotas_perguntar",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lote_id",
+            "required": true,
+            "schema": {
+              "title": "Lote Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PerguntaNova"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PerguntaDaConversa"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Perguntar",
         "tags": [
           "relatórios"
         ]

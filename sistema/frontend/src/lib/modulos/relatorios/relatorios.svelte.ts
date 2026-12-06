@@ -157,3 +157,69 @@ export class RevendaAoVivo {
 		);
 	}
 }
+
+// ── conversa sobre a análise (protótipo design/prototipo-perguntar-analise.html) ──
+export type PerguntaDaConversa = Esquema<'PerguntaDaConversa'>;
+const ESPERANDO = new Set(['na_fila', 'respondendo']);
+
+/** A conversa da pessoa sobre a análise de um lote. Enquanto a IA responde, consulta a cada 2 s. */
+export class Conversa {
+	perguntas = $state.raw<PerguntaDaConversa[]>([]);
+	erro = $state('');
+	enviando = $state(false);
+	#lote = 0;
+	#relogio: ReturnType<typeof setTimeout> | undefined;
+
+	get esperando(): boolean {
+		return this.enviando || this.perguntas.some((p) => ESPERANDO.has(p.estado));
+	}
+
+	async carregar(loteId: number) {
+		this.#lote = loteId;
+		clearTimeout(this.#relogio);
+		try {
+			this.perguntas = await pegar(
+				api.GET('/api/relatorios/{lote_id}/conversa', { params: { path: { lote_id: loteId } } })
+			);
+		} catch (e) {
+			this.erro = e instanceof FalhaDaApi ? e.message : 'Não consegui abrir a conversa.';
+			return;
+		}
+		if (this.perguntas.some((p) => ESPERANDO.has(p.estado)))
+			this.#relogio = setTimeout(() => void this.carregar(loteId), 2000);
+	}
+
+	async perguntar(bloco: string, texto: string) {
+		if (this.esperando || !texto.trim()) return;
+		this.erro = '';
+		this.enviando = true;
+		try {
+			const nova = await pegar(
+				api.POST('/api/relatorios/{lote_id}/conversa', {
+					params: { path: { lote_id: this.#lote } },
+					body: { bloco, texto }
+				})
+			);
+			this.perguntas = [...this.perguntas, nova];
+			this.#relogio = setTimeout(() => void this.carregar(this.#lote), 1500);
+		} catch (e) {
+			this.erro = e instanceof FalhaDaApi ? e.message : 'Não consegui mandar a pergunta.';
+		} finally {
+			this.enviando = false;
+		}
+	}
+
+	parar() {
+		clearTimeout(this.#relogio);
+	}
+}
+
+/** Só a equipe: "Corrigir a análise com isso" (o Refazer, levando a pergunta e a resposta). */
+export async function corrigirAnalise(loteId: number, pergunta: string): Promise<void> {
+	await pegar(
+		api.POST('/api/relatorios/{lote_id}/refazer', {
+			params: { path: { lote_id: loteId } },
+			body: { pergunta: pergunta.slice(0, 1000) }
+		})
+	);
+}
