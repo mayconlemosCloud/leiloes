@@ -134,7 +134,7 @@ def _f(v) -> float | None:
     return None if v is None else float(v)
 
 
-def revenda(lote_id: int, parecer) -> dict | None:
+def revenda(lote_id: int, parecer, lance: float | None = None) -> dict | None:
     """as 4 faixas, calculadas na hora com as premissas de agora (mudou a premissa, muda a conta)."""
     lote = leiloes.lote_resumo(lote_id)
     if lote is None:
@@ -165,7 +165,27 @@ def revenda(lote_id: int, parecer) -> dict | None:
     )
     esperada = _dict(p.get('faixa_esperada'))
     faixa_ia = str(esperada.get('faixa') or '').replace('-', '_')
+    cortes = dominio.cortes_de_lance(
+        faixas, lucro_pct=premissas['lucro_minimo'], comissao_pct=comissao, taxa=taxa
+    )
+    painel = precos.mercado_do_lote(lote_id)
+    comum = _mercado_de(base['anuncios'], False, painel.get('comum'))
+    leilao = _mercado_de(base['anuncios'], True, painel.get('leilao'))
+    bruto = dominio.percentil(base['precos'], 50)
+    alvo = float(round(bruto, -2))
+    if lance is None:
+        lance = atual
     return {
+        'cortes': cortes,
+        'lucro_minimo_pct': premissas['lucro_minimo'],
+        'comum': comum,
+        'leilao': leilao,
+        'preco_alvo': alvo,
+        'vantagem': float(round(comum['mediana'] - bruto, -2)) if comum else None,
+        'vantagem_pct': round((1 - bruto / comum['mediana']) * 100, 1) if comum else None,
+        'simulacao': None
+        if lance is None
+        else dominio.simular(lance, faixas, cortes, comissao_pct=comissao, taxa=taxa),
         'etiqueta': base['etiqueta'],
         'explicacao': base['explicacao'],
         'desconto': base['desconto'],
@@ -182,6 +202,40 @@ def revenda(lote_id: int, parecer) -> dict | None:
         'anuncios': base['anuncios'],
         'so_otima_sobra': dominio.so_otima_sobra(faixas, usar_atual=atual is not None),
     }
+
+
+def _mercado_de(anuncios: list[dict], de_leilao: bool, painel: dict | None) -> dict | None:
+    """preço do meio de um grupo de anúncios (os da IA; sem eles, o que o painel levantou na OLX)."""
+    precos_ = dominio.sem_fora_da_curva([a['preco'] for a in anuncios if a['de_leilao'] == de_leilao])
+    if precos_:
+        return {
+            'mediana': float(round(dominio.percentil(precos_, 50))),
+            'anuncios': len(precos_),
+            'link': None,
+        }
+    m = dominio.numero((painel or {}).get('mediana'))
+    if m:
+        return {
+            'mediana': m,
+            'anuncios': int((painel or {}).get('anuncios') or 0),
+            'link': (painel or {}).get('link'),
+        }
+    return None
+
+
+def revenda_do_lote(*, pessoa: Any, lote_id: int, lance: float | None = None) -> dict:
+    """calculadora ao vivo: vale para qualquer lote, sem análise completa. Se a pessoa tem o relatório
+    pronto, usa os anúncios que a IA trouxe (mais precisos); senão, o preço da OLX que o painel levantou."""
+    parecer = None
+    if getattr(pessoa, 'is_authenticated', False):
+        acesso = (
+            Acesso.objects.select_related('relatorio')
+            .filter(pessoa=pessoa, relatorio__lote_id=lote_id, relatorio__estado=Relatorio.Estado.PRONTO)
+            .first()
+        )
+        if acesso:
+            parecer = (acesso.relatorio.conteudo or {}).get('parecer')
+    return {'lote_id': lote_id, 'revenda': revenda(lote_id, parecer, lance)}
 
 
 def _conserto(p: dict) -> dict | None:

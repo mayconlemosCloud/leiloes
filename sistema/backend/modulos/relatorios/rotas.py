@@ -2,7 +2,7 @@ from ninja import Query, Router, Schema
 from ninja.security import django_auth
 
 from . import consultas, servicos
-from .esquemas import RelatorioCompleto, StatusRelatorio
+from .esquemas import RelatorioCompleto, RevendaDoLote, StatusRelatorio
 
 rotas = Router(tags=['relatórios'])
 
@@ -11,6 +11,13 @@ rotas = Router(tags=['relatórios'])
 def status(request, lotes: list[int] = Query(...)):  # noqa: B008
     """Status de vários lotes de uma vez (agenda, favoritos). Quem não entrou vê "sem relatório"."""
     return consultas.status_dos_lotes(pessoa=request.user, lote_ids=lotes)
+
+
+@rotas.get('/revenda/{lote_id}', response=RevendaDoLote)
+def revenda(request, lote_id: int, lance: float | None = None):
+    """Calculadora ao vivo (sem IA): faixas de lance, comparativo da OLX e o que sobra no lance dado.
+    Sem `lance`, usa o lance de agora no site."""
+    return consultas.revenda_do_lote(pessoa=request.user, lote_id=lote_id, lance=lance)
 
 
 @rotas.post('/{lote_id}/pedir', response=StatusRelatorio, auth=django_auth)

@@ -427,6 +427,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/relatorios/revenda/{lote_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Revenda
+         * @description Calculadora ao vivo (sem IA): faixas de lance, comparativo da OLX e o que sobra no lance dado.
+         *     Sem `lance`, usa o lance de agora no site.
+         */
+        get: operations["modulos_relatorios_rotas_revenda"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/relatorios/status": {
         parameters: {
             query?: never;
@@ -625,6 +646,18 @@ export interface components {
              * @default
              */
             texto: string;
+        };
+        /**
+         * CortesDeLance
+         * @description maior lance de cada faixa (comissão e taxa já descontadas; garante o lucro mínimo).
+         */
+        CortesDeLance: {
+            /** Apertado */
+            apertado: number;
+            /** Bom */
+            bom: number;
+            /** Otimo */
+            otimo: number;
         };
         /** Entrada */
         Entrada: {
@@ -929,6 +962,15 @@ export interface components {
              */
             quando: string;
         };
+        /** MercadoOlx */
+        MercadoOlx: {
+            /** Anuncios */
+            anuncios: number;
+            /** Link */
+            link?: string | null;
+            /** Mediana */
+            mediana: number;
+        };
         /** MercadoResumo */
         MercadoResumo: {
             /**
@@ -1155,6 +1197,8 @@ export interface components {
             desconto_mecanico: number;
             /** Desconto Sinistro */
             desconto_sinistro: number;
+            /** Lucro Minimo */
+            lucro_minimo: number;
             /** Min Anuncios */
             min_anuncios: number;
             /** Min Anuncios Leilao */
@@ -1213,7 +1257,9 @@ export interface components {
             anuncios: components["schemas"]["Anuncio"][];
             /** Comissao Pct */
             comissao_pct: number;
+            comum?: components["schemas"]["MercadoOlx"] | null;
             conserto?: components["schemas"]["Conserto"] | null;
+            cortes: components["schemas"]["CortesDeLance"];
             /** Desconto */
             desconto: number | null;
             /** Etiqueta */
@@ -1233,6 +1279,12 @@ export interface components {
             lance_atual: number | null;
             /** Lance Max */
             lance_max: number | null;
+            leilao?: components["schemas"]["MercadoOlx"] | null;
+            /** Lucro Minimo Pct */
+            lucro_minimo_pct: number;
+            /** Preco Alvo */
+            preco_alvo: number;
+            simulacao?: components["schemas"]["Simulacao"] | null;
             /**
              * So Otima Sobra
              * @default false
@@ -1244,11 +1296,40 @@ export interface components {
             total_atual: number | null;
             /** Total Max */
             total_max: number | null;
+            /** Vantagem */
+            vantagem?: number | null;
+            /** Vantagem Pct */
+            vantagem_pct?: number | null;
+        };
+        /** RevendaDoLote */
+        RevendaDoLote: {
+            /** Lote Id */
+            lote_id: number;
+            revenda: components["schemas"]["Revenda"] | null;
         };
         /** SaldoSaida */
         SaldoSaida: {
             /** Saldo */
             saldo: number;
+        };
+        /**
+         * Simulacao
+         * @description se comprar neste lance (o da live ou o "e se eu der").
+         */
+        Simulacao: {
+            /** Lance */
+            lance: number;
+            /** Total */
+            total: number;
+            /** Vendas */
+            vendas: components["schemas"]["Venda"][];
+            /**
+             * Zona
+             * @enum {string}
+             */
+            zona: "otimo" | "bom" | "apertado" | "ultrapassou";
+            /** Zona Texto */
+            zona_texto: string;
         };
         /**
          * StatusRelatorio
@@ -1291,6 +1372,24 @@ export interface components {
             travado: boolean;
             /** Versao */
             versao: number;
+        };
+        /** Venda */
+        Venda: {
+            /**
+             * Chave
+             * @enum {string}
+             */
+            chave: "otima" | "boa" | "apertada" | "no_limite";
+            /** Como */
+            como: string;
+            /** Prazo */
+            prazo: string;
+            /** Revenda */
+            revenda: number;
+            /** Sobra */
+            sobra: number;
+            /** Sobra Pct */
+            sobra_pct: number;
         };
     };
     responses: never;
@@ -1928,6 +2027,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MercadoSaida"];
+                };
+            };
+        };
+    };
+    modulos_relatorios_rotas_revenda: {
+        parameters: {
+            query?: {
+                lance?: number | null;
+            };
+            header?: never;
+            path: {
+                lote_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevendaDoLote"];
                 };
             };
         };

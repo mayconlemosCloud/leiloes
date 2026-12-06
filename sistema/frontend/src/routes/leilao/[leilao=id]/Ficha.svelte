@@ -7,7 +7,12 @@
 	import { fotos, pedirAnalise, type LoteNaAgenda } from '#modulos/leiloes';
 	import { porcento, reais } from '#lib/nucleo/dinheiro.ts';
 	import type { DadosDoPlacar } from '#modulos/ao-vivo';
-	import { RevendaFaixas, type RelatorioCompleto } from '#modulos/relatorios';
+	import {
+		ComparativoOlx,
+		RevendaAoVivo,
+		RevendaFaixas,
+		type RelatorioCompleto
+	} from '#modulos/relatorios';
 	import { PrecoMercado } from '#modulos/precos';
 	import type { Tom } from '#lib/ui/tom.ts';
 	import Etiqueta from '#lib/ui/Etiqueta.svelte';
@@ -46,6 +51,10 @@
 		relatorio?: RelatorioCompleto | null;
 	} = $props();
 	const TOM: Record<string, Tom> = { bom: 'ok', aviso: 'aviso', ruim: 'ruim' };
+
+	// Aba Conta: o comparativo da OLX e as faixas de lance (sem IA), com o lance de agora.
+	const revenda = new RevendaAoVivo();
+	$effect(() => revenda.seguir(lote.id, placar?.lance ?? lote.lance_inicial));
 
 	type Aba = 'resumo' | 'fotos' | 'relatorio' | 'conta' | 'edital';
 	let aba = $state<Aba>('resumo');
@@ -321,6 +330,9 @@
 					<p class="s">O site não mostra lance para este lote.</p>
 				{/if}
 			</div>
+			{#if revenda.dados}
+				<div class="cartao-revenda"><ComparativoOlx revenda={revenda.dados} {equipe} /></div>
+			{/if}
 		{:else}
 			<p class="s">
 				O edital diz a taxa de cada lote, o prazo para pagar e as regras de retirada. Leia antes de

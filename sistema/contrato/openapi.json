@@ -315,6 +315,30 @@
         "title": "Conserto",
         "type": "object"
       },
+      "CortesDeLance": {
+        "description": "maior lance de cada faixa (comissão e taxa já descontadas; garante o lucro mínimo).",
+        "properties": {
+          "apertado": {
+            "title": "Apertado",
+            "type": "number"
+          },
+          "bom": {
+            "title": "Bom",
+            "type": "number"
+          },
+          "otimo": {
+            "title": "Otimo",
+            "type": "number"
+          }
+        },
+        "required": [
+          "otimo",
+          "bom",
+          "apertado"
+        ],
+        "title": "CortesDeLance",
+        "type": "object"
+      },
       "Entrada": {
         "properties": {
           "senha": {
@@ -1104,6 +1128,35 @@
         "title": "MercadoItem",
         "type": "object"
       },
+      "MercadoOlx": {
+        "properties": {
+          "anuncios": {
+            "title": "Anuncios",
+            "type": "integer"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link"
+          },
+          "mediana": {
+            "title": "Mediana",
+            "type": "number"
+          }
+        },
+        "required": [
+          "mediana",
+          "anuncios"
+        ],
+        "title": "MercadoOlx",
+        "type": "object"
+      },
       "MercadoResumo": {
         "properties": {
           "data_pesquisa": {
@@ -1603,6 +1656,10 @@
             "title": "Desconto Sinistro",
             "type": "number"
           },
+          "lucro_minimo": {
+            "title": "Lucro Minimo",
+            "type": "number"
+          },
           "min_anuncios": {
             "title": "Min Anuncios",
             "type": "integer"
@@ -1645,6 +1702,7 @@
           "neg_boa",
           "neg_apertada",
           "neg_limite",
+          "lucro_minimo",
           "cidade",
           "min_anuncios"
         ],
@@ -1762,6 +1820,16 @@
             "title": "Comissao Pct",
             "type": "number"
           },
+          "comum": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MercadoOlx"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "conserto": {
             "anyOf": [
               {
@@ -1771,6 +1839,9 @@
                 "type": "null"
               }
             ]
+          },
+          "cortes": {
+            "$ref": "#/components/schemas/CortesDeLance"
           },
           "desconto": {
             "anyOf": [
@@ -1836,6 +1907,34 @@
             ],
             "title": "Lance Max"
           },
+          "leilao": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MercadoOlx"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lucro_minimo_pct": {
+            "title": "Lucro Minimo Pct",
+            "type": "number"
+          },
+          "preco_alvo": {
+            "title": "Preco Alvo",
+            "type": "number"
+          },
+          "simulacao": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Simulacao"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "so_otima_sobra": {
             "default": false,
             "title": "So Otima Sobra",
@@ -1866,6 +1965,28 @@
               }
             ],
             "title": "Total Max"
+          },
+          "vantagem": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vantagem"
+          },
+          "vantagem_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vantagem Pct"
           }
         },
         "required": [
@@ -1878,9 +1999,36 @@
           "total_max",
           "comissao_pct",
           "taxa",
-          "faixas"
+          "faixas",
+          "cortes",
+          "lucro_minimo_pct",
+          "preco_alvo"
         ],
         "title": "Revenda",
+        "type": "object"
+      },
+      "RevendaDoLote": {
+        "properties": {
+          "lote_id": {
+            "title": "Lote Id",
+            "type": "integer"
+          },
+          "revenda": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Revenda"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "lote_id",
+          "revenda"
+        ],
+        "title": "RevendaDoLote",
         "type": "object"
       },
       "SaldoSaida": {
@@ -1894,6 +2042,49 @@
           "saldo"
         ],
         "title": "SaldoSaida",
+        "type": "object"
+      },
+      "Simulacao": {
+        "description": "se comprar neste lance (o da live ou o \"e se eu der\").",
+        "properties": {
+          "lance": {
+            "title": "Lance",
+            "type": "number"
+          },
+          "total": {
+            "title": "Total",
+            "type": "number"
+          },
+          "vendas": {
+            "items": {
+              "$ref": "#/components/schemas/Venda"
+            },
+            "title": "Vendas",
+            "type": "array"
+          },
+          "zona": {
+            "enum": [
+              "otimo",
+              "bom",
+              "apertado",
+              "ultrapassou"
+            ],
+            "title": "Zona",
+            "type": "string"
+          },
+          "zona_texto": {
+            "title": "Zona Texto",
+            "type": "string"
+          }
+        },
+        "required": [
+          "lance",
+          "total",
+          "zona",
+          "zona_texto",
+          "vendas"
+        ],
+        "title": "Simulacao",
         "type": "object"
       },
       "StatusRelatorio": {
@@ -1987,6 +2178,50 @@
           "meu"
         ],
         "title": "StatusRelatorio",
+        "type": "object"
+      },
+      "Venda": {
+        "properties": {
+          "chave": {
+            "enum": [
+              "otima",
+              "boa",
+              "apertada",
+              "no_limite"
+            ],
+            "title": "Chave",
+            "type": "string"
+          },
+          "como": {
+            "title": "Como",
+            "type": "string"
+          },
+          "prazo": {
+            "title": "Prazo",
+            "type": "string"
+          },
+          "revenda": {
+            "title": "Revenda",
+            "type": "number"
+          },
+          "sobra": {
+            "title": "Sobra",
+            "type": "number"
+          },
+          "sobra_pct": {
+            "title": "Sobra Pct",
+            "type": "number"
+          }
+        },
+        "required": [
+          "chave",
+          "como",
+          "prazo",
+          "revenda",
+          "sobra",
+          "sobra_pct"
+        ],
+        "title": "Venda",
         "type": "object"
       }
     },
@@ -3013,6 +3248,55 @@
         "summary": "Mercado",
         "tags": [
           "preços"
+        ]
+      }
+    },
+    "/api/relatorios/revenda/{lote_id}": {
+      "get": {
+        "description": "Calculadora ao vivo (sem IA): faixas de lance, comparativo da OLX e o que sobra no lance dado.\nSem `lance`, usa o lance de agora no site.",
+        "operationId": "modulos_relatorios_rotas_revenda",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lote_id",
+            "required": true,
+            "schema": {
+              "title": "Lote Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lance",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lance"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevendaDoLote"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Revenda",
+        "tags": [
+          "relatórios"
         ]
       }
     },

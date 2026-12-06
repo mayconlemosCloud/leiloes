@@ -134,6 +134,39 @@ class Conserto(Schema):
     texto: str = ''
 
 
+class CortesDeLance(Schema):
+    """maior lance de cada faixa (comissão e taxa já descontadas; garante o lucro mínimo)."""
+
+    otimo: float
+    bom: float
+    apertado: float
+
+
+class MercadoOlx(Schema):
+    mediana: float
+    anuncios: int
+    link: str | None = None
+
+
+class Venda(Schema):
+    chave: Literal['otima', 'boa', 'apertada', 'no_limite']
+    como: str
+    prazo: str
+    revenda: float
+    sobra: float
+    sobra_pct: float
+
+
+class Simulacao(Schema):
+    """se comprar neste lance (o da live ou o "e se eu der")."""
+
+    lance: float
+    total: float
+    zona: Literal['otimo', 'bom', 'apertado', 'ultrapassou']
+    zona_texto: str
+    vendas: list[Venda]  # do mais rápido (repasse) ao mais lento
+
+
 class Revenda(Schema):
     """Por quanto você revende: 4 faixas calculadas aqui com os anúncios que a IA trouxe e as premissas."""
 
@@ -152,6 +185,19 @@ class Revenda(Schema):
     conserto: Conserto | None = None
     anuncios: list[Anuncio] = []
     so_otima_sobra: bool = False  # alerta: só sobra vendendo na ótima
+    cortes: CortesDeLance
+    lucro_minimo_pct: float
+    comum: MercadoOlx | None = None  # contra quem você disputa: carro sem leilão
+    leilao: MercadoOlx | None = None
+    preco_alvo: float  # por quanto o seu (de leilão) precisa sair: preço do meio da base
+    vantagem: float | None = None  # quanto mais barato que o comum
+    vantagem_pct: float | None = None
+    simulacao: Simulacao | None = None
+
+
+class RevendaDoLote(Schema):
+    lote_id: int
+    revenda: Revenda | None
 
 
 class RelatorioCompleto(Schema):

@@ -124,6 +124,7 @@ CAMPOS_PREMISSAS = (
     'neg_boa',
     'neg_apertada',
     'neg_limite',
+    'lucro_minimo',
     'cidade',
     'min_anuncios',
 )

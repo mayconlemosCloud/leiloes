@@ -113,6 +113,17 @@
 		</div>
 
 		<div class="cartao">
+			<h3>Faixas de lance (ao vivo)</h3>
+			<p class="s">Ótimo, bom, apertado e ultrapassou: cada faixa garante este lucro.</p>
+			<label class="campo">
+				<span>Lucro mínimo<small>em % do preço de revenda</small></span>
+				<span class="num">
+					<input type="number" min="0" max="90" step="0.5" bind:value={p.lucro_minimo} />%
+				</span>
+			</label>
+		</div>
+
+		<div class="cartao">
 			<h3>Onde procurar</h3>
 			<label class="campo">
 				<span>Cidade do comprador</span>

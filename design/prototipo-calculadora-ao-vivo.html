@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="claro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leilões · protótipo: calculadora de revenda ao vivo</title>
+<style>
+:root{--raio-m:20px;--raio-pilula:999px}
+:root,[data-tema='claro']{--fundo:#f5f4f8;--sup:#fff;--sup2:#f0eef5;--tx:#18161f;--tx2:#5e5a73;--tx3:#9792ad;--ln:#e8e6ef;--ln2:#d3d0dd;--marca:#7652fa;--marca-s:#f0ecff;--marca-t:#5b3de6;--ok:#12b76a;--ok-s:#e3f8ee;--ok-t:#067647;--av:#f5a524;--av-s:#fef3dd;--av-t:#9a5b00;--rv:#f04438;--rv-s:#fee9e7;--rv-t:#b42318;--sombra:0 1px 2px rgba(24,22,31,.06),0 10px 28px rgba(24,22,31,.08)}
+[data-tema='escuro']{--fundo:#0f0e13;--sup:#1a1921;--sup2:#24232c;--tx:#f1eff7;--tx2:#a8a4ba;--tx3:#6e6a82;--ln:#2a2932;--ln2:#3b3a46;--marca:#7652fa;--marca-s:#2a2448;--marca-t:#c3b5ff;--ok:#32d583;--ok-s:#123224;--ok-t:#6ce9a6;--av:#fdb022;--av-s:#36290f;--av-t:#fec84b;--rv:#f97066;--rv-s:#3a1a1c;--rv-t:#fda29b;--sombra:0 0 0 1px rgba(255,255,255,.06),0 10px 28px rgba(0,0,0,.45)}
+*{box-sizing:border-box;margin:0}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:#0c0b10;color:#eee;padding:28px}
+h1{font-size:24px;margin-bottom:6px}.intro{color:#aaa;max-width:980px;line-height:1.5;font-size:14px}.intro b{color:#fff}
+.topo{display:flex;gap:10px;align-items:center;margin:14px 0 22px;flex-wrap:wrap}
+.topo button{background:#2a2448;color:#fff;border:0;border-radius:999px;padding:8px 14px;font:inherit;font-size:13px;cursor:pointer}
+.grade{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.col h3{font-size:14px;color:#fff}.sub{font-size:12px;color:#9a94b5;max-width:360px;margin:4px 0 10px;min-height:32px}
+.fone{width:360px;height:780px;border-radius:34px;overflow:hidden;background:var(--fundo);color:var(--tx);border:8px solid #000;display:flex;flex-direction:column}
+.rolo{overflow:auto;flex:1;padding:14px}
+.cab{display:flex;align-items:center;gap:10px;padding:14px 16px;background:var(--sup);border-bottom:1px solid var(--ln)}
+.cab b{font-size:15px}.cab .v{color:var(--marca);font-weight:700;font-size:14px}
+.placar{background:#18161f;color:#fff;border-radius:var(--raio-m);padding:14px;margin-bottom:12px}
+.placar .vivo{display:inline-flex;gap:6px;align-items:center;font-size:11px;font-weight:800;letter-spacing:.08em;color:#ff8a80}
+.placar .vivo i{width:8px;height:8px;border-radius:50%;background:#ff5a4f;display:block}
+.placar .lance{font-size:34px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}
+.placar .mu{color:#b9b4cc;font-size:12.5px}
+.rot{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--tx2);font-weight:700}
+.placar .rot{color:#9f99b8}
+.cartao{background:var(--sup);border-radius:var(--raio-m);box-shadow:var(--sombra);padding:14px;margin-bottom:12px}
+.mu{font-size:12.5px;color:var(--tx2);line-height:1.45}
+.eti{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;border-radius:999px;padding:5px 11px}
+.e-ot{background:var(--ok-s);color:var(--ok-t)}.e-bo{background:#e1f5ea;color:#1d7a4d}.e-ap{background:var(--av-s);color:var(--av-t)}.e-ul{background:var(--rv-s);color:var(--rv-t)}
+[data-tema='escuro'] .e-bo{background:#173528;color:#8fe3b5}
+/* régua do lance */
+.regua{position:relative;margin:22px 0 6px}
+.regua .barra{display:flex;height:12px;border-radius:9px;overflow:hidden}
+.regua .barra i{display:block;height:100%}
+.regua .marca{position:absolute;top:-16px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;transition:left .4s}
+.regua .marca b{font-size:11px;background:#fff;color:#18161f;border-radius:6px;padding:1px 6px;white-space:nowrap}
+.regua .marca span{width:3px;height:26px;background:#fff;border-radius:2px;margin-top:2px;box-shadow:0 0 0 1px #18161f}
+.cortes{display:grid;grid-template-columns:repeat(4,1fr);font-size:10.5px;color:#b9b4cc;margin-top:6px;gap:4px}
+.cortes span b{display:block;color:#fff;font-size:11.5px}
+.ponto{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.p-ot{background:var(--ok)}.p-bo{background:#7bd3a5}.p-ap{background:var(--av)}.p-ul{background:var(--rv)}
+.linha{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 0;border-top:1px solid var(--ln);font-size:13px}
+.linha:first-of-type{border-top:0}
+.linha b{font-variant-numeric:tabular-nums}.linha small{grid-column:1/-1;color:var(--tx3);font-size:11.5px}
+.pos{color:var(--ok-t);font-weight:800}.neg{color:var(--rv-t);font-weight:800}
+.vant{background:var(--marca-s);color:var(--tx);border-radius:14px;padding:12px;margin-top:4px}
+.vant .grande{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.comp{display:grid;grid-template-columns:1fr auto;gap:4px 8px;font-size:13px;margin-top:8px}
+.comp b{font-variant-numeric:tabular-nums;text-align:right}
+.sim{display:flex;gap:6px;margin-top:8px}
+.sim input{flex:1;min-width:0;height:44px;border-radius:12px;border:0;box-shadow:0 0 0 1px var(--ln2);background:var(--sup2);color:var(--tx);padding:0 12px;font:inherit;font-weight:800;font-size:16px}
+.sim button{white-space:nowrap;flex:none;height:44px;border-radius:12px;border:0;background:var(--sup2);color:var(--tx);font:inherit;font-weight:800;padding:0 10px;cursor:pointer;box-shadow:0 0 0 1px var(--ln2)}
+.lk{color:var(--marca);font-weight:700;font-size:13px}
+.notas{max-width:1000px;margin-top:30px;color:#bbb;font-size:13.5px;line-height:1.55}
+.notas h2{color:#cfc9ea;font-size:17px;margin:18px 0 8px}.notas li{margin:4px 0 4px 18px}.notas b{color:#fff}
+</style>
+</head>
+<body>
+<h1>Protótipo: calculadora de revenda ao vivo</h1>
+<p class="intro">Caso real do banco: <b>lote 296 · VW T-Cross Highline 250 TSI 2023 · Sodré 03/12</b> · 62.188 km · taxa R$ 2.404 ·
+<b>11 anúncios comuns na OLX RJ, mediana R$ 127.690</b> · nenhum anúncio de leilão achado · desconto do carro de leilão 25% (20% carro limpo + 5% concorrência dos chineses).
+Arrematado por <b>R$ 66.600</b>. <b>Nada aqui chama IA</b>: é conta, roda a cada lance novo. Use os botões para simular o leilão.</p>
+<div class="topo">
+ <button data-l="52000">Lance R$ 52.000</button><button data-l="60000">R$ 60.000</button><button data-l="66600">R$ 66.600 (vendido)</button><button data-l="71000">R$ 71.000</button><button data-l="76000">R$ 76.000</button><button data-l="80000">R$ 80.000</button>
+ <button id="tema">Tema escuro</button>
+</div>
+
+<div class="grade">
+ <div class="col"><h3>1. Celular · placar ao vivo</h3><p class="sub">O placar já recebe o lance da live. Embaixo dele, a régua troca de cor sozinha a cada lance.</p>
+  <div class="fone"><div class="cab"><span class="v">‹ Lotes</span><b>Ao vivo · Sodré 03/12</b></div>
+   <div class="rolo">
+    <div class="placar">
+     <span class="vivo"><i></i>AO VIVO · LOTE 296</span>
+     <p style="font-weight:700;margin-top:6px">VW T-Cross Highline 2023</p>
+     <p class="lance" data-lance></p>
+     <p class="mu">Você pagaria <b style="color:#fff" data-total></b> (lance + 5% + taxa R$ 2.404)</p>
+     <div style="margin-top:12px" data-eti></div>
+     <div class="regua"><div class="barra"><i class="p-ot"></i><i class="p-bo"></i><i class="p-ap"></i><i class="p-ul"></i></div><div class="marca" data-marca><b data-marcatxt></b><span></span></div></div>
+     <div class="cortes" data-cortes></div>
+    </div>
+    <div class="cartao">
+     <span class="rot">Se comprar nesse lance</span>
+     <div data-linhas style="margin-top:4px"></div>
+    </div>
+    <div class="cartao">
+     <span class="rot">E se eu der…</span>
+     <div class="sim"><input inputmode="numeric" data-sim value="70.000"><button data-mais="1000">+1 mil</button><button data-mais="5000">+5 mil</button></div>
+     <p class="mu" style="margin-top:8px" data-simtxt></p>
+    </div>
+   </div></div></div>
+
+ <div class="col"><h3>2. Celular · ficha › Conta (o comparativo da OLX)</h3><p class="sub">A vantagem que o seu carro de leilão precisa dar contra quem vende carro sem leilão.</p>
+  <div class="fone"><div class="cab"><span class="v">‹ Lotes</span><b>Lote 296 · T-Cross 2023</b></div>
+   <div class="rolo">
+    <div class="cartao">
+     <span class="rot">Contra quem você disputa na OLX</span>
+     <div class="comp">
+      <span>Carro comum (sem leilão)<br><small class="mu">11 anúncios no RJ · preço do meio</small></span><b>R$ 127.690</b>
+      <span>Carro de leilão parecido<br><small class="mu">nenhum anúncio achado</small></span><b>—</b>
+     </div>
+     <div class="vant" style="margin-top:12px">
+      <span class="rot">O seu precisa sair por cerca de</span>
+      <p class="grande">R$ 95.800</p>
+      <p class="mu"><b>R$ 31.900 mais barato (25%)</b> que o comum: é a vantagem para alguém escolher um carro de leilão.<br>20% por ser de leilão (carro limpo) + 5% porque o T-Cross sofre concorrência dos chineses.</p>
+     </div>
+     <p class="mu" style="margin-top:10px"><a class="lk">Ver os 11 anúncios ›</a> · <a class="lk">Premissas ›</a></p>
+    </div>
+    <div class="cartao">
+     <span class="rot">Faixas de lance (mudam se a premissa mudar)</span>
+     <div data-tabela style="margin-top:6px"></div>
+     <p class="mu" style="margin-top:8px">Lucro mínimo considerado: <b>10% da revenda</b> (editável). Conserto fica fora da conta.</p>
+    </div>
+   </div></div></div>
+</div>
+
+<div class="notas">
+ <h2>Como funciona (sem IA)</h2>
+ <ul>
+  <li><b>Preço do comum</b>: anúncios da OLX que o painel já busca de graça (análise por regras). A análise completa só melhora isso, trazendo anúncios de leilão com link.</li>
+  <li><b>Vantagem</b>: preço do comum − desconto do carro de leilão (Premissas). Se houver 5+ anúncios de leilão do modelo, usa o preço deles direto.</li>
+  <li><b>Faixas de lance</b>, cada uma garantindo o lucro mínimo:
+   <ul>
+    <li><span class="ponto p-ot"></span> <b>Ótimo</b>: dá lucro até no repasse para lojista (vende em 1–3 dias).</li>
+    <li><span class="ponto p-bo"></span> <b>Bom</b>: dá lucro vendendo logo (~15 dias).</li>
+    <li><span class="ponto p-ap"></span> <b>Apertado</b>: só dá lucro vendendo com calma para pessoa física (30–60 dias).</li>
+    <li><span class="ponto p-ul"></span> <b>Ultrapassou</b>: nem vendendo com calma sobra o lucro mínimo.</li>
+   </ul></li>
+  <li>Os cortes são <b>de lance</b> (comissão e taxa já descontadas): compare direto com o lance da live.</li>
+ </ul>
+</div>
+
+<script>
+const COM=5, TAXA=2404, LUCRO=0.10, OLX=127690, DESC=0.25;
+const base=OLX*(1-DESC);
+const r100=n=>Math.round(n/100)*100;
+const rev={otima:r100(base*0.98),boa:r100(base*0.95),apertada:r100(base*0.92),limite:r100(base*0.85)};
+const corte=v=>Math.floor((v*(1-LUCRO)-TAXA)/(1+COM/100));
+const C={otimo:corte(rev.limite),bom:corte(rev.apertada),apertado:corte(rev.otima)};
+const R=n=>'R$ '+Math.round(n).toLocaleString('pt-BR');
+const tot=l=>l*(1+COM/100)+TAXA;
+function zona(l){return l<=C.otimo?['Ótimo','e-ot','dá lucro até no repasse']:l<=C.bom?['Bom','e-bo','dá lucro vendendo logo']:l<=C.apertado?['Apertado','e-ap','só com calma para pessoa física']:['Ultrapassou','e-ul','nem com calma sobra o lucro mínimo']}
+const VENDAS=[['Repasse para lojista','1 a 3 dias',rev.limite],['Vender logo','~15 dias',rev.apertada],['Pessoa física, normal','~30 dias',rev.boa],['Pessoa física, sem pressa','45 a 60 dias',rev.otima]];
+function pinta(l){
+ const t=tot(l),z=zona(l);
+ document.querySelector('[data-lance]').textContent=R(l);
+ document.querySelector('[data-total]').textContent=R(t);
+ document.querySelector('[data-eti]').innerHTML=`<span class="eti ${z[1]}">● ${z[0]}</span> <span class="mu" style="color:#b9b4cc">${z[2]}</span>`;
+ const min=40000,max=90000,pct=Math.max(0,Math.min(1,(l-min)/(max-min)))*100;
+ const m=document.querySelector('[data-marca]');m.style.left=pct+'%';document.querySelector('[data-marcatxt]').textContent=R(l);
+ const barra=document.querySelector('.barra').children;
+ const w=[C.otimo-min,C.bom-C.otimo,C.apertado-C.bom,max-C.apertado];w.forEach((x,i)=>barra[i].style.flex=x);
+ document.querySelector('[data-linhas]').innerHTML=VENDAS.map(([c,p,v])=>{const s=v-t;return `<div class="linha"><span>${c} · ${p}</span><b>${R(v)}</b><small>${s>=0?'<span class="pos">sobra '+R(s)+'</span>':'<span class="neg">falta '+R(-s)+'</span>'} (${(s/v*100).toFixed(0)}% da venda)</small></div>`}).join('');
+}
+document.querySelector('[data-cortes]').innerHTML=`<span><b>até ${R(C.otimo)}</b>ótimo</span><span><b>até ${R(C.bom)}</b>bom</span><span><b>até ${R(C.apertado)}</b>apertado</span><span><b>acima</b>ultrapassou</span>`;
+document.querySelector('[data-tabela]').innerHTML=[['p-ot','Ótimo',`até ${R(C.otimo)}`,'lucro até no repasse'],['p-bo','Bom',`até ${R(C.bom)}`,'lucro vendendo logo'],['p-ap','Apertado',`até ${R(C.apertado)}`,'só com calma'],['p-ul','Ultrapassou',`acima de ${R(C.apertado)}`,'não sobra o mínimo']].map(([p,n,v,o])=>`<div class="linha"><span style="display:flex;gap:8px;align-items:center;font-weight:800"><span class="ponto ${p}"></span>${n}</span><b>${v}</b><small>${o}</small></div>`).join('');
+const sim=document.querySelector('[data-sim]');
+function simula(){const l=+sim.value.replace(/\D/g,'')||0;const t=tot(l),z=zona(l);document.querySelector('[data-simtxt]').innerHTML=`Pagaria <b>${R(t)}</b> · <span class="eti ${z[1]}">${z[0]}</span><br>Vendendo normal (${R(rev.boa)}): ${rev.boa-t>=0?'<span class="pos">sobra '+R(rev.boa-t)+'</span>':'<span class="neg">falta '+R(t-rev.boa)+'</span>'}`}
+sim.oninput=simula;document.querySelectorAll('[data-mais]').forEach(b=>b.onclick=()=>{const l=(+sim.value.replace(/\D/g,'')||0)+ +b.dataset.mais;sim.value=l.toLocaleString('pt-BR');simula()});
+document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>pinta(+b.dataset.l));
+pinta(66600);simula();
+const tb=document.getElementById('tema');tb.onclick=()=>{const h=document.documentElement;const e=h.dataset.tema==='claro';h.dataset.tema=e?'escuro':'claro';tb.textContent=e?'Tema claro':'Tema escuro'};
+</script>
+</body>
+</html>

@@ -10,6 +10,7 @@
 	import { favoritar } from '#modulos/leiloes';
 	import {
 		carregarRelatorio,
+		RevendaAoVivo,
 		descrever,
 		RelatoriosDosLotes,
 		StatusRelatorio,
@@ -80,6 +81,12 @@
 			: doPainel && loteAgora
 				? { rapido: loteAgora.lance_otimo!, sem_pressa: loteAgora.lance_maximo! }
 				: null
+	);
+
+	// Calculadora ao vivo (sem IA): faixas de lance e sobra, a cada lance novo da live.
+	const revendaAgora = new RevendaAoVivo();
+	$effect(() =>
+		revendaAgora.seguir(loteAgora?.id, placar?.atual?.lance ?? loteAgora?.lance_inicial)
 	);
 
 	// Favoritos: mudam na hora ao tocar na estrela.
@@ -156,6 +163,7 @@
 				lote={loteAgora}
 				{cortes}
 				{doPainel}
+				revenda={revendaAgora.dados}
 				favorito={!!loteAgora && favs.has(loteAgora.id)}
 				aoFavoritar={() => loteAgora && estrela(loteAgora.id)}
 				aoDetalhes={() => (aberto = loteAgora?.id ?? null)}

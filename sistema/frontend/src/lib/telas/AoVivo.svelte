@@ -4,7 +4,13 @@
 	import { Placar, type PlacarAoVivo } from '#modulos/ao-vivo';
 	import { conta } from '#modulos/contas';
 	import { leitor, type Agenda, type LoteNaAgenda } from '#modulos/leiloes';
-	import { MargemNoPlacar, type Cortes } from '#modulos/relatorios';
+	import {
+		MargemNoPlacar,
+		ReguaDeLance,
+		SeComprar,
+		type Cortes,
+		type Revenda
+	} from '#modulos/relatorios';
 	import { codigoVideo } from '#modulos/ao-vivo';
 
 	let {
@@ -13,6 +19,7 @@
 		lote,
 		cortes,
 		doPainel,
+		revenda = null,
 		favorito,
 		aoFavoritar,
 		aoDetalhes
@@ -22,6 +29,8 @@
 		lote: LoteNaAgenda | null;
 		cortes: Cortes | null;
 		doPainel: boolean;
+		/** calculadora ao vivo: faixas de lance (ótimo, bom, apertado, ultrapassou). */
+		revenda?: Revenda | null;
 		favorito: boolean;
 		aoFavoritar: () => void;
 		aoDetalhes: () => void;
@@ -139,7 +148,8 @@
 			{/if}
 		{/snippet}
 		{#snippet margem()}
-			{#if cortes}<MargemNoPlacar lance={agora?.lance ?? null} {cortes} {doPainel} />
+			{#if revenda}<ReguaDeLance {revenda} escuro />
+			{:else if cortes}<MargemNoPlacar lance={agora?.lance ?? null} {cortes} {doPainel} />
 			{:else if lote}<p class="sem-analise">
 					Sem análise para este lote{lote.fipe ? '' : ' (FIPE não achada)'}.
 				</p>{/if}
@@ -161,11 +171,21 @@
 		{/snippet}
 	</Placar>
 
+	{#if revenda && lote}
+		<div class="cartao-compra"><SeComprar loteId={lote.id} {revenda} /></div>
+	{/if}
+
 	{#if aviso}<p class="aviso" role="status">{aviso}</p>{/if}
 	{#if placar?.erro}<p class="aviso" role="alert">{placar.erro} Tentando de novo…</p>{/if}
 </div>
 
 <style>
+	.cartao-compra {
+		background: var(--sup);
+		border-radius: var(--raio-m);
+		box-shadow: 0 0 0 1px var(--ln);
+		padding: 14px;
+	}
 	.ao-vivo {
 		display: flex;
 		flex-direction: column;

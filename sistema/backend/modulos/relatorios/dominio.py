@@ -286,3 +286,64 @@ def so_otima_sobra(faixas: list[dict], *, usar_atual: bool) -> bool:
     if any(s is None for s in sobras):
         return False
     return sobras[0] > 0 and all(s <= 0 for s in sobras[1:])
+
+
+# ── calculadora ao vivo (protótipo aprovado em 06/12: design/prototipo-calculadora-ao-vivo.html) ──
+# Faixas de LANCE, cada uma garantindo o lucro mínimo das premissas:
+#   ótimo = dá lucro até no repasse (no limite) · bom = vendendo logo (apertada)
+#   apertado = só com calma (ótima) · ultrapassou = nem com calma sobra o mínimo
+
+ZONAS = {
+    'otimo': 'dá lucro até no repasse para lojista',
+    'bom': 'dá lucro vendendo logo',
+    'apertado': 'só dá lucro vendendo com calma',
+    'ultrapassou': 'nem vendendo com calma sobra o lucro mínimo',
+}
+
+
+def _revenda_de(faixas: list[dict], chave: str) -> float:
+    return next(f['revenda'] for f in faixas if f['chave'] == chave)
+
+
+def corte(revenda: float, lucro_pct: float, comissao_pct: float, taxa: float) -> float:
+    """maior lance em que (lance + comissão + taxa) ainda deixa o lucro mínimo. Arredonda para baixo."""
+    v = (revenda * (1 - lucro_pct / 100) - taxa) / (1 + comissao_pct / 100)
+    return max(0.0, float(int(v)))
+
+
+def cortes_de_lance(faixas: list[dict], *, lucro_pct: float, comissao_pct: float, taxa: float) -> dict:
+    return {
+        'otimo': corte(_revenda_de(faixas, 'no_limite'), lucro_pct, comissao_pct, taxa),
+        'bom': corte(_revenda_de(faixas, 'apertada'), lucro_pct, comissao_pct, taxa),
+        'apertado': corte(_revenda_de(faixas, 'otima'), lucro_pct, comissao_pct, taxa),
+    }
+
+
+def zona(lance: float, cortes: dict) -> str:
+    if lance <= cortes['otimo']:
+        return 'otimo'
+    if lance <= cortes['bom']:
+        return 'bom'
+    if lance <= cortes['apertado']:
+        return 'apertado'
+    return 'ultrapassou'
+
+
+def simular(lance: float, faixas: list[dict], cortes: dict, *, comissao_pct: float, taxa: float) -> dict:
+    """se comprar neste lance: quanto pagaria e quanto sobra em cada jeito de vender (do mais rápido ao mais lento)."""
+    total = round(lance * (1 + comissao_pct / 100) + taxa, 2)
+    vendas = []
+    for f in reversed(faixas):
+        sobra = round(f['revenda'] - total, 2)
+        vendas.append(
+            {
+                'chave': f['chave'],
+                'como': f['como'],
+                'prazo': f['prazo'],
+                'revenda': f['revenda'],
+                'sobra': sobra,
+                'sobra_pct': round(sobra / f['revenda'] * 100, 1) if f['revenda'] else 0.0,
+            }
+        )
+    z = zona(lance, cortes)
+    return {'lance': lance, 'total': total, 'zona': z, 'zona_texto': ZONAS[z], 'vendas': vendas}

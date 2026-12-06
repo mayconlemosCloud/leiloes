@@ -197,3 +197,42 @@ def test_premissas_so_a_equipe_e_com_limites(client, nova_pessoa, db):
     corpo['desconto_limpo'] = 120
     r = client.put('/api/configuracoes/revenda', json.dumps(corpo), content_type='application/json')
     assert r.status_code == 400
+
+
+# ── calculadora ao vivo: faixas de LANCE com lucro mínimo ──
+
+
+def test_faixas_de_lance_garantem_o_lucro_minimo():
+    faixas = [
+        {'chave': 'otima', 'revenda': 28200, 'como': '', 'prazo': ''},
+        {'chave': 'boa', 'revenda': 25800, 'como': '', 'prazo': ''},
+        {'chave': 'apertada', 'revenda': 23600, 'como': '', 'prazo': ''},
+        {'chave': 'no_limite', 'revenda': 23100, 'como': '', 'prazo': ''},
+    ]
+    c = dominio.cortes_de_lance(faixas, lucro_pct=10, comissao_pct=5, taxa=850)
+    # (revenda × 90% − taxa) ÷ 1,05, para baixo: no limite → ótimo, apertada → bom, ótima → apertado
+    assert c == {'otimo': 18990, 'bom': 19419, 'apertado': 23361}
+    assert [dominio.zona(x, c) for x in (18990, 19000, 23000, 23362)] == [
+        'otimo',
+        'bom',
+        'apertado',
+        'ultrapassou',
+    ]
+    s = dominio.simular(19000, faixas, c, comissao_pct=5, taxa=850)
+    assert s['total'] == 20800 and s['zona'] == 'bom'
+    assert [v['chave'] for v in s['vendas']] == ['no_limite', 'apertada', 'boa', 'otima']  # do mais rápido
+    assert s['vendas'][0]['sobra'] == 2300
+
+
+def test_calculadora_ao_vivo_sem_e_com_relatorio(equipe, client, leilao, django_capture_on_commit_callbacks):
+    lote = leilao.lotes.get(numero=29)
+    assert client.get(f'/api/relatorios/revenda/{lote.id}').json()['revenda'] is None  # sem preço de mercado
+    with django_capture_on_commit_callbacks(execute=True):
+        equipe.post(f'/api/relatorios/{lote.id}/pedir')
+    rv = equipe.get(f'/api/relatorios/revenda/{lote.id}?lance=21000').json()['revenda']
+    assert rv['simulacao']['total'] == 21000 * 1.05 + 850
+    assert rv['simulacao']['zona'] in {'otimo', 'bom', 'apertado', 'ultrapassou'}
+    # comum: mediana dos 5 anúncios = 34.000; o de leilão precisa sair 25% abaixo (limpo + chineses + caindo)
+    assert rv['comum']['mediana'] == 34000 and rv['preco_alvo'] == 25500
+    assert rv['vantagem'] == 8500 and rv['vantagem_pct'] == 25
+    assert rv['lucro_minimo_pct'] == 10 and set(rv['cortes']) == {'otimo', 'bom', 'apertado'}

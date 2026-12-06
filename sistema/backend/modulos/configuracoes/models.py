@@ -41,6 +41,8 @@ class PremissasRevenda(models.Model):
     neg_boa = _pct('5')
     neg_apertada = _pct('8')
     neg_limite = _pct('15')
+    # faixas de LANCE (calculadora ao vivo): cada uma garante este lucro, em % da revenda
+    lucro_minimo = _pct('10')
     # onde a IA procura anúncios
     cidade = models.CharField(max_length=60, default='RJ')
     min_anuncios = models.PositiveSmallIntegerField(default=5)

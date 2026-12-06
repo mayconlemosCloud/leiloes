@@ -71,6 +71,7 @@ class Premissas(Schema):
     neg_boa: float
     neg_apertada: float
     neg_limite: float
+    lucro_minimo: float
     cidade: str
     min_anuncios: int
 

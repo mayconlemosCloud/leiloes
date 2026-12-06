@@ -106,3 +106,47 @@ export class RelatoriosDosLotes {
 export function carregarRelatorio(loteId: number): Promise<RelatorioCompleto> {
 	return pegar(api.GET('/api/relatorios/{lote_id}', { params: { path: { lote_id: loteId } } }));
 }
+
+export type Revenda = Esquema<'Revenda'>;
+
+/** Calculadora ao vivo (sem IA): faixas de lance, comparativo da OLX e o que sobra no lance dado. */
+export async function carregarRevenda(
+	loteId: number,
+	lance?: number | null
+): Promise<Revenda | null> {
+	const r = await pegar(
+		api.GET('/api/relatorios/revenda/{lote_id}', {
+			params: { path: { lote_id: loteId }, query: lance != null ? { lance } : {} }
+		})
+	);
+	return r.revenda ?? null;
+}
+
+/** Acompanha um lote: busca de novo quando o lance muda (espera um instante para juntar lances seguidos). */
+export class RevendaAoVivo {
+	dados = $state.raw<Revenda | null>(null);
+	#pedido = 0;
+	#timer: ReturnType<typeof setTimeout> | undefined;
+	#chave = '';
+
+	seguir(loteId: number | null | undefined, lance: number | null | undefined) {
+		const chave = `${loteId ?? ''}:${lance ?? ''}`;
+		if (chave === this.#chave) return;
+		const trocouLote = !this.#chave.startsWith(`${loteId ?? ''}:`);
+		this.#chave = chave;
+		clearTimeout(this.#timer);
+		if (trocouLote) this.dados = null;
+		if (!loteId) return;
+		const n = ++this.#pedido;
+		this.#timer = setTimeout(
+			() => {
+				carregarRevenda(loteId, lance)
+					.then((r) => {
+						if (n === this.#pedido) this.dados = r;
+					})
+					.catch(() => {});
+			},
+			trocouLote ? 0 : 250
+		);
+	}
+}
