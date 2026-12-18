@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="claro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leilões · protótipo: atualizar os lances da lista</title>
+<style>
+:root{--raio-m:20px}
+:root,[data-tema='claro']{--fundo:#f5f4f8;--sup:#fff;--sup2:#f0eef5;--sup3:#e8e6ef;--tx:#18161f;--tx2:#5e5a73;--tx3:#9792ad;--ln:#e8e6ef;--ln2:#d3d0dd;--marca:#7652fa;--marca-s:#f0ecff;--marca-t:#5b3de6;--ok-s:#e3f8ee;--ok-t:#067647;--av-s:#fef3dd;--av-t:#9a5b00;--sombra:0 1px 2px rgba(24,22,31,.06),0 10px 28px rgba(24,22,31,.08)}
+[data-tema='escuro']{--fundo:#0f0e13;--sup:#1a1921;--sup2:#24232c;--sup3:#22212a;--tx:#f1eff7;--tx2:#a8a4ba;--tx3:#6e6a82;--ln:#2a2932;--ln2:#3b3a46;--marca:#7652fa;--marca-s:#2a2448;--marca-t:#c3b5ff;--ok-s:#123224;--ok-t:#6ce9a6;--av-s:#36290f;--av-t:#fec84b;--sombra:0 0 0 1px rgba(255,255,255,.06),0 10px 28px rgba(0,0,0,.45)}
+*{box-sizing:border-box;margin:0}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:#0c0b10;color:#eee;padding:28px}
+h1{font-size:24px;margin-bottom:6px}.intro{color:#aaa;max-width:960px;line-height:1.5;font-size:14px}.intro b{color:#fff}
+.topo{display:flex;gap:10px;margin:14px 0 22px;flex-wrap:wrap}
+.topo button{background:#2a2448;color:#fff;border:0;border-radius:999px;padding:8px 14px;font:inherit;font-size:13px;cursor:pointer}
+.grade{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.col h3{font-size:14px;color:#fff}.sub{font-size:12px;color:#9a94b5;max-width:360px;margin:4px 0 10px;min-height:32px}
+.fone{width:360px;height:700px;border-radius:34px;overflow:hidden;background:var(--fundo);color:var(--tx);border:8px solid #000;display:flex;flex-direction:column}
+.rolo{overflow:auto;flex:1;padding:14px}
+.cab{display:flex;align-items:center;gap:10px;padding:14px 16px;background:var(--sup);border-bottom:1px solid var(--ln)}
+.cab b{font-size:15px}.cab .v{color:var(--marca);font-weight:700;font-size:14px}
+.busca{height:46px;border-radius:14px;background:var(--sup);box-shadow:0 0 0 1px var(--ln);display:flex;align-items:center;padding:0 14px;color:var(--tx3);font-size:14px}
+.abas{display:flex;background:var(--sup3);border-radius:14px;padding:4px;margin:10px 0 6px}
+.abas span{flex:1;text-align:center;font-size:13px;font-weight:700;color:var(--tx2);padding:8px 0;border-radius:11px}
+.abas span.on{background:var(--sup);color:var(--tx);box-shadow:var(--sombra)}
+/* a linha nova: discreta, sempre no mesmo lugar */
+.frescor{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--tx3);padding:2px 4px 8px;min-height:30px}
+.frescor button{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--marca);font:inherit;font-weight:800;font-size:12.5px;cursor:pointer;padding:6px 8px;border-radius:999px}
+.frescor button:hover{background:var(--marca-s)}
+.frescor button[disabled]{color:var(--tx3);cursor:default;background:none}
+.gira{display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:g .8s linear infinite}
+@keyframes g{to{transform:rotate(360deg)}}
+.novos{color:var(--ok-t);font-weight:800}
+.lista{background:var(--sup);border-radius:var(--raio-m);box-shadow:var(--sombra);overflow:hidden}
+.item{display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;padding:12px 14px;border-top:1px solid var(--ln);transition:background 1.2s}
+.item:first-child{border-top:0}
+.item.mudou{background:var(--ok-s)}
+.num{font-weight:800;color:var(--tx3);font-size:15px;text-align:center}
+.tit{font-weight:800;font-size:14.5px}
+.val{font-size:12.5px;color:var(--tx2);margin-top:2px;font-variant-numeric:tabular-nums}
+.val b{color:var(--tx)}
+.subiu{display:inline-flex;font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;background:var(--ok-s);color:var(--ok-t);margin-left:6px}
+.seta{color:var(--tx3)}
+.aviso{background:var(--av-s);color:var(--av-t);border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.45;margin-bottom:8px}
+.notas{max-width:1000px;margin-top:30px;color:#bbb;font-size:13.5px;line-height:1.55}
+.notas h2{color:#cfc9ea;font-size:17px;margin:18px 0 8px}.notas li{margin:4px 0 4px 18px}.notas b{color:#fff}
+</style>
+</head>
+<body>
+<h1>Protótipo: atualizar os lances da lista</h1>
+<p class="intro">A lista mostra o lance que o site tinha quando o leilão foi importado. Proposta: <b>uma linha discreta acima da lista</b> dizendo de quando são os lances, com <b>“Atualizar”</b> ao lado.
+O sistema também atualiza <b>sozinho a cada 3 minutos</b> enquanto a tela está aberta, então o botão é para quando você quer na hora. Lê só a lista de lances do site (uma consulta), sem fichas nem fotos.
+Use os botões abaixo para ver os estados.</p>
+<div class="topo">
+ <button data-e="parado">1. Normal</button><button data-e="atualizando">2. Atualizando</button><button data-e="feito">3. Achou lances novos</button><button data-e="igual">4. Nada mudou</button><button data-e="sodre">5. Sodré (site bloqueia)</button><button id="tema">Tema escuro</button>
+</div>
+
+<div class="grade">
+ <div class="col"><h3>Celular · tela do leilão</h3><p class="sub">A linha fica entre as abas e a lista: não empurra nada, não abre janela.</p>
+  <div class="fone"><div class="cab"><span class="v">‹ Leilões</span><b>Freitas 07/12</b></div>
+   <div class="rolo">
+    <div class="busca">⌕ Ir para o lote: número, carro ou palavra</div>
+    <div class="abas"><span class="on">Próximos</span><span>Favoritos · 3</span><span>Todos · 240</span></div>
+    <div data-aviso></div>
+    <div class="frescor" data-frescor></div>
+    <div class="lista" data-lista></div>
+   </div></div></div>
+</div>
+
+<div class="notas">
+ <h2>Como funciona</h2>
+ <ul>
+  <li><b>Sempre visível, sem ocupar espaço</b>: “Lances do site às 14:02 · ↻ Atualizar”. Quem não liga, nem nota; quem quer, acha no mesmo lugar sempre.</li>
+  <li><b>Sozinho a cada 3 minutos</b> com a tela aberta (para quando a aba fica escondida, para não gastar à toa).</li>
+  <li><b>O que mudou aparece</b>: o lote fica verde por alguns segundos e ganha “↑ subiu” até você abrir a ficha. A linha diz “3 lances novos”.</li>
+  <li>Nada mudou: “Nenhum lance novo · 14:05”. Deu erro no site: “O site não respondeu. Tentar de novo”.</li>
+  <li><b>Sodré</b>: o site bloqueia leitura por robô e o sistema não contorna. A linha avisa e o botão some (o lance chega pelo telão ao vivo).</li>
+  <li>Durante a live, o lote que está passando continua vindo pelo placar, em tempo real; isto é para os <b>próximos</b> lotes.</li>
+  <li>Qualquer pessoa logada pode tocar; o servidor junta pedidos seguidos (no máximo 1 leitura do site a cada 30 s por leilão).</li>
+ </ul>
+</div>
+
+<script>
+const LOTES=[[31,'Fiat Uno Vivace 2015',12000,false,27154],[32,'Shineray SHI 175S 2026',7000,false,14696],[117,'Honda HR-V EX CVT 2016',33000,true,80770],[121,'Caoa Chery Tiggo 5X 2021',null,false,null],[122,'VW Polo 2019',41000,false,58900]];
+const NOVOS={31:13500,117:36500,122:42000};
+const R=n=>'R$ '+n.toLocaleString('pt-BR');
+function lista(mudou){
+ document.querySelector('[data-lista]').innerHTML=LOTES.map(([n,t,v,tem,f])=>{
+  const novo=mudou&&NOVOS[n];const val=novo||v;const lance=tem||novo;
+  return `<div class="item${novo?' mudou':''}" data-n="${n}"><span class="num">${n}</span><span><div class="tit">${t}</div><div class="val">${val?`${lance?'lance':'inicial'} <b>${R(val)}</b>`:'sem lance'}${novo?'<span class="subiu">↑ subiu</span>':''}${f?' · FIPE '+R(f):''}</div></span><span class="seta">›</span></div>`}).join('');
+ if(mudou)setTimeout(()=>document.querySelectorAll('.item.mudou').forEach(e=>e.classList.remove('mudou')),2500);
+}
+function estado(e){
+ const f=document.querySelector('[data-frescor]'),a=document.querySelector('[data-aviso]');a.innerHTML='';
+ if(e==='parado'){f.innerHTML='<span>Lances do site às 14:02</span><button>↻ Atualizar</button>';lista(false)}
+ if(e==='atualizando'){f.innerHTML='<span>Lances do site às 14:02</span><button disabled><span class="gira"></span> Atualizando…</button>';lista(false)}
+ if(e==='feito'){f.innerHTML='<span><span class="novos">3 lances novos</span> · às 14:05</span><button>↻ Atualizar</button>';lista(true)}
+ if(e==='igual'){f.innerHTML='<span>Nenhum lance novo · às 14:05</span><button>↻ Atualizar</button>';lista(false)}
+ if(e==='sodre'){f.innerHTML='<span>Lances de quando o leilão foi importado</span>';a.innerHTML='<div class="aviso">A Sodré bloqueia leitura automática, então a lista não atualiza sozinha. O lance do lote que está passando aparece no placar ao vivo.</div>';lista(false)}
+}
+document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>estado(b.dataset.e));
+document.querySelector('[data-frescor]').addEventListener('click',ev=>{if(ev.target.closest('button:not([disabled])')){estado('atualizando');setTimeout(()=>estado('feito'),1200)}});
+estado('parado');
+const tb=document.getElementById('tema');tb.onclick=()=>{const h=document.documentElement;const e=h.dataset.tema==='claro';h.dataset.tema=e?'escuro':'claro';tb.textContent=e?'Tema claro':'Tema escuro'};
+</script>
+</body>
+</html>
