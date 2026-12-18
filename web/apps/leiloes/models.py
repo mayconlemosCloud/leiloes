@@ -46,6 +46,9 @@ class Lote(models.Model):
     fipe_informada_modelo = models.CharField(max_length=150, blank=True)
     fipe_incerta = models.BooleanField(default=False, help_text='versão incerta: usou a FIPE mais barata entre as possíveis')
     link = models.URLField(blank=True)
+    situacao = models.CharField(max_length=40, blank=True, help_text='como o site mostra: ABERTO PARA LANCES, VENDIDO, CONDICIONAL...')
+    lance_final = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True,
+                                      help_text='maior lance no site (histórico para a previsão do preço de batida)')
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=['leilao', 'numero'], name='lote_unico_por_leilao')]

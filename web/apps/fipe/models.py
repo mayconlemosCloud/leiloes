@@ -25,3 +25,16 @@ class PrecoFipe(models.Model):
 
     def __str__(self):
         return f'{self.modelo} {self.ano_modelo} — R$ {self.valor} ({self.mes_referencia})'
+
+
+class RespostaFipe(models.Model):
+    """cópia de cada resposta da API da FIPE (marcas, modelos, anos, preço): a mesma pergunta não vai duas vezes ao site."""
+    chave = models.CharField(max_length=40, unique=True, help_text='sha1 de caminho + parâmetros')
+    caminho = models.CharField(max_length=60)
+    parametros = models.JSONField()
+    resposta = models.JSONField()
+    consultado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'resposta da FIPE'
+        verbose_name_plural = 'respostas da FIPE'
