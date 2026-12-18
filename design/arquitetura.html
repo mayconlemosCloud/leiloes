@@ -1,0 +1,341 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Arquitetura</title><style>
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+:root{
+--violeta-50:#F0ECFF;--violeta-200:#C3B5FF;--violeta-500:#7652FA;--violeta-700:#5B3DE6;--violeta-950:#2A2448;
+--grafite-0:#FFFFFF;--grafite-50:#F5F4F8;--grafite-100:#F0EEF5;--grafite-150:#E8E6EF;--grafite-300:#D3D0DD;
+--grafite-400:#9792AD;--grafite-500:#5E5A73;--grafite-800:#33323D;--grafite-850:#24232C;--grafite-900:#1A1921;
+--grafite-950:#0F0E13;--grafite-tinta:#18161F;
+--vivo:#FF3B30}
+[data-tema=claro]{
+--fundo:var(--grafite-50);--sup:var(--grafite-0);--sup2:var(--grafite-100);--sup3:var(--grafite-150);--sup-alta:var(--grafite-0);
+--tx:var(--grafite-tinta);--tx2:var(--grafite-500);--tx3:var(--grafite-400);--tx-eti:#4A4660;--ln:var(--grafite-150);--ln2:var(--grafite-300);
+--marca:var(--violeta-500);--marca-s:var(--violeta-50);--marca-t:var(--violeta-700);
+--forte:var(--grafite-tinta);--sobre-forte:#fff;
+--topo:linear-gradient(160deg,#2B2163,#18161F 62%);--trilho:#18161F;
+--placar:linear-gradient(140deg,#3A2A8F,#18161F 70%);--placar-tx:#fff;--placar-mu:#B9B3D6;--placar-borda:transparent;--placar-anel:#18161F;
+--ok:#12B76A;--ok-s:#E3F8EE;--ok-t:#067647;--av:#F5A524;--av-s:#FEF3DD;--av-t:#9A5B00;--rv:#F04438;--rv-s:#FEE9E7;--rv-t:#B42318;
+--realce:#FFE58F;--realce-tx:#18161F;--semfoto:var(--grafite-150);--semfoto-tx:var(--grafite-400);
+--sombra:0 1px 2px rgba(24,22,31,.06),0 10px 28px rgba(24,22,31,.08);
+}
+[data-tema=escuro]{
+--fundo:var(--grafite-950);--sup:var(--grafite-900);--sup2:var(--grafite-850);--sup3:#22212A;--sup-alta:var(--grafite-800);
+--tx:#F1EFF7;--tx2:#A8A4BA;--tx3:#6E6A82;--tx-eti:#C9C5D9;--ln:#2A2932;--ln2:#3B3A46;
+--marca:var(--violeta-500);--marca-s:var(--violeta-950);--marca-t:var(--violeta-200);
+--forte:#F1EFF7;--sobre-forte:var(--grafite-tinta);
+--topo:linear-gradient(160deg,#2B2163,#15141B 62%);--trilho:#15141B;
+--placar:linear-gradient(140deg,#3A2A8F,#1A1921 72%);--placar-tx:#fff;--placar-mu:#B9B3D6;--placar-borda:rgba(255,255,255,.08);--placar-anel:#18161F;
+--ok:#32D583;--ok-s:#123224;--ok-t:#6CE9A6;--av:#FDB022;--av-s:#36290F;--av-t:#FEC84B;--rv:#F97066;--rv-s:#3A1A1C;--rv-t:#FDA29B;
+--realce:rgba(253,176,34,.38);--realce-tx:#fff;--semfoto:var(--grafite-850);--semfoto-tx:#6E6A82;
+--sombra:0 0 0 1px rgba(255,255,255,.06),0 10px 28px rgba(0,0,0,.45);
+color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:15px/1.4 'Plus Jakarta Sans',system-ui,sans-serif;background:#E4E2EB;color:#18161F;padding:28px;width:1720px;-webkit-font-smoothing:antialiased}
+h1.pg{font-size:28px;font-weight:800;letter-spacing:-.5px}.pgsub{color:#5E5A73;margin:4px 0 8px;max-width:1100px}
+h2{font-size:20px;font-weight:800;margin:34px 0 4px;letter-spacing:-.3px}
+h3{font-size:14px;font-weight:700;margin:16px 0 2px}.sub{font-size:12.5px;color:#5E5A73;margin-bottom:8px;min-height:34px}
+.grade{display:flex;flex-wrap:wrap;gap:26px;align-items:flex-start}.col{width:390px}
+.fone{width:390px;height:844px;background:var(--fundo);color:var(--tx);border-radius:46px;border:10px solid #0A0A0F;overflow:hidden;position:relative;box-shadow:0 30px 60px rgba(24,22,31,.2);display:flex;flex-direction:column}
+.ic{flex:none}
+.lin{display:flex;justify-content:space-between;align-items:center;gap:10px}.g8{gap:8px;justify-content:flex-start}.wrap{flex-wrap:wrap}
+.rot{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--tx2)}.rot.cl{color:var(--placar-mu)}
+.h1{font-size:24px;font-weight:800;letter-spacing:-.4px;color:#fff}.h1.esc{color:var(--tx)}
+.s{font-size:12.5px;color:var(--tx2)}.pq{font-size:12.5px}
+.lk{color:var(--marca-t);font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:2px;cursor:pointer}
+.v2{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.3px}.okt{color:var(--ok-t)}.dir{text-align:right;white-space:nowrap}
+.sbar{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 28px;font-size:14px;color:var(--tx);flex:none}
+.sbar.esc{position:absolute;top:0;left:0;right:0;color:#fff;z-index:5}
+/* etiquetas */
+.eti{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;border-radius:999px;padding:5px 11px;white-space:nowrap;background:var(--sup2);color:var(--tx-eti)}
+.eti .pt{width:7px;height:7px;border-radius:50%;background:currentColor}
+.eti.ok{background:var(--ok-s);color:var(--ok-t)}.eti.aviso{background:var(--av-s);color:var(--av-t)}.eti.ruim{background:var(--rv-s);color:var(--rv-t)}
+.eti.marca{background:var(--marca-s);color:var(--marca-t)}
+.eti.vivo{background:var(--vivo);color:#fff;text-transform:uppercase;font-size:11px;letter-spacing:.06em;padding:4px 10px}
+.pisca{background:#fff!important;box-shadow:0 0 0 3px rgba(255,255,255,.35)}
+.placar .eti.ok{background:rgba(50,213,131,.16);color:#7EF0B5}
+/* botões */
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:52px;padding:0 22px;border-radius:999px;border:0;font:700 15.5px 'Plus Jakarta Sans',system-ui;cursor:pointer;white-space:nowrap}
+.w100{flex:1}.bt.cheio{background:var(--marca);color:#fff;box-shadow:0 6px 16px color-mix(in srgb,var(--marca) 35%,transparent)}
+.bt.tonal{background:var(--marca-s);color:var(--marca-t)}
+.bti{width:52px;height:52px;border-radius:999px;border:0;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.bti.tonal{background:var(--marca-s);color:var(--marca-t)}.bti.liso{background:transparent;color:var(--tx);width:40px;height:40px}
+.bti.vidro{background:rgba(255,255,255,.18);color:#fff;backdrop-filter:blur(10px);width:42px;height:42px;border:1px solid rgba(255,255,255,.25)}
+/* vídeo e placar */
+.video{background-size:cover;background-position:center;position:relative;flex:none;padding:52px 16px 40px;display:flex;flex-direction:column;justify-content:space-between}
+.vtopo{display:flex;justify-content:space-between;align-items:center}
+.vchip{font-size:12px;font-weight:600;color:#fff;background:rgba(5,5,12,.45);backdrop-filter:blur(8px);border-radius:999px;padding:4px 10px}
+.legenda{color:#fff;font-size:13px;font-weight:600;opacity:.92}
+.sob{margin:-26px 14px 0;position:relative;z-index:2}.sob.c{margin-top:-20px}
+.placar{background:var(--placar);color:var(--placar-tx);border-radius:26px;padding:16px 18px 14px;box-shadow:var(--sombra);border:1px solid var(--placar-borda)}
+.tit-placar{font-size:16px;font-weight:700;margin-top:2px;opacity:.95}
+.lance{white-space:nowrap;font-size:44px;font-weight:800;letter-spacing:-1.5px;font-variant-numeric:tabular-nums;line-height:1.1;margin:4px 0 10px}
+.lance-m{font-size:24px;font-weight:800;letter-spacing:-.6px;font-variant-numeric:tabular-nums}
+.placar.mini{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-radius:20px}
+.cl2{font-size:13px;color:var(--placar-mu)}.cl2 b{color:var(--placar-tx)}
+.estrela-on{color:#FFC53D}.estrela-on svg{fill:#FFC53D}
+.faixa{display:flex;position:relative;height:8px;border-radius:99px;margin:14px 0 6px}
+.sg{height:8px}.sg:first-child{border-radius:99px 0 0 99px}.sg:last-of-type{border-radius:0 99px 99px 0}
+.sg.ok{background:var(--ok)}.sg.av{background:var(--av)}.sg.rv{background:var(--rv)}
+.faixa i{position:absolute;top:-6px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:#fff;border:4px solid var(--placar-anel);box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.faixa-rot{display:flex;font-size:11px;font-weight:600;color:var(--placar-mu)}.faixa-rot span{white-space:nowrap}.fim-base{align-items:flex-end}.pagaria{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;margin-bottom:14px}
+/* gaveta */
+.gaveta{margin:12px 14px 0;background:var(--sup);border-radius:24px;padding:8px 14px 14px;box-shadow:var(--sombra);display:flex;flex-direction:column;gap:12px}
+.gaveta.aberta{flex:1;margin:10px 0 0;border-radius:28px 28px 0 0;padding-bottom:10px;overflow:hidden}
+.alca{width:40px;height:5px;border-radius:9px;background:var(--ln2);margin:2px auto 0}
+.dica{font-size:12px;color:var(--tx2);text-align:center;margin-top:-4px}
+.abas{display:flex;gap:6px}
+.abas.pilulas{overflow:hidden}.abas.pilulas span{padding:8px 12px;border-radius:999px;font-size:13px;font-weight:700;color:var(--tx2);background:var(--sup2);white-space:nowrap}
+.abas.pilulas span.on{background:var(--forte);color:var(--sobre-forte)}
+.abas.segmento{background:var(--sup3);border-radius:14px;padding:4px}.abas.segmento span{flex:1;text-align:center;padding:9px 0;border-radius:11px;font-size:13.5px;font-weight:700;color:var(--tx2)}
+.abas.segmento span.on{background:var(--sup-alta);color:var(--tx);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.cartao{background:var(--sup);border-radius:20px;padding:14px 16px;display:flex;flex-direction:column;gap:9px;box-shadow:0 0 0 1px var(--ln)}
+.cartao.trac{box-shadow:none;border:1.5px dashed var(--ln2)}
+.div{height:1px;background:var(--ln)}
+.nota{display:flex;gap:8px;font-size:12.5px;color:var(--tx2);align-items:flex-start}.nota svg{margin-top:1px}
+/* barra e navegação */
+.barra{margin-top:auto;display:flex;gap:10px;padding:12px 16px 10px;background:linear-gradient(180deg,transparent,var(--fundo) 30%)}
+.nav{display:flex;justify-content:space-around;padding:8px 18px 22px;background:var(--sup);border-top:1px solid var(--ln);flex:none}
+.nav span{display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--tx3);padding:6px 18px;border-radius:16px}
+.nav small{font-size:11px;font-weight:700}.nav span.on{color:var(--marca-t);background:var(--marca-s)}
+/* agenda */
+.topo-esc{background:var(--topo);padding:52px 18px 18px;border-radius:0 0 28px 28px;display:flex;flex-direction:column;gap:14px;flex:none}
+.campo{display:flex;align-items:center;gap:10px;height:48px;border-radius:16px;background:var(--sup);padding:0 14px;color:var(--tx2);font-size:14px;box-shadow:0 0 0 1px var(--ln);flex:1}
+.campo.esc{background:rgba(255,255,255,.1);color:#C9C5D9;box-shadow:none;flex:none}.campo.ativo{box-shadow:0 0 0 2px var(--marca);color:var(--tx)}
+.corpo{padding:14px 16px;display:flex;flex-direction:column;gap:12px;overflow:hidden;flex:1}.corpo>*,.folha>*,.topo-esc>*,.gaveta>*{flex-shrink:0}.meio .eti{align-self:flex-start}
+.topo-claro{padding-top:4px}
+.agora-c{display:flex;align-items:center;gap:12px;background:var(--sup);border-radius:20px;padding:10px;box-shadow:var(--sombra)}
+.agora-c .meio{display:flex;flex-direction:column;gap:3px}
+.img{background-size:cover;background-position:center;border-radius:16px;flex:none}
+.th{width:64px;height:56px;border-radius:14px}
+.semfoto{border-radius:14px;background:var(--semfoto);color:var(--semfoto-tx);display:flex;align-items:center;justify-content:center;flex:none}
+.meio{flex:1;min-width:0}.t{font-weight:700;font-size:14.5px}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin-top:4px}.sec h4{font-size:17px;font-weight:800;letter-spacing:-.2px}
+.carrossel{display:flex;gap:12px;overflow:hidden;margin-right:-16px}
+.fav{width:164px;flex:none;background:var(--sup);border-radius:20px;overflow:hidden;box-shadow:0 0 0 1px var(--ln)}
+.fav .img{border-radius:0}.favc{padding:10px 12px 12px;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.lista{background:var(--sup);border-radius:20px;box-shadow:0 0 0 1px var(--ln);overflow:hidden}
+.linha{display:flex;align-items:center;gap:12px;padding:10px 14px}.linha+.linha{border-top:1px solid var(--ln)}
+.ordem{width:28px;font-size:17px;font-weight:800;color:var(--tx3);font-variant-numeric:tabular-nums;text-align:center}
+.linha .th,.linha .semfoto{width:56px;height:48px}.fim{color:var(--tx3)}
+.passaram{text-align:center;font-size:13px;color:var(--tx2)}
+/* busca */
+.chips{display:flex;gap:8px}.chip{padding:8px 14px;border-radius:999px;font-size:13px;font-weight:700;background:var(--sup);box-shadow:0 0 0 1px var(--ln);color:var(--tx2)}
+.chip.on{background:var(--forte);color:var(--sobre-forte);box-shadow:none}
+.res{display:flex;gap:12px;background:var(--sup);border-radius:20px;padding:12px;box-shadow:0 0 0 1px var(--ln)}
+.res .th{width:64px;height:64px}.res .meio{display:flex;flex-direction:column;gap:6px}
+.trecho{font-size:13px;color:var(--tx-eti);line-height:1.45}mark{background:var(--realce);border-radius:4px;padding:0 3px;color:var(--realce-tx)}
+/* ficha */
+.heroi{position:relative;flex:none}.heroi .img{border-radius:0}
+.heroi-topo{position:absolute;top:50px;left:16px;right:16px;display:flex;justify-content:space-between}
+.contador{position:absolute;bottom:40px;right:16px;display:inline-flex;gap:6px;align-items:center;font-size:12px;font-weight:700;color:#fff;background:rgba(5,5,12,.55);border-radius:999px;padding:5px 10px}
+.folha{margin-top:-28px;background:var(--fundo);border-radius:28px 28px 0 0;position:relative;padding:18px 16px 0;display:flex;flex-direction:column;gap:10px;flex:1;overflow:hidden}
+.grade2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:var(--sup);border-radius:18px;padding:12px 14px;box-shadow:0 0 0 1px var(--ln);display:flex;flex-direction:column;gap:2px}
+.ia-cartao{border-radius:22px;padding:14px 16px;background:linear-gradient(var(--sup),var(--sup)) padding-box,linear-gradient(135deg,var(--marca),#22D3EE,#A855F7) border-box;border:2px solid transparent;display:flex;flex-direction:column;gap:10px}
+.brandc{color:var(--marca-t)}.passos{display:flex;flex-direction:column;gap:6px}
+.ps{font-size:13.5px;color:var(--tx3);display:flex;gap:8px;align-items:center}.ps.ok{color:var(--ok-t)}.ps.ag{color:var(--marca-t);font-weight:700}
+.agora{font-size:12.5px;color:var(--tx2);background:var(--sup2);border-radius:12px;padding:8px 10px;margin-left:24px}
+.spin{width:14px;height:14px;border-radius:50%;border:2.5px solid var(--marca-s);border-top-color:var(--marca);flex:none}
+.prog{height:6px;border-radius:9px;background:var(--marca-s);overflow:hidden}.prog i{display:block;height:100%;background:var(--marca);border-radius:9px}
+.achado{display:flex;gap:10px;align-items:flex-start;padding:4px 0}.achado.ruim{color:var(--rv-t)}.achado.aviso{color:var(--av-t)}.achado.bom{color:var(--ok-t)}
+.achado b{color:var(--tx);font-size:14px}
+/* créditos */
+.saldo{background:var(--placar);color:#fff;border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:2px;border:1px solid var(--placar-borda)}
+.opcao{display:flex;align-items:center;gap:12px;background:var(--sup);border-radius:18px;padding:14px;box-shadow:0 0 0 1px var(--ln)}
+.opcao.on{box-shadow:0 0 0 2px var(--marca)}
+.radio{width:20px;height:20px;border-radius:50%;border:2px solid var(--ln2);flex:none}.radio.on{border:6px solid var(--marca)}
+/* aparência */
+.temas3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tema-op{background:var(--sup);border-radius:18px;padding:8px 8px 10px;box-shadow:0 0 0 1px var(--ln);display:flex;flex-direction:column;gap:8px;align-items:center}
+.tema-op.on{box-shadow:0 0 0 2px var(--marca)}.tema-op b{font-size:13.5px;display:flex;gap:6px;align-items:center}.tema-op .s{margin-top:-6px;font-size:11.5px}
+.mini{width:100%;height:92px;border-radius:12px;overflow:hidden;display:flex;flex-direction:column;gap:5px;padding:0 0 6px;position:relative}
+.mini .mv{height:30px;background:linear-gradient(135deg,#55506a,#2a2733)}.mini .mp{height:22px;margin:-10px 6px 0;border-radius:7px;background:linear-gradient(140deg,#3A2A8F,#18161F 70%)}
+.mini .ml{height:7px;margin:0 6px;border-radius:4px}.mini .ml.c{width:60%}
+.mini.cl{background:#F5F4F8}.mini.cl .ml{background:#E3E0EA}.mini.es{background:#0F0E13}.mini.es .ml{background:#2A2932}
+.mini.au{background:linear-gradient(90deg,#F5F4F8 50%,#0F0E13 50%)}.mini.au .ml{background:linear-gradient(90deg,#E3E0EA 50%,#2A2932 50%)}
+.chave{width:46px;height:28px;border-radius:99px;background:var(--ln2);position:relative;flex:none}.chave::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.chave.on{background:var(--marca)}.chave.on::after{left:21px}
+.menu .linha{padding:13px 14px}.menu .ico{width:36px;height:36px;border-radius:12px;background:var(--sup2);color:var(--tx2);display:flex;align-items:center;justify-content:center;flex:none}
+/* web */
+.web{display:flex;background:var(--fundo);color:var(--tx);border-radius:22px;overflow:hidden;box-shadow:0 30px 60px rgba(24,22,31,.16);min-height:640px;margin-top:8px}
+.trilho{width:72px;background:var(--trilho);display:flex;flex-direction:column;align-items:center;gap:26px;padding:28px 0 22px;color:#8E8AA3}.trilho>svg:first-child{color:#fff}
+.trilho .tema-bt{margin-top:auto;width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;color:#fff}
+.wmeio{flex:1;padding:20px;display:flex;flex-direction:column;gap:14px;min-width:0}.wmeio .video{border-radius:22px}
+.wplacar{display:flex;gap:14px;align-items:stretch}.wplacar .placar{flex:1}.wacoes{display:flex;flex-direction:column;gap:10px;justify-content:center;width:270px}.wacoes .bt{flex:none;width:100%}
+.wlado{width:400px;padding:20px 20px 20px 0;display:flex;flex-direction:column;gap:12px}
+.ficha-lado{padding-left:0}.ficha-lado .img{border-radius:20px}
+.agora-c.claro .meio{gap:6px}
+/* quadro de tokens */
+.tok{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;margin-top:8px}
+.tokc{background:var(--fundo);color:var(--tx);border-radius:20px;padding:18px;box-shadow:0 10px 30px rgba(24,22,31,.12)}
+.tokc h4{font-size:16px;margin-bottom:12px;display:flex;gap:8px;align-items:center}
+.sw{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.sw div{border-radius:14px;padding:10px;font-size:12px;font-weight:700;min-height:74px;display:flex;flex-direction:column;justify-content:flex-end;box-shadow:0 0 0 1px var(--ln)}
+.sw small{font-weight:500;opacity:.75;font-family:ui-monospace,Consolas,monospace;font-size:11px}
+.codigo{background:#15141B;color:#E6E3F0;border-radius:18px;padding:16px 18px;font:12.5px/1.6 ui-monospace,Consolas,monospace;white-space:pre;margin-top:12px;overflow:hidden}
+.codigo i{color:#8E8AA3;font-style:normal}.codigo b{color:#C3B5FF;font-weight:500}
+
+.pag{background:var(--fundo);color:var(--tx)}
+.blc{background:var(--sup);border-radius:24px;padding:22px 24px;box-shadow:var(--sombra);margin-top:10px}
+.mapa{position:relative;width:1616px;height:450px}
+.setas{position:absolute;left:0;top:0}
+.no{position:absolute;background:var(--sup);border-radius:18px;padding:14px 16px;box-shadow:0 0 0 1px var(--ln),0 8px 20px rgba(24,22,31,.06);display:flex;flex-direction:column;gap:4px}
+.no b{font-size:18px;font-weight:800;letter-spacing:-.2px}.no .s{font-size:13px;line-height:1.4}
+.no.centro{box-shadow:0 0 0 2px var(--marca),0 10px 24px rgba(118,82,250,.18)}
+.no.novo::after{content:'Novo';position:absolute;top:12px;right:12px;font-size:11px;font-weight:800;color:var(--marca-t);background:var(--marca-s);border-radius:99px;padding:2px 8px}
+.no.banco{background:var(--sup2)}
+.nota-no{background:transparent;box-shadow:none;border:1.5px dashed var(--ln2)}
+.rl{position:absolute;font-size:12px;font-weight:700;color:var(--marca-t);background:var(--fundo);padding:1px 6px;border-radius:6px;white-space:nowrap}
+.blc .rl{background:var(--sup)}
+.sentry{position:absolute;left:0;right:0;top:404px;display:flex;gap:8px;align-items:center;font-size:13px;color:var(--tx2);border:1.5px dashed var(--ln2);border-radius:14px;padding:10px 14px}
+.duas{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:10px}
+.arv{background:#15141B;color:#E6E3F0;border-radius:20px;padding:18px 20px;font:13px/1.62 ui-monospace,Consolas,monospace;white-space:pre;overflow:hidden}
+.arv i{color:#8E8AA3;font-style:normal}.arv b{color:#C3B5FF;font-weight:500}
+.reg4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:14px}
+.reg{background:var(--sup);border-radius:18px;padding:14px 16px;box-shadow:0 0 0 1px var(--ln)}.reg b{display:block;margin-bottom:4px;font-size:15px}.reg span{font-size:13px;color:var(--tx2)}
+.estados{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.sx{color:var(--tx3);font-weight:800}
+.est .eti{font-size:14px;padding:7px 14px}
+.ramo{display:flex;gap:10px;align-items:center;margin-top:10px;font-size:13.5px;color:var(--tx2)}
+.ouv{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+.ouv div{background:var(--sup2);border-radius:14px;padding:10px 12px;font-size:13px}.ouv b{display:block;font-size:14px}
+.passos7{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin-top:10px}
+.pas{background:var(--sup);border-radius:18px;padding:14px;box-shadow:0 0 0 1px var(--ln);position:relative}
+.pas .n{width:30px;height:30px;border-radius:50%;background:var(--marca);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;margin-bottom:8px}
+.pas b{display:block;font-size:14.5px;margin-bottom:4px}.pas span{font-size:12.5px;color:var(--tx2)}
+.bugs{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:10px}
+.bug{background:var(--sup);border-radius:18px;padding:16px;box-shadow:0 0 0 1px var(--ln)}.bug b{display:block;margin-bottom:4px;font-size:15px}.bug span{font-size:13px;color:var(--tx2)}
+.fm{display:grid;grid-template-columns:1fr 1fr;gap:8px 24px;margin-top:10px}
+.fm div{display:flex;gap:10px;align-items:flex-start;font-size:14px;background:var(--sup);border-radius:14px;padding:10px 14px;box-shadow:0 0 0 1px var(--ln)}
+.fm .eti{flex:none}
+.fontes{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;margin-top:10px}
+.fonte{font-size:13px;padding:8px 0;border-bottom:1px solid var(--ln)}.fonte b{font-size:13.5px}.fonte code{font:12px ui-monospace,Consolas,monospace;color:var(--marca-t)}
+.fonte span{display:block;color:var(--tx2)}
+.confronto{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:10px}
+.conf{background:var(--sup);border-radius:18px;padding:16px;box-shadow:0 0 0 1px var(--ln);border-left:5px solid var(--marca)}
+.conf b{display:block;font-size:15px;margin-bottom:4px}.conf span{font-size:13px;color:var(--tx2)}
+</style></head><body><div class="pag" data-tema="claro" style="background:none">
+<h1 class="pg">Arquitetura do sistema novo</h1>
+<div class="pgsub">Como as peças se falam, como as pastas ficam, como o status chega em todas as telas e como uma mudança vai para a produção sem susto. Fontes abertas e conferidas no fim.</div>
+
+<h2>1 · O caminho de um lance</h2>
+<div class="pgsub">Um leitor por leilão, e não um por pessoa. O custo cresce com o número de lives, não com o número de usuários.</div>
+<div class="blc"><div class="mapa">
+<svg width="1616" height="450" class="setas"><defs><marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#7652FA"/></marker></defs>
+<g stroke="#7652FA" stroke-width="2.2" fill="none" marker-end="url(#p)">
+<path d="M248 115H338"/><path d="M590 115H680"/><path d="M932 115H1022"/><path d="M1274 115H1364"/>
+<path d="M1492 55V24H808V51"/>
+<path d="M808 180V266"/><path d="M1150 266V184"/><path d="M1492 180V266"/>
+<path d="M570 268 724 184"/>
+<path d="M1026 330H936" marker-start="url(#p)"/>
+</g></svg>
+<div class="no " style="left:0px;top:55px;width:248px;height:125px"><div class="rot">Fora do sistema</div><b>Live do leiloeiro</b><div class="s">Vídeo do YouTube, site da VIP, telão da Sodré.</div></div>
+<div class="no novo" style="left:342px;top:55px;width:248px;height:125px"><div class="rot">Processo · 1 por leilão</div><b>Leitor da live</b><div class="s">Lê lote, lance e fase a cada 2 s. Pode rodar no servidor ou num PC.</div></div>
+<div class="no centro" style="left:684px;top:55px;width:248px;height:125px"><div class="rot">Processo · Django</div><b>API</b><div class="s">Regras, login e créditos. Grava a leitura e calcula o “você pagaria”.</div></div>
+<div class="no " style="left:1026px;top:55px;width:248px;height:125px"><div class="rot">Serviço pronto · Centrifugo</div><b>Tempo real</b><div class="s">Recebe 1 mensagem e entrega para milhares de telas abertas.</div></div>
+<div class="no " style="left:1368px;top:55px;width:248px;height:125px"><div class="rot">SvelteKit · celular e PC</div><b>App</b><div class="s">Começa como site que se instala (PWA). Depois vai para as lojas.</div></div>
+<div class="no " style="left:342px;top:270px;width:248px;height:115px"><div class="rot">Serviço de fora</div><b>Pix</b><div class="s">O banco avisa a API quando o pagamento cai.</div></div>
+<div class="no banco" style="left:684px;top:270px;width:248px;height:115px"><div class="rot">Banco</div><b>PostgreSQL</b><div class="s">Dados, fila de tarefas e busca em português.</div></div>
+<div class="no " style="left:1026px;top:270px;width:248px;height:115px"><div class="rot">Processo · mesmo código</div><b>Trabalhador</b><div class="s">Relatório da IA, FIPE, anúncios e PDF. Cada etapa grava e avisa.</div></div>
+<div class="no " style="left:1368px;top:270px;width:248px;height:115px"><div class="rot">Serviço pronto</div><b>Arquivos</b><div class="s">Fotos e PDF, guardados fora do servidor (padrão S3).</div></div>
+<div class="no nota-no" style="left:0;top:270px;width:248px;height:115px"><div class="rot">Onde roda o leitor</div><div class="s">1º teste num servidor Linux. Se o YouTube bloquear, roda num mini-PC com internet de casa. A API não muda.</div></div>
+<span class="rl " style="left:254px;top:92px">vídeo / site</span><span class="rl " style="left:596px;top:92px">leitura</span><span class="rl " style="left:938px;top:92px">publica</span><span class="rl " style="left:1280px;top:92px">empurra</span>
+<span class="rl " style="left:1030px;top:10px">pedir relatório · pagar · favoritar</span>
+<span class="rl " style="left:818px;top:212px">grava</span><span class="rl " style="left:1160px;top:212px">andamento 7 de 15</span><span class="rl " style="left:1502px;top:212px">fotos, PDF</span>
+<span class="rl " style="left:440px;top:222px">pagamento caiu</span><span class="rl " style="left:958px;top:306px">fila</span>
+<div class="sentry"><svg class="ic " width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12" y2="17"/></svg><span><b>Sentry</b> recebe erro de qualquer caixa, com a tela e o passo onde aconteceu. Sem e-mail nem CPF da pessoa.</span></div>
+</div></div>
+
+<h2>2 · Onde discordo de você (e por quê)</h2>
+<div class="confronto">
+<div class="conf"><b>“Escalável” não é microsserviço</b><span>Shopify e PostHog crescem com um projeto só, dividido em módulos com fronteira. Microsserviço traz rede, deploy e banco para cada pedaço. Para nós, só três processos: API, trabalhador e leitor. Cada um ganha mais cópias quando encher.</span></div>
+<div class="conf"><b>A leitura não pode ficar no celular de cada pessoa</b><span>A versão web lê a live capturando a aba do navegador. O Chrome do Android não deixa capturar, e o iPhone só deixa a partir do iOS 27. Para ser mobile first, um leitor central lê e manda para todos.</span></div>
+<div class="conf"><b>“Livre de bugs” não existe; errar pouco e ver cedo, sim</b><span>O que dá para garantir: tipos de ponta a ponta, dinheiro calculado num lugar só, transições de estado travadas e erro aparecendo no Sentry antes da reclamação.</span></div>
+</div>
+
+<h2>3 · Pastas</h2>
+<div class="pgsub">O mesmo jeito de dividir nos dois lados: por assunto do negócio. Dentro do assunto, sempre os mesmos arquivos.</div>
+<div class="duas"><div class="arv"><i># backend/  · Django 6, um projeto só, dividido por assunto do negócio</i>
+config/
+  settings/          <i>base · local · producao · teste (segredos só em variável de ambiente)</i>
+  urls.py  asgi.py
+nucleo/              <i>peças de todos: dinheiro (Decimal), erros, relógio, eventos, porta TempoReal</i>
+modulos/
+  leiloes/           <i>leiloeiro, leilão, lote, ficha, edital</i>
+    dominio.py       <i>regra pura, sem Django: dá para testar em milissegundos</i>
+    models.py        <i>tabelas</i>
+    servicos.py      <i>escrever: lote_importar(), lote_favoritar()</i>
+    consultas.py     <i>ler: agenda_do_leilao(), lote_ficha()</i>
+    api.py           <i>FACHADA: única porta que os outros módulos podem usar</i>
+    rotas.py         <i>endpoints (Django Ninja → gera o contrato OpenAPI)</i>
+    tarefas.py       <i>trabalhos da fila: finos, só chamam serviços</i>
+    tests/
+  ao_vivo/           <i>leitura, "o vídeo manda", placar, você pagaria</i>
+  relatorios/        <i>pedido → fila → IA → pronto ou falhou (máquina de estados)</i>
+  creditos/          <i>saldo em livro-razão: reservar · usar · devolver; Pix</i>
+  precos/            <i>FIPE e anúncios → margem de revenda</i>
+  busca/             <i>lote, edital e relatório (tsvector + unaccent)</i>
+  contas/            <i>login, aparência, avisos</i>
+integracoes/         <i>o mundo de fora, trocável: freitas, vip, sodre, ia, pix, fipe, ocr</i>
+leitor/              <i>o processo da live: fonte → quadro → OCR → leitura → API</i>
+.importlinter        <i>a CI barra import proibido entre camadas e módulos</i></div><div class="arv"><i># frontend/  · SvelteKit + TypeScript, build estático (sem servidor Node)</i>
+src/
+  routes/            <i>telas: só montam peças, não têm regra</i>
+    ao-vivo/[leilao]/
+    leilao/[leilao]/
+    lote/[id]/       <i>a ficha: UMA só, vira página no celular e painel no PC</i>
+    conta/
+  lib/
+    tokens/          <i>base.css · tema.css (claro e escuro)</i>
+    ui/              <i>peças sem regra: Botao, Etiqueta, Cartao, Abas, Gaveta, Faixa</i>
+    modulos/         <i>a mesma divisão do backend</i>
+      ao-vivo/       <i>Placar, estado do lance</i>
+      relatorios/    <i>StatusRelatorio: etiqueta, botão e ficha leem o mesmo estado</i>
+      lotes/  creditos/  busca/
+    api/
+      gerado/        <i>tipos gerados do contrato do Django: ninguém escreve à mão</i>
+      cliente.ts     <i>openapi-fetch</i>
+    tempo-real/      <i>um canal só: atualiza o status em todas as telas</i>
+  service-worker/    <i>abre rápido e funciona como app instalado</i>
+e2e/                 <i>Playwright: fluxos inteiros (ao vivo, pedir relatório, pagar)</i></div></div>
+<div class="reg4"><div class="reg"><b>Dividido por assunto, não por tipo de arquivo</b><span>Como a Shopify e o PostHog: “leilões”, “relatórios”, “créditos”. Quem mexe em créditos abre uma pasta só.</span></div><div class="reg"><b>Cada módulo tem uma porta só: api.py</b><span>Relatórios chama créditos por creditos.api.reservar(). Nunca mexe na tabela do outro. O PostHog chama isso de fachada.</span></div><div class="reg"><b>A máquina confere as fronteiras</b><span>import-linter no Python e regra de import no front. Se alguém “atalhar”, a CI fica vermelha.</span></div><div class="reg"><b>Mesmo código, três comandos</b><span>API, trabalhador e leitor são o mesmo projeto. Para aguentar mais gente, sobe mais cópias do que estiver cheio.</span></div></div>
+
+<h2>4 · Status universal: um estado, todas as telas</h2>
+<div class="pgsub">O relatório é do lote; o acesso é da pessoa. Se duas pessoas pedem o lote 117, a IA roda uma vez e as duas veem o mesmo andamento.</div>
+<div class="blc">
+<div class="estados"><div class="est "><span class="eti neutra"><i class="pt"></i>Sem relatório</span></div><span class="sx">→</span><div class="est "><span class="eti marca"><i class="pt"></i>Na fila</span></div><span class="sx">→</span><div class="est "><span class="eti marca"><i class="pt"></i>Gerando 7 de 15</span></div><span class="sx">→</span><div class="est "><span class="eti ok"><i class="pt"></i>Pronto</span></div></div>
+<div class="ramo"><span class="eti ruim"><i class="pt"></i>Falhou</span><span>→ o crédito volta sozinho e a tela avisa. Cada mudança grava estado + versão + evento na mesma transação.</span></div>
+<div class="ouv"><div><b>Agenda</b>etiqueta no favorito</div><div><b>Ficha</b>cartão da IA trabalhando</div><div><b>Botão</b>“Gerando… 7 de 15”</div><div><b>Computador</b>ficha ao lado, ao vivo</div></div>
+</div>
+<div class="duas"><div class="arv"><i># modulos/relatorios/servicos.py  · regra de uso, sem HTTP</i>
+@transaction.atomic
+def relatorio_pedir(*, pessoa: Pessoa, lote_id: int) -> Acesso:
+    rel, novo = Relatorio.objects.select_for_update().get_or_create(lote_id=lote_id)
+    acesso, criado = Acesso.objects.get_or_create(relatorio=rel, pessoa=pessoa)
+    if not criado:
+        return acesso                          <i># clicou 2 vezes: não cobra 2 vezes</i>
+    creditos.api.reservar(pessoa, motivo=acesso)   <i># outro módulo, só pela fachada</i>
+    if novo:
+        rel.enfileirar()                       <i># transição protegida: sem_relatorio → na_fila</i>
+        rel.save()
+        transaction.on_commit(partial(gerar_relatorio.enqueue, relatorio_id=rel.id))
+    return acesso</div><div class="arv"><i>&lt;!-- lib/modulos/relatorios/StatusRelatorio.svelte --&gt;</i>
+&lt;script lang="ts"&gt;
+  import { relatorios } from './estado.svelte';  <i>// o tempo real alimenta</i>
+  import Etiqueta from '$lib/ui/Etiqueta.svelte';
+  let { loteId } = $props();
+  const r = $derived(relatorios.de(loteId));
+&lt;/script&gt;
+&lt;Etiqueta tipo={r.cor}&gt;{r.texto}&lt;/Etiqueta&gt;
+<i>&lt;!-- agenda, ficha e botão usam esta MESMA peça --&gt;</i></div></div>
+
+<h2>5 · Do commit à produção</h2>
+<div class="passos7"><div class="pas"><div class="n">1</div><b>Commit</b><span>Antes de subir: formatação e erros simples (pre-commit).</span></div><div class="pas"><div class="n">2</div><b>Conferência automática</b><span>ruff, svelte-check, import-linter, eslint. O contrato e os tipos do front são gerados de novo e precisam bater.</span></div><div class="pas"><div class="n">3</div><b>Testes</b><span>pytest (regras e serviços com banco), Hypothesis (contas de dinheiro), Vitest (peças).</span></div><div class="pas"><div class="n">4</div><b>Uma imagem Docker</b><span>A mesma imagem vai para teste e produção. Muda só a variável de ambiente.</span></div><div class="pas"><div class="n">5</div><b>Ambiente de teste</b><span>Cópia da produção. Playwright faz os fluxos de dinheiro e do ao vivo.</span></div><div class="pas"><div class="n">6</div><b>Produção</b><span>Migração que não trava o banco. check --deploy. Se der ruim, volta a versão anterior.</span></div><div class="pas"><div class="n">7</div><b>De olho</b><span>Sentry com o erro e a tela. Logs como fluxo. Aviso se o leitor parar.</span></div></div>
+
+<h2>6 · Como fica com poucos bugs</h2>
+<div class="bugs"><div class="bug"><b>Contrato com tipos de ponta a ponta</b><span>O Django gera o contrato (OpenAPI) e o front gera os tipos dele. Se um campo muda no servidor, o front nem compila.</span></div><div class="bug"><b>Dinheiro calculado num lugar só</b><span>Hoje a versão web faz a mesma conta em Python e em JavaScript. No novo, o servidor calcula e a tela só mostra. O Hypothesis testa milhares de lances.</span></div><div class="bug"><b>Mais testes de “pedaço junto”</b><span>Kent C. Dodds: “mostly integration”. Poucos testes de ponta a ponta, só onde dá prejuízo: pagar, pedir relatório, ao vivo.</span></div><div class="bug"><b>Clique duplo não cobra duas vezes</b><span>Pedido de relatório e Pix com chave única. Pedir de novo devolve o mesmo pedido.</span></div><div class="bug"><b>Estado só muda por transição</b><span>django-fsm-2: não dá para pular de “na fila” para “pronto” na mão. E dois trabalhadores não gravam por cima um do outro.</span></div><div class="bug"><b>Erro aparece antes da reclamação</b><span>Sentry mostra o erro com a tela e o passo. O leitor parado vira aviso na hora.</span></div></div>
+
+<h2>7 · O que fica e o que muda do que já existe</h2>
+<div class="fm"><div><span class="eti ok"><i class="pt"></i>Fica</span><span>Regras puras separadas (o painel atual já tem domínio, portas, casos e adaptadores)</span></div><div><span class="eti ok"><i class="pt"></i>Fica</span><span>Configuração em base, local e produção; consultas separadas (versão web)</span></div><div><span class="eti ok"><i class="pt"></i>Fica</span><span>Testes com quadros reais da Freitas</span></div><div><span class="eti marca"><i class="pt"></i>Muda</span><span>Leitura no navegador de cada pessoa → um leitor por leilão (o Android não deixa capturar aba)</span></div><div><span class="eti marca"><i class="pt"></i>Muda</span><span>Conta repetida em Python e JS → o servidor calcula, a tela mostra</span></div><div><span class="eti marca"><i class="pt"></i>Muda</span><span>Faixas ótimo, bom e apertado → margem de revenda (o que você aprovou)</span></div><div><span class="eti marca"><i class="pt"></i>Muda</span><span>SQLite → PostgreSQL; páginas Django + JS solto → SvelteKit</span></div><div><span class="eti marca"><i class="pt"></i>Muda</span><span>Relatório por pessoa → relatório por lote: a IA roda 1 vez e vende para quantos pedirem</span></div></div>
+
+<h2>8 · Fontes que abri</h2>
+<div class="fontes"><div class="fonte"><b>HackSoft Django Styleguide</b> · <code>github.com/HackSoftware/Django-Styleguide</code><span>services para escrever e selectors para ler; API fina; config/django com base, local, produção e teste</span></div><div class="fonte"><b>PostHog · pasta products/</b> · <code>github.com/PostHog/posthog/tree/master/products</code><span>um produto por pasta, com backend e frontend; outros só entram pela facade; tipos do OpenAPI gerados</span></div><div class="fonte"><b>Cosmic Python · cap. 4</b> · <code>cosmicpython.com/book/chapter_04_service_layer.html</code><span>domain, service_layer, adapters, entrypoints; testes unit, integration e e2e</span></div><div class="fonte"><b>Shopify · Deconstructing the Monolith</b> · <code>shopify.engineering/deconstructing-monolith-…</code><span>mais módulos sem mais coisas para publicar; dividir por conceito do negócio</span></div><div class="fonte"><b>SvelteKit · Project structure</b> · <code>svelte.dev/docs/kit/project-structure</code><span>src/lib, src/routes; pasta server só no servidor; testes Playwright</span></div><div class="fonte"><b>SvelteKit · Single-page apps</b> · <code>svelte.dev/docs/kit/single-page-apps</code><span>build estático com fallback; serve para app de celular; primeira abertura mais lenta</span></div><div class="fonte"><b>Feature-Sliced Design</b> · <code>feature-sliced.design/docs/get-started/overview</code><span>camadas que só importam para baixo; fatias por assunto</span></div><div class="fonte"><b>Bulletproof React</b> · <code>github.com/alan2207/bulletproof-react</code><span>pasta features; nada de import entre features; shared → features → app conferido por eslint</span></div><div class="fonte"><b>Immich (app grande em SvelteKit)</b> · <code>github.com/immich-app/immich</code><span>lib com components, stores, services; contrato OpenAPI na pasta open-api</span></div><div class="fonte"><b>Django 6.0 · notas e Tasks</b> · <code>docs.djangoproject.com/en/6.0/topics/tasks/</code><span>fila oficial do Django: a tarefa se escreve igual em qualquer backend; enfileirar no on_commit</span></div><div class="fonte"><b>django-tasks-db</b> · <code>github.com/RealOrangeOne/django-tasks-db</code><span>o trabalhador da fila oficial (db_worker), guardando as tarefas no próprio PostgreSQL; escolhido no lugar do Procrastinate por seguir o padrão do Django</span></div><div class="fonte"><b>Django Ninja</b> · <code>django-ninja.dev</code><span>API com tipos e OpenAPI automático</span></div><div class="fonte"><b>openapi-typescript</b> · <code>openapi-ts.dev</code><span>tipos TypeScript a partir do OpenAPI, sem código extra no app</span></div><div class="fonte"><b>Centrifugo</b> · <code>centrifugal.dev</code><span>servidor de tempo real com SSE e WebSocket; escala em vários nós; funciona com qualquer backend</span></div><div class="fonte"><b>Import Linter</b> · <code>import-linter.readthedocs.io</code><span>contratos de camadas, independência e proibição conferidos na CI</span></div><div class="fonte"><b>django-fsm-2</b> · <code>github.com/django-commons/django-fsm-2</code><span>estado só muda por transição; trava contra gravação concorrente</span></div><div class="fonte"><b>django-pg-zero-downtime-migrations</b> · <code>github.com/tbicr/django-pg-zero-downtime-migrations</code><span>migração sem travar tabela: índice concurrently, lock_timeout</span></div><div class="fonte"><b>Twelve-Factor App</b> · <code>12factor.net</code><span>config no ambiente, processos sem estado, mais cópias para escalar, logs como fluxo</span></div><div class="fonte"><b>Django · deployment checklist</b> · <code>docs.djangoproject.com/en/6.0/howto/deployment/checklist/</code><span>check --deploy, DEBUG falso, HTTPS, Sentry</span></div><div class="fonte"><b>Testing Trophy · Kent C. Dodds</b> · <code>kentcdodds.com/blog/the-testing-trophy-…</code><span>estático, unidade, integração e ponta a ponta; a maioria de integração</span></div><div class="fonte"><b>Hypothesis</b> · <code>hypothesis.readthedocs.io</code><span>gera milhares de entradas para achar o caso esquecido</span></div><div class="fonte"><b>caniuse · getDisplayMedia</b> · <code>caniuse.com/mdn-api_mediadevices_getdisplaymedia</code><span>Chrome no Android não captura tela ou aba; iPhone só a partir do iOS 27</span></div><div class="fonte"><b>Material · tema escuro</b> · <code>m2.material.io/design/color/dark-theme.html</code><span>cinza #121212 e não preto; superfície mais clara para dar profundidade; cor dessaturada</span></div></div>
+</div></body></html>

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Telas novas (rascunho)</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:15px/1.4 system-ui,Segoe UI,sans-serif;background:#e8ebef;color:#111;padding:20px}
+h1{font-size:20px;margin-bottom:4px}.sub{color:#555;margin-bottom:16px}
+.grade{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.col{width:340px}.col h2{font-size:15px;margin-bottom:8px}
+.fone{background:#fff;border:8px solid #1d232b;border-radius:32px;overflow:hidden;display:flex;flex-direction:column;min-height:690px}
+.topo{padding:12px 14px;border-bottom:1px solid #e3e6ea;display:flex;justify-content:space-between;font-weight:600}
+.corpo{padding:12px 14px;flex:1;display:flex;flex-direction:column;gap:10px}
+.abas{display:flex;border-top:1px solid #e3e6ea}.abas span{flex:1;text-align:center;padding:12px 0;font-size:13px;color:#667}
+.abas .on{color:#1456d9;font-weight:700;border-top:3px solid #1456d9}
+.veredito{border-radius:14px;padding:16px;text-align:center;color:#fff;background:#12803c}
+.veredito b{display:block;font-size:24px}.veredito .n{font-size:40px;font-weight:800}
+.am{background:#a35f00}.vm{background:#b42318}
+.caixa{border:1px solid #dde1e6;border-radius:12px;padding:10px 12px}
+.lin{display:flex;justify-content:space-between;gap:8px;padding:3px 0}
+.m{color:#667;font-size:13px}.al{background:#fff4e0;border-color:#f0c36d}
+.btn{display:block;width:100%;min-height:48px;border-radius:12px;border:2px solid #1456d9;background:#fff;color:#1456d9;font:600 15px system-ui}
+.p{background:#1456d9;color:#fff}.dois{display:flex;gap:8px}
+.chip{border:1px solid #cfd5dd;border-radius:20px;padding:6px 12px;font-size:13px}.chip.on{background:#111;color:#fff}
+.tag{font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px;color:#fff;background:#12803c;white-space:nowrap}
+.item{display:flex;gap:10px;align-items:center}.foto{width:64px;height:52px;background:#dfe3e8;border-radius:8px;flex:none}
+a{color:#1456d9;font-weight:600;text-decoration:none}
+.notas{margin-top:24px;max-width:1060px;background:#fff;border-radius:12px;padding:16px 20px}.notas li{margin:4px 0 4px 18px}
+</style></head><body>
+<h1>Telas novas — rascunho para você aprovar</h1>
+<p class="sub">Só desenho: os botões não funcionam e os valores são exemplos.</p>
+<div class="grade">
+
+<div class="col"><h2>1. Ao vivo</h2><div class="fone">
+<div class="topo"><span>🔴 Ao vivo · Freitas</span><span class="m">lido há 2 s</span></div>
+<div class="corpo">
+ <div><b>Lote 28 · Honda PCX 160 2026</b><div class="m">★ favorito · Campo Grande/RJ</div></div>
+ <div class="veredito"><b>PODE DAR LANCE</b><div class="n">R$ 11.200</div>pare em <b style="display:inline;font-size:18px">R$ 13.400</b></div>
+ <div class="caixa"><div class="lin"><span>Se ganhar agora, paga</span><b>R$ 12.260</b></div><div class="lin"><span>Anunciada na OLX (RJ)</span><b>R$ 20.200</b></div></div>
+ <div class="caixa al">⚠ Sem teste e sem garantia · <a href="#">ver riscos</a></div>
+ <button class="btn p">Dar lance no site ↗</button>
+ <div class="dois"><button class="btn">Meu teto</button><button class="btn">Ver ficha</button></div>
+ <div class="caixa m">A seguir: <b>lote 52 · XRE 300</b> ★ em ~8 min</div>
+</div>
+<div class="abas"><span class="on">Ao vivo</span><span>Lotes</span><span>Meus</span></div></div></div>
+
+<div class="col"><h2>2. Lotes</h2><div class="fone">
+<div class="topo"><span>Leilão 07/12 · 10h</span><span class="m">240 lotes</span></div>
+<div class="corpo">
+ <div class="caixa m">🔍 Buscar carro ou moto</div>
+ <div class="dois"><span class="chip on">Todos</span><span class="chip">Carros</span><span class="chip">Motos</span><span class="chip">★ 13</span></div>
+ <div class="caixa item"><div class="foto"></div><div style="flex:1"><b>16 · Shineray 175</b><div class="m">lance R$ 7.000 · pare em R$ 9.100</div></div><span class="tag">Bom</span></div>
+ <div class="caixa item"><div class="foto"></div><div style="flex:1"><b>22 · Honda ADV 150</b><div class="m">lance R$ 10.400 · pare em R$ 13.300</div></div><span class="tag">Ótimo</span></div>
+ <div class="caixa item"><div class="foto"></div><div style="flex:1"><b>28 · Honda PCX 160</b><div class="m">lance R$ 10.400 · pare em R$ 13.400</div></div><span class="tag">Ótimo</span></div>
+ <div class="caixa item"><div class="foto"></div><div style="flex:1"><b>117 · Honda HR-V</b><div class="m">pequena monta · batida na frente</div></div><span class="tag" style="background:#a35f00">Cuidado</span></div>
+ <div style="flex:1"></div>
+ <button class="btn p">Análise completa dos favoritos (13)</button>
+ <div class="m" style="text-align:center">Mostra o preço antes de começar</div>
+</div>
+<div class="abas"><span>Ao vivo</span><span class="on">Lotes</span><span>Meus</span></div></div></div>
+
+<div class="col"><h2>3. Ficha com análise completa</h2><div class="fone">
+<div class="topo"><span>← Lote 117</span><span>☆ · PDF</span></div>
+<div class="corpo">
+ <b>Honda HR-V EX 2016</b>
+ <div class="veredito am"><b>COM CUIDADO</b>pare em <b style="display:inline;font-size:18px">R$ 37.000</b></div>
+ <div class="caixa"><b>O que a IA viu nas fotos</b><div class="m">Capô amassado, para-choque solto, farol direito quebrado · <a href="#">15 fotos</a></div></div>
+ <div class="caixa"><b>Peças (Mercado Livre)</b>
+  <div class="lin"><span>Capô</span><span>R$ … <a href="#">ver ↗</a></span></div>
+  <div class="lin"><span>Para-choque</span><span>R$ … <a href="#">ver ↗</a></span></div>
+  <div class="lin"><span>Farol direito</span><span>sem preço confirmado</span></div></div>
+ <div class="caixa al"><b>Conferir na visita</b><div class="m">Radiador: só suspeita pela foto, fora da soma</div></div>
+ <div class="caixa"><div class="lin"><span>A conta</span><span>›</span></div><div class="lin"><span>Preço na OLX (comum e leilão)</span><span>›</span></div><div class="lin"><span>FIPE e versão</span><span>›</span></div></div>
+ <button class="btn p">Perguntar à IA sobre este lote</button>
+</div>
+<div class="abas"><span>Ao vivo</span><span class="on">Lotes</span><span>Meus</span></div></div></div>
+
+<div class="col"><h2>4. Pagar a análise completa</h2><div class="fone">
+<div class="topo"><span>← Análise completa</span><span></span></div>
+<div class="corpo">
+ <b>Lote 28 · PCX 160</b>
+ <div class="caixa">✔ IA olha todas as fotos<br>✔ Preço na OLX do seu estado<br>✔ Peças com link<br>✔ Riscos e o que olhar na visita<br>✔ Relatório em PDF</div>
+ <div class="caixa m">Grátis em todo lote: FIPE, limite e semáforo ao vivo</div>
+ <div class="caixa"><div class="lin"><span><b>Só este lote</b></span><b>R$ ?</b></div></div>
+ <div class="caixa" style="border:2px solid #1456d9"><div class="lin"><span><b>Plano mensal</b></span><b>R$ ?/mês</b></div><div class="m">várias análises e favoritos em fila</div></div>
+ <div style="flex:1"></div>
+ <button class="btn p">Pagar com Pix</button><button class="btn">Assinar o plano</button>
+ <div class="m" style="text-align:center">Se a análise falhar, o crédito volta</div>
+</div></div></div>
+
+<div class="col"><h2>5. Perguntar à IA</h2><div class="fone">
+<div class="topo"><span>Perguntar à IA</span><span>✕</span></div>
+<div class="corpo">
+ <div class="m">Lote 117 · continua a mesma conversa da análise</div>
+ <div class="dois" style="flex-wrap:wrap"><span class="chip">Tem dano no radiador?</span><span class="chip">Confira o preço das peças</span><span class="chip">Revende fácil?</span></div>
+ <div class="caixa" style="min-height:150px" ><span class="m">Escreva ou fale sua pergunta…</span></div>
+ <button class="btn">🎤 Falar</button>
+ <div style="flex:1"></div>
+ <button class="btn p">Enviar pergunta</button>
+ <div class="m" style="text-align:center">Usa 1 crédito</div>
+</div></div></div>
+</div>
+
+<div class="notas"><b>Regras do desenho</b><ul>
+<li>Um botão principal (azul cheio) por tela. Todo botão tem borda; texto azul sem borda é só link.</li>
+<li>A cor do veredito vem sempre com a palavra.</li>
+<li>Ao vivo mostra só o que decide: veredito, lance e "pare em".</li>
+<li>Tudo que é pago avisa antes de cobrar.</li>
+<li>iPhone e Android: dentro do app das lojas, o pagamento pode ter de ser pela loja, e não por Pix.</li>
+</ul></div>
+<div class="notas"><b>Como a tela liga com a arquitetura e o negócio</b><ul>
+<li>Ao vivo → módulo <b>live</b> (leitor e distribuição) → grátis, é o que atrai.</li>
+<li>Lotes e ficha → módulos <b>catálogo</b> e <b>limite</b> → grátis.</li>
+<li>Análise completa e perguntas → módulo <b>análise</b>, em fila → pago.</li>
+<li>Pix, plano e créditos → módulo <b>cobrança</b>, separado: nenhuma outra parte sabe como se paga, só pergunta "pode usar?".</li>
+<li>Meus (arremates, teto, plano) → módulo <b>contas</b>.</li>
+</ul></div>
+</body></html>

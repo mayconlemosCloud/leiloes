@@ -1,0 +1,155 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Estudo de design</title><style>
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+:root{--ink:#0B1533;--ink2:#17224A;--bg:#F2F4FA;--card:#fff;--tx:#0B1533;--mu:#5B6480;--ln:#E6E9F2;
+--marca:#4F5BFF;--marca-s:#ECEEFF;--marca-t:#3340E0;--vivo:#FF3B30;
+--ok:#12B76A;--ok-s:#E3F8EE;--ok-t:#067647;--av:#F5A524;--av-s:#FEF3DD;--av-t:#9A5B00;--rv:#F04438;--rv-s:#FEE9E7;--rv-t:#B42318;
+--placar:#0B1533;--placar-tx:#fff;--placar-mu:#A9B1CC;
+--sombra:0 1px 2px rgba(11,21,51,.06),0 10px 28px rgba(11,21,51,.08)}
+.tb{--ink:#18161F;--ink2:#25252E;--bg:#F5F4F8;--marca:#7C5CFF;--marca-s:#F0ECFF;--marca-t:#5B3DE6;--placar:linear-gradient(140deg,#3A2A8F,#18161F 70%);--placar-mu:#B9B3D6}
+.tc{--placar:#fff;--placar-tx:#0B1533;--placar-mu:#5B6480;--marca:#2563EB;--marca-s:#E8F0FE;--marca-t:#1D4ED8}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:15px/1.4 'Plus Jakarta Sans',system-ui,sans-serif;background:#E9ECF4;color:var(--tx);padding:28px;width:1720px;-webkit-font-smoothing:antialiased}
+h1.pg{font-size:28px;font-weight:800;letter-spacing:-.5px}.pgsub{color:var(--mu);margin:4px 0 8px}
+h2{font-size:20px;font-weight:800;margin:34px 0 4px;letter-spacing:-.3px}
+h3{font-size:14px;font-weight:700;margin:16px 0 2px}.sub{font-size:12.5px;color:var(--mu);margin-bottom:8px;min-height:34px}
+.grade{display:flex;flex-wrap:wrap;gap:26px;align-items:flex-start}.col{width:390px}
+.fone{width:390px;height:844px;background:var(--bg);border-radius:46px;border:10px solid #0A0E1A;overflow:hidden;position:relative;box-shadow:0 30px 60px rgba(11,21,51,.18);display:flex;flex-direction:column}
+.fone.pequeno{transform:scale(.8);transform-origin:top left;margin-bottom:-170px}
+.ic{flex:none}
+.lin{display:flex;justify-content:space-between;align-items:center;gap:10px}.g8{gap:8px;justify-content:flex-start}.wrap{flex-wrap:wrap}
+.rot{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mu)}.rot.cl{color:var(--placar-mu)}
+.h1{font-size:24px;font-weight:800;letter-spacing:-.4px;color:#fff}.h1.esc{color:var(--tx)}
+.s{font-size:12.5px;color:var(--mu)}.pq{font-size:12.5px}
+.lk{color:var(--marca-t);font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:2px;cursor:pointer}
+.v2{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.3px}.okt{color:var(--ok-t)}.dir{text-align:right;white-space:nowrap}
+.sbar{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 28px;font-size:14px;color:var(--tx);flex:none}
+.sbar.esc{position:absolute;top:0;left:0;right:0;color:#fff;z-index:5}
+/* etiquetas */
+.eti{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;border-radius:999px;padding:5px 11px;white-space:nowrap;background:#EEF0F6;color:#3D4663}
+.eti .pt{width:7px;height:7px;border-radius:50%;background:currentColor}
+.eti.ok{background:var(--ok-s);color:var(--ok-t)}.eti.aviso{background:var(--av-s);color:var(--av-t)}.eti.ruim{background:var(--rv-s);color:var(--rv-t)}
+.eti.marca{background:var(--marca-s);color:var(--marca-t)}
+.eti.vivo{background:var(--vivo);color:#fff;text-transform:uppercase;font-size:11px;letter-spacing:.06em;padding:4px 10px}
+.pisca{background:#fff!important;box-shadow:0 0 0 3px rgba(255,255,255,.35)}
+/* botões */
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:52px;padding:0 22px;border-radius:999px;border:0;font:700 15.5px 'Plus Jakarta Sans',system-ui;cursor:pointer;white-space:nowrap}
+.w100{flex:1}.bt.cheio{background:var(--marca);color:#fff;box-shadow:0 6px 16px color-mix(in srgb,var(--marca) 35%,transparent)}
+.bt.tonal{background:var(--marca-s);color:var(--marca-t)}
+.bti{width:52px;height:52px;border-radius:999px;border:0;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.bti.tonal{background:var(--marca-s);color:var(--marca-t)}.bti.liso{background:transparent;color:var(--tx);width:40px;height:40px}
+.bti.vidro{background:rgba(255,255,255,.18);color:#fff;backdrop-filter:blur(10px);width:42px;height:42px;border:1px solid rgba(255,255,255,.25)}
+/* vídeo e placar */
+.video{background-size:cover;background-position:center;position:relative;flex:none;padding:52px 16px 40px;display:flex;flex-direction:column;justify-content:space-between}
+.vtopo{display:flex;justify-content:space-between;align-items:center}
+.vchip{font-size:12px;font-weight:600;color:#fff;background:rgba(5,10,30,.45);backdrop-filter:blur(8px);border-radius:999px;padding:4px 10px}
+.legenda{color:#fff;font-size:13px;font-weight:600;opacity:.92}
+.sob{margin:-26px 14px 0;position:relative;z-index:2}.sob.c{margin-top:-20px}
+.placar{background:var(--placar);color:var(--placar-tx);border-radius:26px;padding:16px 18px 14px;box-shadow:var(--sombra)}
+.tc .placar{border:1px solid var(--ln)}
+.tit-placar{font-size:16px;font-weight:700;margin-top:2px;opacity:.95}
+.lance{white-space:nowrap;font-size:44px;font-weight:800;letter-spacing:-1.5px;font-variant-numeric:tabular-nums;line-height:1.1;margin:4px 0 10px}
+.lance-m{font-size:24px;font-weight:800;letter-spacing:-.6px;font-variant-numeric:tabular-nums}
+.placar.mini{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-radius:20px}
+.cl2{font-size:13px;color:var(--placar-mu)}.cl2 b{color:var(--placar-tx)}
+.estrela-on{color:#FFC53D}.estrela-on svg{fill:#FFC53D}
+.faixa{display:flex;position:relative;height:8px;border-radius:99px;margin:14px 0 6px;background:transparent}
+.sg{height:8px}.sg:first-child{border-radius:99px 0 0 99px}.sg:last-of-type{border-radius:0 99px 99px 0}
+.sg.ok{background:var(--ok)}.sg.av{background:var(--av)}.sg.rv{background:var(--rv)}
+.faixa i{position:absolute;top:-6px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:#fff;border:4px solid var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.faixa-rot{display:flex;font-size:11px;font-weight:600;color:var(--placar-mu)}.faixa-rot span{white-space:nowrap}.fim-base{align-items:flex-end}.pagaria{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;margin-bottom:14px}
+/* gaveta */
+.gaveta{margin:12px 14px 0;background:var(--card);border-radius:24px;padding:8px 14px 14px;box-shadow:var(--sombra);display:flex;flex-direction:column;gap:12px}
+.gaveta.aberta{flex:1;margin:10px 0 0;border-radius:28px 28px 0 0;padding-bottom:10px;overflow:hidden}
+.alca{width:40px;height:5px;border-radius:9px;background:#D5DAE6;margin:2px auto 0}
+.dica{font-size:12px;color:var(--mu);text-align:center;margin-top:-4px}
+.abas{display:flex;gap:6px}
+.abas.pilulas{overflow:hidden}.abas.pilulas span{padding:8px 12px;border-radius:999px;font-size:13px;font-weight:700;color:var(--mu);background:#F1F3F8;white-space:nowrap}
+.abas.pilulas span.on{background:var(--ink);color:#fff}
+.abas.segmento{background:#E9ECF4;border-radius:14px;padding:4px}.abas.segmento span{flex:1;text-align:center;padding:9px 0;border-radius:11px;font-size:13.5px;font-weight:700;color:var(--mu)}
+.abas.segmento span.on{background:#fff;color:var(--tx);box-shadow:0 1px 3px rgba(11,21,51,.12)}
+.cartao{background:var(--card);border-radius:20px;padding:14px 16px;display:flex;flex-direction:column;gap:9px;box-shadow:0 0 0 1px var(--ln)}
+.cartao.trac{box-shadow:none;border:1.5px dashed #CDD3E1}
+.div{height:1px;background:var(--ln)}
+.nota{display:flex;gap:8px;font-size:12.5px;color:var(--mu);align-items:flex-start}.nota svg{margin-top:1px}
+/* barra e navegação */
+.barra{margin-top:auto;display:flex;gap:10px;padding:12px 16px 10px;background:linear-gradient(180deg,rgba(242,244,250,0),var(--bg) 30%)}
+.nav{display:flex;justify-content:space-around;padding:8px 18px 22px;background:var(--card);border-top:1px solid var(--ln);flex:none}
+.nav span{display:flex;flex-direction:column;align-items:center;gap:3px;color:#8A93AE;padding:6px 18px;border-radius:16px}
+.nav small{font-size:11px;font-weight:700}.nav span.on{color:var(--marca-t);background:var(--marca-s)}
+/* agenda */
+.topo-esc{background:var(--ink);padding:52px 18px 18px;border-radius:0 0 28px 28px;display:flex;flex-direction:column;gap:14px;flex:none}
+.campo{display:flex;align-items:center;gap:10px;height:48px;border-radius:16px;background:var(--card);padding:0 14px;color:var(--mu);font-size:14px;box-shadow:0 0 0 1px var(--ln);flex:1}
+.campo.esc{background:rgba(255,255,255,.1);color:#C3C9DD;box-shadow:none}.campo.ativo{box-shadow:0 0 0 2px var(--marca);color:var(--tx)}
+.corpo{padding:14px 16px;display:flex;flex-direction:column;gap:12px;overflow:hidden;flex:1}.corpo>*,.folha>*,.topo-esc>*,.gaveta>*{flex-shrink:0}.meio .eti{align-self:flex-start}
+.topo-claro{padding-top:4px}
+.agora-c{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:20px;padding:10px;box-shadow:var(--sombra)}
+.agora-c .meio{display:flex;flex-direction:column;gap:3px}
+.img{background-size:cover;background-position:center;border-radius:16px;flex:none}
+.th{width:64px;height:56px;border-radius:14px}
+.semfoto{border-radius:14px;background:#E4E8F2;color:#97A0BB;display:flex;align-items:center;justify-content:center;flex:none}
+.meio{flex:1;min-width:0}.t{font-weight:700;font-size:14.5px}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin-top:4px}.sec h4{font-size:17px;font-weight:800;letter-spacing:-.2px}
+.carrossel{display:flex;gap:12px;overflow:hidden;margin-right:-16px}
+.fav{width:164px;flex:none;background:var(--card);border-radius:20px;overflow:hidden;box-shadow:0 0 0 1px var(--ln)}
+.fav .img{border-radius:0}.favc{padding:10px 12px 12px;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.lista{background:var(--card);border-radius:20px;box-shadow:0 0 0 1px var(--ln);overflow:hidden}
+.linha{display:flex;align-items:center;gap:12px;padding:10px 14px}.linha+.linha{border-top:1px solid var(--ln)}
+.ordem{width:28px;font-size:17px;font-weight:800;color:#9AA3BD;font-variant-numeric:tabular-nums;text-align:center}
+.linha .th,.linha .semfoto{width:56px;height:48px}.fim{color:#9AA3BD}
+.passaram{text-align:center;font-size:13px;color:var(--mu)}
+/* busca */
+.chips{display:flex;gap:8px}.chip{padding:8px 14px;border-radius:999px;font-size:13px;font-weight:700;background:var(--card);box-shadow:0 0 0 1px var(--ln);color:var(--mu)}
+.chip.on{background:var(--ink);color:#fff;box-shadow:none}
+.res{display:flex;gap:12px;background:var(--card);border-radius:20px;padding:12px;box-shadow:0 0 0 1px var(--ln)}
+.res .th{width:64px;height:64px}.res .meio{display:flex;flex-direction:column;gap:6px}
+.trecho{font-size:13px;color:#3D4663;line-height:1.45}mark{background:#FFE58F;border-radius:4px;padding:0 3px;color:var(--tx)}
+/* ficha */
+.heroi{position:relative;flex:none}.heroi .img{border-radius:0}
+.heroi-topo{position:absolute;top:50px;left:16px;right:16px;display:flex;justify-content:space-between}
+.contador{position:absolute;bottom:40px;right:16px;display:inline-flex;gap:6px;align-items:center;font-size:12px;font-weight:700;color:#fff;background:rgba(5,10,30,.55);border-radius:999px;padding:5px 10px}
+.folha{margin-top:-28px;background:var(--bg);border-radius:28px 28px 0 0;position:relative;padding:18px 16px 0;display:flex;flex-direction:column;gap:10px;flex:1;overflow:hidden}
+.grade2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:var(--card);border-radius:18px;padding:12px 14px;box-shadow:0 0 0 1px var(--ln);display:flex;flex-direction:column;gap:2px}
+.ia-cartao{border-radius:22px;padding:14px 16px;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(135deg,var(--marca),#22D3EE,#A855F7) border-box;border:2px solid transparent;display:flex;flex-direction:column;gap:10px}
+.brandc{color:var(--marca)}.passos{display:flex;flex-direction:column;gap:6px}
+.ps{font-size:13.5px;color:#9AA3BD;display:flex;gap:8px;align-items:center}.ps.ok{color:var(--ok-t)}.ps.ag{color:var(--marca-t);font-weight:700}
+.agora{font-size:12.5px;color:var(--mu);background:#F5F6FB;border-radius:12px;padding:8px 10px;margin-left:24px}
+.spin{width:14px;height:14px;border-radius:50%;border:2.5px solid var(--marca-s);border-top-color:var(--marca);flex:none}
+.prog{height:6px;border-radius:9px;background:var(--marca-s);overflow:hidden}.prog i{display:block;height:100%;background:var(--marca);border-radius:9px}
+.achado{display:flex;gap:10px;align-items:flex-start;padding:4px 0}.achado.ruim{color:var(--rv-t)}.achado.aviso{color:var(--av-t)}.achado.bom{color:var(--ok-t)}
+.achado b{color:var(--tx);font-size:14px}
+/* créditos */
+.saldo{background:var(--ink);color:#fff;border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:2px;--placar-mu:#A9B1CC;--placar-tx:#fff}
+.opcao{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:18px;padding:14px;box-shadow:0 0 0 1px var(--ln)}
+.opcao.on{box-shadow:0 0 0 2px var(--marca)}
+.radio{width:20px;height:20px;border-radius:50%;border:2px solid #C3C9DD;flex:none}.radio.on{border:6px solid var(--marca)}
+/* web */
+.web{display:flex;background:var(--bg);border-radius:22px;overflow:hidden;box-shadow:0 30px 60px rgba(11,21,51,.14);min-height:640px;margin-top:8px}
+.trilho{width:72px;background:var(--ink);display:flex;flex-direction:column;align-items:center;gap:26px;padding-top:28px;color:#8A93AE}.trilho svg:first-child{color:#fff}
+.wmeio{flex:1;padding:20px;display:flex;flex-direction:column;gap:14px;min-width:0}.wmeio .video{border-radius:22px}
+.wplacar{display:flex;gap:14px;align-items:stretch}.wplacar .placar{flex:1}.wacoes{display:flex;flex-direction:column;gap:10px;justify-content:center;width:270px}.wacoes .bt{flex:none;width:100%}
+.wlado{width:400px;padding:20px 20px 20px 0;display:flex;flex-direction:column;gap:12px}
+.ficha-lado{padding-left:0}.ficha-lado .img{border-radius:20px}
+.agora-c.claro .meio{gap:6px}
+.estudo-grade{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.ref{background:#fff;border-radius:18px;overflow:hidden;box-shadow:var(--sombra)}.ref img{width:100%;display:block}
+.ref div{padding:12px 14px}.ref b{display:block;margin-bottom:4px}.ref span{font-size:13px;color:var(--mu)}
+.regras{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:10px}
+.regra{background:#fff;border-radius:18px;padding:16px 18px;box-shadow:var(--sombra)}.regra h4{font-size:16px;margin-bottom:8px}
+.regra li{margin:5px 0 5px 18px;font-size:14px}.regra .exemplo{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+</style></head><body><h1 class="pg">Estudo de design · antes da v4</h1>
+<div class="pgsub">Abri as buscas do Dribbble e do Behance (leilão de carro, lance e placar ao vivo), o guia de botões do Google e dois artigos de tendências de 2026.</div>
+<h2>O que copiei de cada referência</h2>
+<div class="estudo-grade"><div class="ref"><img src="img/ref_bidbus.jpg"><div><b>Bidbus (leilão de carro)</b><span>Cartão "ao vivo" com etiqueta LIVE, lance grande e tempo. Uma cor forte só, para destaque.</span></div></div><div class="ref"><img src="img/ref_redcar.jpg"><div><b>Redcar (leilão de carro)</b><span>Barra fixa embaixo com o lance atual e um botão. Lista com etiqueta de situação.</span></div></div><div class="ref"><img src="img/ref_laranja.jpg"><div><b>Leilão em laranja</b><span>Lance enorme no centro, o resto pequeno. Botão em pílula ocupando a largura.</span></div></div><div class="ref"><img src="img/ref_scoresync.jpg"><div><b>ScoreSync (placar ao vivo)</b><span>Placar fixo no alto e abas embaixo: o detalhe abre sem sair da tela.</span></div></div><div class="ref"><img src="img/ref_vidro.jpg"><div><b>Detalhe do jogo</b><span>Abas em segmento (escalação, estatística, linha do tempo) sob o placar.</span></div></div><div class="ref"><img src="img/ref_playtime.jpg"><div><b>PlayTime (vídeo ao vivo)</b><span>Vídeo com a etiqueta Live por cima e o placar logo abaixo.</span></div></div><div class="ref"><img src="img/ref_skora.jpg"><div><b>Skora</b><span>Fundo escuro e uma cor de destaque. Listas densas, mas com respiro.</span></div></div><div class="ref"><img src="img/ref_m3.jpg"><div><b>Material 3 (Google)</b><span>Cinco tipos de botão: cheio, tonal, contorno, texto e elevado. Texto curto, só a primeira letra maiúscula.</span></div></div></div>
+<h2>Regras que saíram do estudo</h2>
+<div class="regras">
+<div class="regra"><h4>Botões</h4><ul><li>Pílula, 52 de altura, texto curto com só a primeira letra maiúscula.</li><li>Um botão cheio por tela. O segundo é tonal (fundo claro da mesma cor), nunca contorno fino.</li><li>Ícone à esquerda quando ajuda a entender.</li></ul>
+<div class="exemplo"><button class="bt cheio" ><svg class="ic " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg><span>Abrir no site</span></button><button class="bt tonal" ><svg class="ic " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2.5 15 8.6 21.7 9.6 16.8 14.3 18 21 12 17.8 6 21 7.2 14.3 2.3 9.6 9 8.6"/></svg><span>Favorito</span></button><button class="bti tonal" aria-label=""><svg class="ic " width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M19 11a7 7 0 0 1-14 0"/><line x1="12" y1="18" x2="12" y2="21.5"/></svg></button></div></div>
+<div class="regra"><h4>Texto</h4><ul><li>Uma fonte com personalidade (Plus Jakarta Sans) no lugar da fonte do sistema.</li><li>Número grande e grosso, com largura fixa para não pular ao mudar.</li><li>Sobretítulo pequeno em caixa alta para dizer o que é o número.</li></ul>
+<div class="exemplo"><div><div class="rot">Lance atual</div><div class="v2" style="font-size:32px">R$ 12.800</div></div></div></div>
+<div class="regra"><h4>Etiquetas</h4><ul><li>Pílula com fundo claro, texto escuro da mesma cor e um ponto.</li><li>Situação sempre escrita, nunca só cor.</li><li>“Ao vivo” é a única etiqueta vermelha cheia.</li></ul>
+<div class="exemplo"><span class="eti vivo"><i class="pt pisca"></i>Ao vivo</span><span class="eti ok"><i class="pt"></i>Sobra vendendo rápido</span><span class="eti aviso"><i class="pt"></i>Só sem pressa</span><span class="eti marca"><i class="pt"></i>Gerando 7/15</span></div></div>
+<div class="regra"><h4>Divisões</h4><ul><li>Cartões com sombra leve e cantos de 20, sem borda grossa.</li><li>Seções com título forte e “Ver todos” à direita.</li><li>Lista dentro de um só cartão, separada por linha fina.</li></ul></div>
+<div class="regra"><h4>Cor</h4><ul><li>Base escura (azul-noite) no placar e no topo: dá peso e contraste.</li><li>Uma cor de marca (índigo) só para ação.</li><li>Verde, amarelo e vermelho só para margem; por isso a marca não é verde.</li></ul></div>
+<div class="regra"><h4>Ao vivo</h4><ul><li>Como placar de jogo: o número grande fica fixo e o resto vai para abas.</li><li>O detalhe sobe numa gaveta; o vídeo encolhe e não para.</li><li>Lista do leilão em ordem, como agenda de jogos, e não em grade.</li></ul></div>
+</div></body></html>
